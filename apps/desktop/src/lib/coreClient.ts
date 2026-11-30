@@ -1223,7 +1223,26 @@ export async function createProvider(input: {
   args?: string[];
   description?: string;
   timeout?: number;
+  token_budget?: number;
   models?: string[];
+  default_model?: string;
+  default_effort?: string;
+  models_args?: string[];
+  read_only_args?: string[];
+  resume_args?: string[];
+  session_regex?: string;
+  output_mode?: string;
+  kind?: "cli" | "api";
+  api_url?: string;
+  api_model?: string;
+  api_style?: "openai" | "anthropic" | "google" | "azure" | "vertex" | "bedrock";
+  api_max_tokens?: number;
+  catalog_id?: string;
+  gcp_project?: string;
+  gcp_region?: string;
+  aws_region?: string;
+  api_key?: string;
+  delete_key?: boolean;
   set_default?: boolean;
 }): Promise<ProviderInfo> {
   return request<ProviderInfo>("/providers", {

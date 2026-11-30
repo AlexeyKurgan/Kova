@@ -95,10 +95,10 @@ export function SkillsPage({ tasks }: TaskProps) {
   );
 }
 
-export function PackagesPage() {
+export function PackagesPage({ initialQuery = "" }: { initialQuery?: string }) {
   return (
     <Frame>
-      <PackagesScreen />
+      <PackagesScreen initialQuery={initialQuery} />
     </Frame>
   );
 }

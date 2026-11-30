@@ -1,22 +1,34 @@
-import { useState } from "react";
-import { Button, Select } from "@mantine/core";
+import { useEffect, useState } from "react";
+import { Button, Menu, Modal, Select, Text } from "@mantine/core";
 import {
   Bot,
+  Boxes,
   Check,
+  ChevronDown,
+  CircleHelp,
+  KeyRound,
+  Plus,
   Power,
   RefreshCw,
+  Server,
   Settings2,
   Star,
+  Store,
   Terminal,
 } from "lucide-react";
+import ProviderIcon from "../components/ProviderIcon";
+import { providerBrand } from "../lib/brands";
 import { checkProvider, updateProvider } from "../lib/coreClient";
+import type { ProviderCatalogItem, ProviderInfo } from "../lib/types";
+import AgentCreateModal from "./AgentCreateModal";
 import ProviderAdvanced from "./ProviderAdvanced";
-import type { ProviderInfo } from "../lib/types";
+import ProviderCatalogModal from "./ProviderCatalogModal";
 
 type Props = {
   providers: ProviderInfo[];
   defaultProvider: string;
   onRefresh: () => void;
+  onOpenPackages?: (query?: string) => void;
 };
 
 function effortOptions(provider: ProviderInfo): string[] {
@@ -34,10 +46,51 @@ function effortOptions(provider: ProviderInfo): string[] {
   return values;
 }
 
-export default function AgentsPreview({ providers, defaultProvider, onRefresh }: Props) {
+export default function AgentsPreview({
+  providers,
+  defaultProvider,
+  onRefresh,
+  onOpenPackages,
+}: Props) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [createMode, setCreateMode] = useState<"cli" | "api" | null>(null);
+  const [createPreset, setCreatePreset] = useState<ProviderCatalogItem | null>(
+    null,
+  );
+  const [createApiUrl, setCreateApiUrl] = useState("");
+  const [notice, setNotice] = useState("");
+  const [noticeHelp, setNoticeHelp] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const openCreate = (mode: "cli" | "api", apiUrl = "") => {
+    setCreatePreset(null);
+    setCreateApiUrl(apiUrl);
+    setCreateMode(mode);
+  };
+
+  const openCatalogPreset = (preset: ProviderCatalogItem) => {
+    setCreatePreset(preset);
+    setCreateApiUrl(preset.api_url);
+    setCreateMode("api");
+  };
+
+  const openProvider = (providerId: string) => {
+    setExpanded(providerId);
+    window.setTimeout(() => {
+      document
+        .getElementById(`kh-agent-${providerId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 80);
+  };
 
   const save = async (provider: ProviderInfo, patch: Record<string, unknown>, key: string) => {
     setBusy(key);
@@ -56,8 +109,17 @@ export default function AgentsPreview({ providers, defaultProvider, onRefresh }:
     setBusy(`check-${provider.id}`);
     setError("");
     try {
-      await checkProvider(provider.id);
+      const checked = await checkProvider(provider.id);
       onRefresh();
+      if (!checked.installed) {
+        setNotice(
+          `${provider.name} не найден. Если CLI уже установлен — полностью перезапусти Kova: PATH читается при старте.`,
+        );
+        setNoticeHelp(true);
+      } else {
+        setNotice(`${provider.name} доступен.`);
+        setNoticeHelp(false);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Проверка не удалась");
     } finally {
@@ -79,16 +141,97 @@ export default function AgentsPreview({ providers, defaultProvider, onRefresh }:
             можно переопределить в Task Canvas.
           </p>
         </div>
-        <Button
-          variant="default"
-          leftSection={<RefreshCw size={14} />}
-          onClick={onRefresh}
-        >
-          Обновить
-        </Button>
+        <div className="kh-agents-actions">
+          <Menu position="bottom-end" width={300} shadow="md">
+            <Menu.Target>
+              <Button
+                color="kova"
+                leftSection={<Plus size={14} />}
+                rightSection={<ChevronDown size={13} />}
+              >
+                Добавить
+              </Button>
+            </Menu.Target>
+            <Menu.Dropdown className="kh-menu kh-add-menu">
+              <Menu.Label>Интеграции</Menu.Label>
+              <Menu.Item
+                leftSection={<Store size={15} />}
+                onClick={() => setCatalogOpen(true)}
+              >
+                <span className="kh-add-item">
+                  <b>Из каталога</b>
+                  <small>OpenAI, Anthropic, Google и другие</small>
+                </span>
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<Terminal size={15} />}
+                onClick={() => openCreate("cli")}
+              >
+                <span className="kh-add-item">
+                  <b>CLI-агент</b>
+                  <small>Codex, Claude, OpenCode или своя команда</small>
+                </span>
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<KeyRound size={15} />}
+                onClick={() => openCreate("api")}
+              >
+                <span className="kh-add-item">
+                  <b>API-провайдер</b>
+                  <small>OpenAI-совместимый endpoint и ключ</small>
+                </span>
+              </Menu.Item>
+              <Menu.Item
+                leftSection={<Server size={15} />}
+                onClick={() =>
+                  openCreate("api", "http://127.0.0.1:11434/v1/chat/completions")
+                }
+              >
+                <span className="kh-add-item">
+                  <b>Локальный коннектор</b>
+                  <small>Ollama / LM Studio на localhost, без ключа</small>
+                </span>
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<Boxes size={15} />}
+                onClick={() => onOpenPackages?.("mcp")}
+              >
+                <span className="kh-add-item">
+                  <b>MCP-интеграции</b>
+                  <small>Установить MCP-мост из каталога пакетов</small>
+                </span>
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+          <Button
+            variant="subtle"
+            leftSection={<CircleHelp size={14} />}
+            onClick={() => setHelpOpen(true)}
+          >
+            Не видит CLI?
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<RefreshCw size={14} />}
+            onClick={onRefresh}
+          >
+            Обновить
+          </Button>
+        </div>
       </header>
 
       {error ? <div className="kh-files-error">{error}</div> : null}
+      {notice ? (
+        <div className="kh-agent-notice">
+          <span>{notice}</span>
+          {noticeHelp ? (
+            <button type="button" onClick={() => setHelpOpen(true)}>
+              Как исправить
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="kh-agents-grid">
         {[...providers]
@@ -108,6 +251,7 @@ export default function AgentsPreview({ providers, defaultProvider, onRefresh }:
           }));
           return (
             <article
+              id={`kh-agent-${provider.id}`}
               className={`kh-agent-card${main ? " is-default" : ""}${
                 provider.enabled ? "" : " is-disabled"
               }`}
@@ -115,7 +259,15 @@ export default function AgentsPreview({ providers, defaultProvider, onRefresh }:
             >
               <div className="kh-agent-card-head">
                 <span className="kh-agent-logo">
-                  <Bot size={18} />
+                  <ProviderIcon
+                    id={provider.catalog_id || provider.id}
+                    brand={
+                      providerBrand(provider.catalog_id || provider.id) ??
+                      providerBrand(provider.id) ??
+                      undefined
+                    }
+                    size={22}
+                  />
                 </span>
                 <div>
                   <b>{provider.name}</b>
@@ -251,10 +403,100 @@ export default function AgentsPreview({ providers, defaultProvider, onRefresh }:
       <div className="kh-agents-foot">
         <Settings2 size={14} />
         <span>
-          Команда запуска и аргументы применяются к следующим запускам. API-ключ
-          хранится локально и не показывается после сохранения.
+          Установил CLI? Перезапусти Kova — PATH читается при старте, «Обновить»
+          его не перечитывает. API-ключ хранится локально и не показывается после
+          сохранения. MCP-серверы подключаются пакетами с типом «MCP».
         </span>
       </div>
+
+      <ProviderCatalogModal
+        opened={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        onPick={openCatalogPreset}
+        onOpenProvider={openProvider}
+        onCustom={() => openCreate("api")}
+      />
+
+      <AgentCreateModal
+        opened={createMode !== null}
+        mode={createMode ?? "cli"}
+        preset={createPreset}
+        defaultApiUrl={createApiUrl}
+        onClose={() => {
+          setCreateMode(null);
+          setCreatePreset(null);
+        }}
+        onCreated={(provider) => {
+          setNotice(
+            provider.installed
+              ? `${provider.name} добавлен и доступен.`
+              : `${provider.name} добавлен, но CLI не найден. Если он уже установлен — полностью перезапусти Kova или укажи полный путь в «Настроить».`,
+          );
+          setNoticeHelp(!provider.installed);
+          onRefresh();
+        }}
+      />
+
+      <Modal
+        opened={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Kova не видит CLI?"
+        centered
+        size="md"
+        classNames={{
+          content: "kh-modal",
+          header: "kh-modal-head",
+          title: "kh-modal-title",
+        }}
+      >
+        <Text className="kh-modal-hint">
+          Kova не устанавливает CLI и не ищет их по сайтам. Она запускает уже
+          установленную команду, которую находит в PATH Windows.
+        </Text>
+        <div className="kh-cli-help">
+          <div>
+            <b>1</b>
+            <span>
+              Проверь команду в новом терминале:{" "}
+              <code>opencode --version</code>. Если версия не выводится, CLI ещё
+              не установлен или не попал в PATH.
+            </span>
+          </div>
+          <div>
+            <b>2</b>
+            <span>
+              <strong>Полностью закрой и снова открой Kova.</strong> PATH читается
+              при запуске приложения; кнопка «Обновить» перечитывает только
+              список провайдеров.
+            </span>
+          </div>
+          <div>
+            <b>3</b>
+            <span>
+              Узнай путь командой <code>where.exe opencode</code>. В карточке
+              провайдера нажми «Настроить» и вставь полный путь в поле
+              «Команда». Для <code>.cmd</code> и <code>.bat</code> это нормально.
+            </span>
+          </div>
+          <div>
+            <b>4</b>
+            <span>
+              Если это совсем новый CLI — «Добавить → CLI-агент»: имя, команда и
+              аргументы запуска. Для OpenCode, Codex, Claude и остальных из
+              списка аргументы уже настроены в готовых карточках.
+            </span>
+          </div>
+        </div>
+        <Text className="kh-cli-help-note">
+          CLI, установленный внутри WSL, Windows-версия Kova не увидит. Нужен
+          Windows-бинарник или отдельный агент с командой <code>wsl</code>.
+        </Text>
+        <div className="kh-modal-actions">
+          <Button color="kova" onClick={() => setHelpOpen(false)}>
+            Понятно
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 }

@@ -112,16 +112,20 @@ function packageIcon(item: { type: string; id: string }) {
   return Package;
 }
 
-export default function PackagesScreen() {
+export default function PackagesScreen({
+  initialQuery = "",
+}: {
+  initialQuery?: string;
+}) {
   const [packages, setPackages] = useState<KovaPackage[]>([]);
   const [ledger, setLedger] = useState<LedgerEvent[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
-  const [view, setView] = useState<View>("installed");
+  const [view, setView] = useState<View>(initialQuery ? "all" : "installed");
   const [engine, setEngine] = useState("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<Sort>("status");
   const [range, setRange] = useState<Range>("all");
   const [eventsOpen, setEventsOpen] = useState(false);
@@ -132,6 +136,12 @@ export default function PackagesScreen() {
   const [marketLoading, setMarketLoading] = useState(false);
   const [marketError, setMarketError] = useState("");
   const [remoteBusy, setRemoteBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!initialQuery) return;
+    setQuery(initialQuery);
+    setView("all");
+  }, [initialQuery]);
 
   const refresh = async () => {
     setLoading(true);
@@ -476,6 +486,13 @@ export default function PackagesScreen() {
           </select>
         ) : null}
       </div>
+
+      {initialQuery ? (
+        <p className="pkg-focus-note">
+          Фильтр: «{initialQuery}». MCP-серверы подключаются пакетами с типом
+          MCP — установленный пакет появится в этом списке.
+        </p>
+      ) : null}
 
       {error ? <p className="modal-error resource-error">{error}</p> : null}
       {loading && packages.length === 0 ? (

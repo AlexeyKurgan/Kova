@@ -1,0 +1,93 @@
+/* Assets screens and shared asset widgets. */
+
+.assets-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 22px 22px;
+  overflow: auto;
+}
+
+.assets-heading {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.assets-heading-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.assets-heading-copy {
+  min-width: 0;
+  flex: 1 1 320px;
+}
+
+.assets-heading h1 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 30px;
+}
+
+@media (max-width: 1200px) {
+  .assets-heading {
+    flex-wrap: wrap;
+  }
+}
+
+.asset-viewer3d {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-inset);
+}
+
+.asset-viewer3d-canvas, .asset-viewer3d-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.asset-viewer3d-note {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(8, 11, 16, 0.55);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 9.5px;
+  pointer-events: none;
+}
+
+.asset-viewer3d-note.is-error {
+  color: #ffb4b4;
+}
+
+.ad3-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+html[data-density="compact"] .ad3-card {
+  padding: 8px 10px;
+}
+
+html[data-density="compact"] .asset-table-row {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+html[data-density="compact"] .asset-grid2 {
+  gap: 8px;
+}

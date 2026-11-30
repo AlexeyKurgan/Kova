@@ -1,0 +1,418 @@
+/* Home composer, attachments, voice and model picker. */
+
+/* Home composer attachments and voice */
+.kh-home-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 13px 8px;
+}
+
+.kh-home-attachment {
+  position: relative;
+  display: flex;
+  width: 188px;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-home-attachment.is-large {
+  width: 218px;
+  border-color: rgba(224, 164, 92, 0.28);
+  background: rgba(224, 164, 92, 0.04);
+}
+
+.kh-home-attachment-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 24px 6px 7px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kh-home-attachment-main > img {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 5px;
+  object-fit: cover;
+  background: var(--kh-bg);
+}
+
+.kh-home-attachment-doc {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 6px;
+  background: var(--kh-bg-raised);
+  color: var(--kh-gold-muted);
+}
+
+.kh-home-attachment-main > span:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kh-home-attachment-main b {
+  overflow: hidden;
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.7);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-home-attachment-main small {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.62);
+}
+
+.kh-home-attachment-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid var(--kh-border);
+  border-radius: 50%;
+  background: var(--kh-bg-raised);
+  color: var(--kh-text-faint);
+  cursor: pointer;
+}
+
+.kh-home-attachment-remove:hover {
+  color: var(--kh-danger);
+}
+
+.kh-composer-send {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 9px;
+}
+
+.kh-mic-active {
+  color: var(--kh-gold) !important;
+  animation: kh-mic-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes kh-mic-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(224, 164, 92, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(224, 164, 92, 0.16);
+  }
+}
+
+.kh-attachment-preview {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-attachment-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.kh-attachment-preview-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border: 1px solid var(--kh-border);
+  border-radius: 999px;
+  color: var(--kh-text-muted);
+  font-size: calc(var(--kh-fs) * 0.66);
+}
+
+.kh-attachment-preview-meta > a {
+  margin-left: auto;
+  color: var(--kh-gold-muted);
+  font-size: calc(var(--kh-fs) * 0.7);
+  text-decoration: none;
+}
+
+.kh-attachment-preview-image,
+.kh-attachment-preview-video {
+  max-width: 100%;
+  max-height: 58vh;
+  margin: 0 auto;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.kh-attachment-preview-text {
+  max-height: 58vh;
+  overflow: auto;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-secondary);
+  font: calc(var(--kh-fs) * 0.72) / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  tab-size: 2;
+  white-space: pre;
+}
+
+.kh-attachment-preview-note {
+  margin: 0;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.68);
+}
+
+@media (max-width: 900px) {
+  .kh-composer-bottom .kh-composer-send {
+    align-self: flex-end;
+  }
+}
+
+.kh-home-attachment.is-large {
+  width: 160px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-main {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 10px 24px 10px 10px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-doc {
+  width: 50px;
+  height: 50px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-main > span:last-child {
+  width: 100%;
+}
+
+/* Keep Home attachments compact so the composer never jumps off-screen. */
+.kh-home-attachments {
+  max-height: 84px;
+  overflow-y: auto;
+  align-content: flex-start;
+}
+
+.kh-home-attachment.is-large {
+  width: 205px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-main {
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 24px 6px 7px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-doc {
+  width: 34px;
+  height: 34px;
+}
+
+.kh-home-attachment.is-large .kh-home-attachment-main > span:last-child {
+  width: auto;
+}
+
+/* Gold send button: dark glyph on gold. */
+.kh-composer-send,
+.kh-composer-send svg {
+  color: #0a0c10 !important;
+  stroke: currentColor;
+}
+
+/* Attachment remove button: exact optical centering. */
+.kh-home-attachment-remove {
+  display: flex;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.kh-home-attachment-remove svg {
+  display: block;
+  margin: 0;
+}
+
+/* Tools header: no persistent plate, color only on hover. */
+.kh-tools-actions .mantine-ActionIcon-root {
+  background: transparent !important;
+  color: var(--kh-text-faint);
+}
+
+.kh-tools-actions .mantine-ActionIcon-root:hover {
+  background: transparent !important;
+  color: var(--kh-gold);
+}
+
+/* Tool icons are gold and have no tile background. */
+.kh-tool-icon {
+  border: 0;
+  background: transparent;
+  color: var(--kh-gold);
+}
+
+.kh-tool:hover .kh-tool-icon {
+  color: var(--kh-gold-strong);
+}
+
+/* Tools header actions: muted at rest, gold on hover, never a filled plate. */
+.kh-tools-actions .mantine-ActionIcon-root {
+  background: transparent !important;
+  color: var(--kh-text-faint) !important;
+}
+
+.kh-tools-actions .mantine-ActionIcon-root:hover {
+  background: transparent !important;
+  color: var(--kh-gold) !important;
+}
+
+/* Home composer: compact chat profile picker */
+.kh-composer-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.kh-home-model-pill {
+  display: grid;
+  max-width: 218px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 12px;
+  gap: 0 5px;
+  padding: 4px 8px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kh-home-model-pill:hover {
+  border-color: rgba(224, 164, 92, 0.3);
+}
+
+.kh-home-model-pill:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.kh-home-model-pill b {
+  overflow: hidden;
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.66);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-home-model-pill small {
+  overflow: hidden;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.61);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-home-model-pill > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--kh-text-faint);
+}
+
+.kh-home-model-popover {
+  padding: 10px !important;
+  border: 1px solid var(--kh-border) !important;
+  border-radius: 10px !important;
+  background: var(--kh-bg-raised) !important;
+}
+
+.kh-home-model-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-home-model-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kh-home-model-form label > span {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.64);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kh-home-model-form .mantine-Input-input {
+  height: 30px;
+  border-color: var(--kh-border-soft);
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.72);
+}
+
+.kh-home-model-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 3px;
+  border-top: 1px solid var(--kh-border-soft);
+}
+
+.kh-home-model-actions > span {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.62);
+}
+
+@media (max-width: 900px) {
+  .kh-composer-end {
+    align-self: flex-end;
+  }
+}
+
+.kh-home-model-pill {
+  height: 34px;
+  align-content: center;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  line-height: 1.1;
+}
+
+.kh-home-model-pill b,
+.kh-home-model-pill small {
+  line-height: 1.2;
+}
