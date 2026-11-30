@@ -12,6 +12,7 @@ import {
   Terminal,
   Trash2,
   Wrench,
+  X,
 } from "lucide-react";
 import { useConfirm } from "../components/ConfirmProvider";
 import {
@@ -22,7 +23,7 @@ import {
   testMcpServer,
 } from "../lib/coreClient";
 import type { McpServerInfo, McpToolInfo } from "../lib/types";
-import { pickFolder } from "../lib/dialogs";
+import { pickFile, pickFolder } from "../lib/dialogs";
 import McpPresetModal from "./McpPresetModal";
 import type { McpPreset } from "./mcpPresets";
 
@@ -49,6 +50,7 @@ export default function McpPanel({ onOpenPackages }: Props) {
   const [command, setCommand] = useState("");
   const [args, setArgs] = useState("");
   const [envText, setEnvText] = useState("");
+  const [argDraft, setArgDraft] = useState("");
   const [timeout, setTimeoutValue] = useState(30);
   const [expanded, setExpanded] = useState("");
   const [callTool, setCallTool] = useState<{
@@ -92,14 +94,42 @@ export default function McpPanel({ onOpenPackages }: Props) {
     setError("");
   };
 
+  const quoteArg = (value: string) =>
+    value.includes(" ") ? `"${value.replaceAll('"', '\\"')}"` : value;
+
+  const argList = splitArgs(args);
+
+  const replaceArgs = (next: string[]) => {
+    setArgs(next.map(quoteArg).join(" ").trim());
+  };
+
+  const addArg = () => {
+    const values = splitArgs(argDraft);
+    if (!values.length) return;
+    replaceArgs([...argList, ...values]);
+    setArgDraft("");
+  };
+
+  const removeArg = (index: number) => {
+    replaceArgs(argList.filter((_, itemIndex) => itemIndex !== index));
+  };
+
+  const chooseCommand = async () => {
+    const file = await pickFile("Команда MCP", ["exe", "cmd", "bat", "ps1"]);
+    if (file) setCommand(file);
+  };
+
   const chooseFolder = async () => {
     const folder = await pickFolder("Папка для MCP");
     if (!folder) return;
-    setArgs((current) =>
-      current.includes("{folder}")
-        ? current.replace("{folder}", folder)
-        : `${current} ${folder}`,
-    );
+    const quoted = quoteArg(folder);
+    if (args.includes("{folder}")) {
+      setArgs(args.replace("{folder}", quoted));
+    } else if (args.includes("{project}")) {
+      setArgs(args.replace("{project}", quoted));
+    } else {
+      setArgs(`${args} ${quoted}`.trim());
+    }
   };
 
   const addServer = async () => {
@@ -129,8 +159,11 @@ export default function McpPanel({ onOpenPackages }: Props) {
       setCommand("");
       setArgs("");
       setEnvText("");
+      setArgDraft("");
+      setPresetNote("");
       setAddOpen(false);
-      setNotice(`${created.name} добавлен. Нажми «Проверить», чтобы получить инструменты.`);
+      setNotice(`${created.name} добавлен. Проверяю MCP…`);
+      await test(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось добавить MCP-сервер");
     } finally {
@@ -292,11 +325,31 @@ export default function McpPanel({ onOpenPackages }: Props) {
             </label>
             <label>
               <span>Команда</span>
-              <input
-                value={command}
-                placeholder="npx"
-                onChange={(event) => setCommand(event.currentTarget.value)}
-              />
+              <div className="kh-mcp-command-row">
+                <input
+                  value={command}
+                  placeholder="npx"
+                  onChange={(event) => setCommand(event.currentTarget.value)}
+                />
+                <Button variant="default" size="xs" onClick={() => void chooseCommand()}>
+                  Файл
+                </Button>
+              </div>
+              <div className="kh-mcp-command-chips">
+                {["npx", "uvx", "python", "docker"].map((value) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className={command === value ? "is-active" : ""}
+                    onClick={() => setCommand(value)}
+                  >
+                    {value}
+                  </button>
+                ))}
+              </div>
+              <small className="kh-mcp-field-hint">
+                npx — Node.js, uvx — Python, docker — контейнер.
+              </small>
             </label>
             <label className="is-wide">
               <span>Аргументы</span>
@@ -306,11 +359,48 @@ export default function McpPanel({ onOpenPackages }: Props) {
                   placeholder="-y @modelcontextprotocol/server-filesystem C:/project"
                   onChange={(event) => setArgs(event.currentTarget.value)}
                 />
-                {args.includes("{folder}") ? (
-                  <Button variant="default" size="xs" onClick={() => void chooseFolder()}>
-                    Выбрать папку
-                  </Button>
-                ) : null}
+                <Button variant="default" size="xs" onClick={() => void chooseFolder()}>
+                  Выбрать папку
+                </Button>
+              </div>
+              <div className="kh-mcp-arg-list">
+                {argList.length ? (
+                  argList.map((arg, index) => (
+                    <span key={`${arg}-${index}`}>
+                      <code>{arg}</code>
+                      <button
+                        type="button"
+                        title="Убрать аргумент"
+                        onClick={() => removeArg(index)}
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  ))
+                ) : (
+                  <small>Аргументов нет — сервер запустится только с командой.</small>
+                )}
+              </div>
+              <div className="kh-mcp-arg-add">
+                <input
+                  value={argDraft}
+                  placeholder="Добавить аргумент, например --headless"
+                  onChange={(event) => setArgDraft(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      addArg();
+                    }
+                  }}
+                />
+                <Button
+                  variant="default"
+                  size="xs"
+                  onClick={addArg}
+                  disabled={!argDraft.trim()}
+                >
+                  Добавить
+                </Button>
               </div>
             </label>
             <label className="is-wide">
@@ -336,12 +426,12 @@ export default function McpPanel({ onOpenPackages }: Props) {
             </label>
             <Button
               size="xs"
-              leftSection={<Plus size={13} />}
+              leftSection={<Play size={13} />}
               loading={busy === "add"}
               disabled={!name.trim() || !command.trim()}
               onClick={() => void addServer()}
             >
-              Сохранить
+              Сохранить и проверить
             </Button>
           </div>
         </section>

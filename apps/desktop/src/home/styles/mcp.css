@@ -371,3 +371,122 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* MCP quick configuration form */
+.kh-mcp-command-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.kh-mcp-command-chips button {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--kh-border);
+  border-radius: 4px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-muted);
+  font: inherit;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-mcp-command-chips button:hover {
+  border-color: var(--kh-border-strong);
+  color: var(--kh-text);
+}
+
+.kh-mcp-command-chips button.is-active {
+  border-color: rgba(224, 164, 92, 0.4);
+  background: rgba(224, 164, 92, 0.1);
+  color: var(--kh-gold-strong);
+}
+
+.kh-mcp-field-hint {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.35;
+}
+
+.kh-mcp-arg-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-height: 24px;
+  margin-top: 5px;
+}
+
+.kh-mcp-arg-list > span {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 3px 2px 6px;
+  border: 1px solid var(--kh-border);
+  border-radius: 4px;
+  background: var(--kh-bg-raised);
+}
+
+.kh-mcp-arg-list code {
+  overflow: hidden;
+  color: var(--kh-text-secondary);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-mcp-arg-list button {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--kh-text-faint);
+}
+
+.kh-mcp-arg-list button:hover {
+  background: var(--kh-bg-hover);
+  color: var(--kh-danger);
+}
+
+.kh-mcp-arg-list > small {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-mcp-arg-add {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.kh-mcp-arg-add input {
+  min-width: 0;
+  flex: 1;
+  height: 26px;
+  padding: 0 7px;
+  border: 1px solid var(--kh-border);
+  border-radius: 5px;
+  background: var(--kh-bg-raised);
+  color: var(--kh-text);
+  font: inherit;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  outline: none;
+}
+
+.kh-mcp-arg-add input:focus {
+  border-color: rgba(224, 164, 92, 0.4);
+}
+
+.kh-mcp-command-row {
+  display: flex;
+  gap: 5px;
+}
+
+.kh-mcp-command-row input {
+  min-width: 0;
+  flex: 1;
+}
