@@ -95,6 +95,7 @@ import KovaLogo from "../components/KovaLogo";
 import AttachmentPreviewModal, { type PreviewAttachment } from "../components/AttachmentPreviewModal";
 import ChatScreen from "../features/chat/ChatScreen";
 import ChatHistoryModal from "./ChatHistoryModal";
+import NotificationsModal from "./NotificationsModal";
 import ConnectionsPopover from "./ConnectionsPopover";
 import OnboardingModal from "../features/onboarding/OnboardingModal";
 import { ChatSessions, ProjectPulse } from "./HomeDock";
@@ -137,8 +138,10 @@ import {
   getRobloxStatus,
   listAssets,
   listChats,
+  listLedger,
   listProjects,
   listProviders,
+  listReview,
   listTasks,
   openProject as openProjectPath,
   openProjectCard,
@@ -168,9 +171,11 @@ import type {
   ModelCatalogGroup,
   ProjectResponse,
   ProviderInfo,
+  ReviewItem,
   RobloxStatus,
   Section,
   Task,
+  LedgerEvent,
 } from "../lib/types";
 
 type ToolKind = "action" | "screen";
@@ -602,6 +607,9 @@ export default function HomePreview() {
   const [homeCatalogLoading, setHomeCatalogLoading] = useState(false);
   const [homeModelQuery, setHomeModelQuery] = useState("");
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [ledger, setLedger] = useState<LedgerEvent[]>([]);
+  const [reviewQueue, setReviewQueue] = useState<ReviewItem[]>([]);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
   const [onboardingDoctor, setOnboardingDoctor] = useState<CheckResult[]>([]);
   const [onboardingBlender, setOnboardingBlender] = useState<BlenderStatus | null>(null);
@@ -655,21 +663,28 @@ export default function HomePreview() {
         setAssets([]);
         setChats([]);
         setProviders([]);
+        setLedger([]);
+        setReviewQueue([]);
         setChatMode(false);
         setActiveChatId("");
         return true;
       }
-      const [taskRows, assetRows, chatRows, providerRows] = await Promise.all([
-        listTasks(),
-        listAssets(),
-        listChats(),
-        listProviders(),
-      ]);
+      const [taskRows, assetRows, chatRows, providerRows, ledgerRows, reviewRows] =
+        await Promise.all([
+          listTasks(),
+          listAssets(),
+          listChats(),
+          listProviders(),
+          listLedger(80).catch(() => []),
+          listReview().catch(() => []),
+        ]);
       setTasks(taskRows);
       setAssets(assetRows);
       setChats(chatRows);
       setProviders(providerRows.providers);
       setDefaultProvider(providerRows.default_provider);
+      setLedger(ledgerRows);
+      setReviewQueue(reviewRows);
       return true;
     } catch (err) {
       if (showError) {
@@ -2027,34 +2042,18 @@ export default function HomePreview() {
                 </ActionIcon>
               </Tooltip>
             ) : null}
-            <Menu position="bottom-end" width={290}>
-              <Menu.Target>
-                <ActionIcon variant="subtle" color="gray" className="kh-icon" aria-label="Уведомления">
-                  <Bell size={17} />
-                  {alertCount > 0 ? <i className="kh-notify-dot" /> : null}
-                </ActionIcon>
-              </Menu.Target>
-              <Menu.Dropdown className="kh-menu">
-                <Menu.Label>Требует внимания</Menu.Label>
-                {reviewTasks.slice(0, 4).map((task) => (
-                  <Menu.Item key={task.id} onClick={() => openTaskCanvas(task.id, tasksOpen ? "tasks" : "home")}>
-                    <span className="kh-menu-row">
-                      <span className="kh-dot is-review" />
-                      {task.title}
-                    </span>
-                  </Menu.Item>
-                ))}
-                {blockedTasks.slice(0, 4).map((task) => (
-                  <Menu.Item key={task.id} onClick={() => openTaskCanvas(task.id, tasksOpen ? "tasks" : "home")}>
-                    <span className="kh-menu-row">
-                      <span className="kh-dot is-blocked" />
-                      {task.title}
-                    </span>
-                  </Menu.Item>
-                ))}
-                {alertCount === 0 ? <Menu.Item disabled>Всё спокойно</Menu.Item> : null}
-              </Menu.Dropdown>
-            </Menu>
+            <Tooltip label="Уведомления">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                className="kh-icon"
+                aria-label="Уведомления"
+                onClick={() => setNotificationsOpen(true)}
+              >
+                <Bell size={17} />
+                {alertCount > 0 ? <i className="kh-notify-dot" /> : null}
+              </ActionIcon>
+            </Tooltip>
             <Tooltip label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>
               <ActionIcon
                 variant="subtle"
@@ -2934,6 +2933,22 @@ export default function HomePreview() {
         activeChatId={activeChatId}
         onOpenChat={openChatSession}
         onNewChat={() => void beginChat()}
+      />
+
+      <NotificationsModal
+        opened={notificationsOpen}
+        events={ledger}
+        review={reviewQueue}
+        tasks={tasks}
+        onClose={() => setNotificationsOpen(false)}
+        onOpenReview={() => {
+          setNotificationsOpen(false);
+          openReview();
+        }}
+        onOpenTask={(taskId) => {
+          setNotificationsOpen(false);
+          openTaskCanvas(taskId, "home");
+        }}
       />
 
       {onboardingOpen ? (
