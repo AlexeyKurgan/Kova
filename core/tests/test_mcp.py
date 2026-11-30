@@ -68,12 +68,16 @@ def test_mcp_server_lifecycle(tmp_path: Path, monkeypatch) -> None:
             "name": "Fake MCP",
             "command": sys.executable,
             "args": [str(fake)],
+            "env": {"GOOGLE_API_KEY": "test-secret"},
             "timeout": 10,
         },
     )
     assert created.status_code == 201, created.text
     server = created.json()
     assert server["installed"] is True
+    assert server["env_keys"] == ["GOOGLE_API_KEY"]
+    config_text = (tmp_path / "data" / "mcp_servers.json").read_text(encoding="utf-8")
+    assert "test-secret" not in config_text
 
     listed = client.get("/mcp/servers")
     assert listed.status_code == 200

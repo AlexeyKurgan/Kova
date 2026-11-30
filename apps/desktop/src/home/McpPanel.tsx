@@ -43,6 +43,7 @@ export default function McpPanel({ onOpenPackages }: Props) {
   const [name, setName] = useState("");
   const [command, setCommand] = useState("");
   const [args, setArgs] = useState("");
+  const [envText, setEnvText] = useState("");
   const [timeout, setTimeoutValue] = useState(30);
   const [expanded, setExpanded] = useState("");
   const [callTool, setCallTool] = useState<{
@@ -84,12 +85,24 @@ export default function McpPanel({ onOpenPackages }: Props) {
         name: name.trim(),
         command: command.trim(),
         args: splitArgs(args),
+        env: Object.fromEntries(
+          envText
+            .split(String.fromCharCode(10))
+            .map((line) => line.trim())
+            .filter((line) => line.includes("="))
+            .map((line) => {
+              const index = line.indexOf("=");
+              return [line.slice(0, index).trim(), line.slice(index + 1).trim()];
+            })
+            .filter(([key]) => key),
+        ),
         timeout,
       });
       setServers((current) => [...current, created]);
       setName("");
       setCommand("");
       setArgs("");
+      setEnvText("");
       setAddOpen(false);
       setNotice(`${created.name} добавлен. Нажми «Проверить», чтобы получить инструменты.`);
     } catch (err) {
@@ -246,8 +259,17 @@ export default function McpPanel({ onOpenPackages }: Props) {
               <span>Аргументы</span>
               <input
                 value={args}
-                placeholder="-y @modelcontextprotocol/server-filesystem C:\project"
+                placeholder="-y @modelcontextprotocol/server-filesystem C:/project"
                 onChange={(event) => setArgs(event.currentTarget.value)}
+              />
+            </label>
+            <label className="is-wide">
+              <span>Env (KEY=VALUE, по одному на строку)</span>
+              <textarea
+                rows={2}
+                value={envText}
+                placeholder="GOOGLE_API_KEY=..."
+                onChange={(event) => setEnvText(event.currentTarget.value)}
               />
             </label>
             <label>

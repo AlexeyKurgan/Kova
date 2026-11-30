@@ -36,6 +36,16 @@ function parseArgs(text: string) {
   return matches.map((item) => item.replace(/^"|"$/g, ""));
 }
 
+const DEFAULT_API_MODELS: Record<string, string> = {
+  google: "gemini-2.5-flash",
+  openai: "gpt-4o-mini",
+  anthropic: "claude-sonnet-4-5",
+  deepseek: "deepseek-chat",
+  openrouter: "openai/gpt-4o-mini",
+  xai: "grok-3-mini",
+  zai: "glm-4.5",
+};
+
 function apiPlaceholder(style: string) {
   if (style === "anthropic") return "https://api.anthropic.com/v1/messages";
   if (style === "google")
@@ -93,7 +103,7 @@ export default function AgentCreateModal({
     setOutputMode("auto");
     setApiStyle(preset?.style || "openai");
     setApiUrl(preset?.api_url || defaultApiUrl || "");
-    setApiModel("");
+    setApiModel(preset ? DEFAULT_API_MODELS[preset.id] ?? "" : "");
     setApiKey("");
     setGcpProject("");
     setGcpRegion("us-central1");
@@ -304,6 +314,13 @@ export default function AgentCreateModal({
               <span>
                 Ключ шифруется Windows DPAPI и не возвращается через API. Для
                 локального endpoint ключ можно оставить пустым.
+                {preset?.id === "google" ? (
+                  <>
+                    {" "}
+                    Ключ Google AI Studio: aistudio.google.com/apikey. Для Gemini
+                    подойдёт модель <code>gemini-2.5-flash</code>.
+                  </>
+                ) : null}
               </span>
             </div>
           </>

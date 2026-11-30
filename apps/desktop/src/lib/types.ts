@@ -1431,7 +1431,7 @@ export type McpServerInfo = {
   name: string;
   command: string;
   args: string[];
-  env: Record<string, string>;
+  env_keys: string[];
   enabled: boolean;
   timeout: number;
   installed: boolean;

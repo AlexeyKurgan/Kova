@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ..config import app_data_dir
+from ..security.secrets import delete_secret, get_secret, set_secret
 
 CONFIG_FILE = "mcp_servers.json"
 
@@ -75,6 +76,27 @@ def _argv(path: str, args: list[str]) -> list[str]:
     return [path, *args]
 
 
+def _secret_name(server_id: str, key: str) -> str:
+    return f"mcp:{server_id}:{key}"
+
+
+def _env_keys(row: dict[str, Any]) -> list[str]:
+    values = row.get("env_keys")
+    if isinstance(values, list):
+        return [str(item) for item in values if str(item).strip()]
+    return [str(key) for key in (row.get("env") or {}).keys() if str(key).strip()]
+
+
+def _launch_env(row: dict[str, Any]) -> dict[str, str]:
+    server_id = str(row.get("id") or "")
+    result: dict[str, str] = {}
+    for key in _env_keys(row):
+        value = get_secret(_secret_name(server_id, key))
+        if value:
+            result[key] = value
+    return result
+
+
 def _server_info(row: dict[str, Any]) -> dict[str, Any]:
     command = str(row.get("command") or "")
     path = _resolve(command)
@@ -83,11 +105,7 @@ def _server_info(row: dict[str, Any]) -> dict[str, Any]:
         "name": str(row.get("name") or command or "MCP"),
         "command": command,
         "args": [str(item) for item in row.get("args") or []],
-        "env": {
-            str(key): str(value)
-            for key, value in (row.get("env") or {}).items()
-            if isinstance(key, str)
-        },
+        "env_keys": _env_keys(row),
         "enabled": bool(row.get("enabled", True)),
         "timeout": int(row.get("timeout") or 30),
         "installed": path is not None,
@@ -117,16 +135,20 @@ def create_server(payload: dict[str, Any]) -> dict[str, Any]:
     server_id = _slug(name)
     if any(row.get("id") == server_id for row in data["servers"]):
         server_id = f"{server_id}-{uuid.uuid4().hex[:6]}"
+    env_values = {
+        str(key): str(value)
+        for key, value in (payload.get("env") or {}).items()
+        if isinstance(key, str)
+    }
+    for key, value in env_values.items():
+        if value:
+            set_secret(_secret_name(server_id, key), value)
     row = {
         "id": server_id,
         "name": name,
         "command": command,
         "args": [str(item) for item in payload.get("args") or [] if str(item)],
-        "env": {
-            str(key): str(value)
-            for key, value in (payload.get("env") or {}).items()
-            if isinstance(key, str)
-        },
+        "env_keys": [key for key, value in env_values.items() if value],
         "enabled": bool(payload.get("enabled", True)),
         "timeout": max(5, min(300, int(payload.get("timeout") or 30))),
         "tools": [],
@@ -148,11 +170,19 @@ def update_server(server_id: str, payload: dict[str, Any]) -> dict[str, Any] | N
     if "args" in payload:
         row["args"] = [str(item) for item in payload.get("args") or [] if str(item)]
     if "env" in payload:
-        row["env"] = {
+        values = {
             str(key): str(value)
             for key, value in (payload.get("env") or {}).items()
             if isinstance(key, str)
         }
+        previous = set(_env_keys(row))
+        current = {key for key, value in values.items() if value}
+        for key in previous - current:
+            delete_secret(_secret_name(server_id, key))
+        for key in current:
+            set_secret(_secret_name(server_id, key), values[key])
+        row["env_keys"] = sorted(current)
+        row.pop("env", None)
     if "enabled" in payload:
         row["enabled"] = bool(payload["enabled"])
     if "timeout" in payload:
@@ -287,11 +317,7 @@ def _handshake(row: dict[str, Any]) -> tuple[StdioSession, dict[str, Any], list[
     session = StdioSession(
         str(row.get("command") or ""),
         [str(item) for item in row.get("args") or []],
-        {
-            str(key): str(value)
-            for key, value in (row.get("env") or {}).items()
-            if isinstance(key, str)
-        },
+        _launch_env(row),
         timeout,
     )
     try:
