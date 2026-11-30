@@ -16,6 +16,8 @@ import {
   CheckCircle2,
   ChevronRight,
   Clipboard,
+  ClipboardCopy,
+  ClipboardPaste,
   Circle,
   Code2,
   Eye,
@@ -60,6 +62,7 @@ import {
   getQualityReport,
   getRunChangePatch,
   getTaskPipeline,
+  importResponse,
   listAiRuns,
   listReview,
   listReviewArchive,
@@ -67,6 +70,7 @@ import {
   listSnapshots,
   listTasks,
   mediaUrl,
+  prepareCapsule,
   readProjectFile,
   restoreSnapshot,
   reworkReview,
@@ -321,6 +325,12 @@ export default function TaskCanvas({
   const [criterionBusy, setCriterionBusy] = useState("");
   const [flowExpanded, setFlowExpanded] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
+  const [capsuleOpen, setCapsuleOpen] = useState(false);
+  const [capsuleText, setCapsuleText] = useState("");
+  const [capsuleBusy, setCapsuleBusy] = useState(false);
+  const [capsuleCopied, setCapsuleCopied] = useState(false);
+  const [responseText, setResponseText] = useState("");
+  const [responseBusy, setResponseBusy] = useState(false);
   const [followUpOpen, setFollowUpOpen] = useState(false);
   const [showRunDetails, setShowRunDetails] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
@@ -956,6 +966,66 @@ export default function TaskCanvas({
     }
   };
 
+  const openCapsule = async () => {
+    if (!task || capsuleBusy) return;
+    setCapsuleOpen(true);
+    setCapsuleCopied(false);
+    if (capsuleText) return;
+    setCapsuleBusy(true);
+    setError("");
+    try {
+      const result = await prepareCapsule(task.id);
+      setCapsuleText(result.text);
+      try {
+        await navigator.clipboard.writeText(result.text);
+        setCapsuleCopied(true);
+      } catch {
+        setCapsuleCopied(false);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось собрать капсулу");
+    } finally {
+      setCapsuleBusy(false);
+    }
+  };
+
+  const copyCapsule = async () => {
+    if (!capsuleText) return;
+    try {
+      await navigator.clipboard.writeText(capsuleText);
+      setCapsuleCopied(true);
+      setNotice("Капсула скопирована. Вставь её во внешний AI.");
+    } catch {
+      setCapsuleCopied(false);
+      setError("Не удалось скопировать капсулу");
+    }
+  };
+
+  const submitResponse = async () => {
+    if (!task || !responseText.trim() || responseBusy) return;
+    setResponseBusy(true);
+    setError("");
+    try {
+      const result = await importResponse(task.id, responseText.trim());
+      setTask(result.task);
+      setResponseText("");
+      setCapsuleOpen(false);
+      setCapsuleText("");
+      setNotice(
+        result.review
+          ? "Ответ импортирован. Результат добавлен в Review."
+          : "Ответ импортирован в задачу.",
+      );
+      await load(false);
+      await loadReview();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось импортировать ответ");
+    } finally {
+      setResponseBusy(false);
+    }
+  };
+
   const toggleCriterion = async (criterionId: string) => {
     if (!task || criterionBusy) return;
     setCriterionBusy(criterionId);
@@ -1206,6 +1276,14 @@ export default function TaskCanvas({
               Запустить снова
             </Button>
           ) : null}
+          <Button
+            variant="default"
+            size="xs"
+            leftSection={<ClipboardPaste size={14} />}
+            onClick={() => void openCapsule()}
+          >
+            Капсула
+          </Button>
           <Button
             variant="default"
             size="xs"
@@ -2204,6 +2282,69 @@ export default function TaskCanvas({
           onFollowUpCreated?.(taskId);
         }}
       />
+
+      <Modal
+        opened={capsuleOpen}
+        onClose={() => setCapsuleOpen(false)}
+        title="Clipboard-цикл"
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-capsule">
+          <div className="kh-capsule-step">
+            <b>1. Капсула для внешнего AI</b>
+            <p>
+              Скопируй бриф, критерии, контекст проекта и ограничения. Вставь в
+              любой чат AI — ответ вернёшь сюда.
+            </p>
+            <div className="kh-capsule-actions">
+              <Button
+                variant="default"
+                size="xs"
+                leftSection={<ClipboardCopy size={13} />}
+                loading={capsuleBusy}
+                onClick={() => void copyCapsule()}
+              >
+                {capsuleCopied ? "Скопировано" : "Скопировать"}
+              </Button>
+              <span>{capsuleText.length.toLocaleString("ru-RU")} символов</span>
+            </div>
+            {capsuleBusy ? (
+              <div className="kh-capsule-pre is-loading">Собираю капсулу…</div>
+            ) : (
+              <pre className="kh-capsule-pre">{capsuleText || "Капсула пока не собрана."}</pre>
+            )}
+          </div>
+
+          <div className="kh-capsule-step">
+            <b>2. Ответ AI</b>
+            <p>
+              Вставь сюда ответ внешнего AI. Kova сохранит его как результат
+              задачи и отправит в Review.
+            </p>
+            <textarea
+              className="kh-capsule-response"
+              rows={7}
+              value={responseText}
+              placeholder="Вставь ответ AI…"
+              onChange={(event) => setResponseText(event.currentTarget.value)}
+            />
+            <div className="kh-capsule-actions">
+              <Button
+                color="kova"
+                size="xs"
+                leftSection={<Send size={13} />}
+                loading={responseBusy}
+                disabled={!responseText.trim()}
+                onClick={() => void submitResponse()}
+              >
+                Импортировать ответ
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         opened={logOpen}

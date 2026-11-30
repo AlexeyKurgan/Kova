@@ -2140,3 +2140,80 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Clipboard cycle in Task Canvas */
+.kh-capsule {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kh-capsule-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-raised);
+}
+
+.kh-capsule-step > b {
+  color: var(--kh-text-strong);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kh-capsule-step > p {
+  margin: 0;
+  color: var(--kh-text-muted);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.kh-capsule-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.kh-capsule-actions > span {
+  color: var(--kh-text-faint);
+  font-size: 8px;
+}
+
+.kh-capsule-pre {
+  max-height: 170px;
+  margin: 0;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--kh-border);
+  border-radius: 6px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-secondary);
+  font: 9px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.kh-capsule-pre.is-loading {
+  color: var(--kh-text-muted);
+}
+
+.kh-capsule-response {
+  width: 100%;
+  min-height: 120px;
+  padding: 8px;
+  border: 1px solid var(--kh-border);
+  border-radius: 6px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+}
+
+.kh-capsule-response:focus {
+  border-color: rgba(224, 164, 92, 0.4);
+}
