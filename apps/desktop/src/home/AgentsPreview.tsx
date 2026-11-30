@@ -1,34 +1,72 @@
 import { useEffect, useState } from "react";
-import { Button, Menu, Modal, Select, Text } from "@mantine/core";
+import { ActionIcon, Button, Menu, Modal, Select, Text } from "@mantine/core";
 import {
   Bot,
   Boxes,
   Check,
   ChevronDown,
   CircleHelp,
+  Gauge,
+  History,
   KeyRound,
   Plus,
   Power,
   RefreshCw,
+  Route,
   Server,
   Settings2,
+  Sparkles,
   Star,
   Store,
   Terminal,
+  Trash2,
 } from "lucide-react";
 import ProviderIcon from "../components/ProviderIcon";
+import { useConfirm } from "../components/ConfirmProvider";
 import { providerBrand } from "../lib/brands";
-import { checkProvider, updateProvider } from "../lib/coreClient";
-import type { ProviderCatalogItem, ProviderInfo } from "../lib/types";
+import {
+  checkProvider,
+  cleanupAgentHistory,
+  deleteProvider,
+  getAgentRouting,
+  getAgentUsage,
+  listRecentAiRuns,
+  saveAgentRouting,
+  updateProvider,
+  updateProject,
+} from "../lib/coreClient";
+import { formatDate } from "../lib/format";
+import type {
+  AgentRouting,
+  AgentUsage,
+  AiRun,
+  ProjectResponse,
+  ProviderCatalogItem,
+  ProviderInfo,
+} from "../lib/types";
 import AgentCreateModal from "./AgentCreateModal";
 import ProviderAdvanced from "./ProviderAdvanced";
 import ProviderCatalogModal from "./ProviderCatalogModal";
 
+type AgentsTab = "providers" | "routing" | "usage" | "history";
+
 type Props = {
   providers: ProviderInfo[];
   defaultProvider: string;
+  project?: ProjectResponse | null;
   onRefresh: () => void;
   onOpenPackages?: (query?: string) => void;
+  onOpenTask?: (taskId: string) => void;
+};
+
+const RUN_LABELS: Record<string, string> = {
+  queued: "В очереди",
+  running: "Выполняется",
+  waiting_approval: "Ждёт подтверждения",
+  succeeded: "Готово",
+  failed: "Ошибка",
+  cancelled: "Отменён",
+  interrupted: "Прерван",
 };
 
 function effortOptions(provider: ProviderInfo): string[] {
@@ -49,9 +87,13 @@ function effortOptions(provider: ProviderInfo): string[] {
 export default function AgentsPreview({
   providers,
   defaultProvider,
+  project,
   onRefresh,
   onOpenPackages,
+  onOpenTask,
 }: Props) {
+  const confirm = useConfirm();
+  const [tab, setTab] = useState<AgentsTab>("providers");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
@@ -64,12 +106,204 @@ export default function AgentsPreview({
   const [notice, setNotice] = useState("");
   const [noticeHelp, setNoticeHelp] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [routing, setRouting] = useState<AgentRouting>({ rules: [], roles: [] });
+  const [usage, setUsage] = useState<AgentUsage | null>(null);
+  const [runs, setRuns] = useState<AiRun[]>([]);
+  const [insightsBusy, setInsightsBusy] = useState(false);
+  const [routingBusy, setRoutingBusy] = useState(false);
+  const [routingNote, setRoutingNote] = useState("");
+  const [ruleTag, setRuleTag] = useState("");
+  const [ruleProvider, setRuleProvider] = useState("");
+  const [roleName, setRoleName] = useState("");
+  const [rolePrompt, setRolePrompt] = useState("");
+  const [roleProvider, setRoleProvider] = useState("");
+  const [budgetDraft, setBudgetDraft] = useState(
+    project?.project.token_budget ?? 0,
+  );
+  const [slotsBusy, setSlotsBusy] = useState(false);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [historyNote, setHistoryNote] = useState("");
+  const [insightsVersion, setInsightsVersion] = useState(0);
 
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    setBudgetDraft(project?.project.token_budget ?? 0);
+  }, [project?.project.token_budget]);
+
+  useEffect(() => {
+    let alive = true;
+    setInsightsBusy(true);
+    void Promise.all([
+      getAgentRouting().catch(() => ({ rules: [], roles: [] })),
+      getAgentUsage().catch(() => null),
+      listRecentAiRuns(24).catch(() => []),
+    ]).then(([routingData, usageData, runRows]) => {
+      if (!alive) return;
+      setRouting(routingData);
+      setUsage(usageData);
+      setRuns(runRows);
+      setInsightsBusy(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [insightsVersion]);
+
+  const providerName = (id: string) =>
+    providers.find((provider) => provider.id === id)?.name || id;
+
+  const persistRouting = async (next: AgentRouting) => {
+    setRoutingBusy(true);
+    setRoutingNote("");
+    try {
+      setRouting(await saveAgentRouting(next));
+    } catch (err) {
+      setRoutingNote(
+        err instanceof Error ? err.message : "Не удалось сохранить маршрутизацию",
+      );
+    } finally {
+      setRoutingBusy(false);
+    }
+  };
+
+  const addRule = async () => {
+    const providerId = ruleProvider || providers[0]?.id || "";
+    if (!ruleTag.trim() || !providerId) return;
+    await persistRouting({
+      ...routing,
+      rules: [
+        ...routing.rules,
+        { id: "", tag: ruleTag.trim(), provider_id: providerId },
+      ],
+    });
+    setRuleTag("");
+  };
+
+  const addRole = async () => {
+    if (!roleName.trim()) return;
+    await persistRouting({
+      ...routing,
+      roles: [
+        ...routing.roles,
+        {
+          id: "",
+          name: roleName.trim(),
+          prompt: rolePrompt.trim(),
+          provider_id: roleProvider,
+        },
+      ],
+    });
+    setRoleName("");
+    setRolePrompt("");
+    setRoleProvider("");
+  };
+
+  const applySafeDefaults = async () => {
+    if (!project) return;
+    setSlotsBusy(true);
+    setError("");
+    try {
+      await updateProject({
+        isolation: project.git_repo ? "worktree" : "sandbox",
+        max_parallel_runs: 1,
+        token_budget: 0,
+        local_only: false,
+        egress_guard: true,
+      });
+      onRefresh();
+      setNotice(
+        "Безопасные настройки применены: изоляция, 1 запуск, сетевой щит включён.",
+      );
+      setNoticeHelp(false);
+      setInsightsVersion((value) => value + 1);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось применить настройки",
+      );
+    } finally {
+      setSlotsBusy(false);
+    }
+  };
+
+  const saveBudget = async () => {
+    setSlotsBusy(true);
+    setError("");
+    try {
+      await updateProject({ token_budget: Math.max(0, Math.round(budgetDraft)) });
+      onRefresh();
+      setNotice("Лимит токенов проекта сохранён.");
+      setInsightsVersion((value) => value + 1);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось сохранить лимит",
+      );
+    } finally {
+      setSlotsBusy(false);
+    }
+  };
+
+  const refreshInsights = () => {
+    setInsightsVersion((value) => value + 1);
+  };
+
+  const removeProvider = async (provider: ProviderInfo) => {
+    const ok = await confirm({
+      title: "Удалить провайдера?",
+      message: `«${provider.name}» будет удалён из Kova.`,
+      details:
+        provider.kind === "api"
+          ? ["Сохранённый API-ключ будет удалён.", "История запусков останется."]
+          : ["CLI и его логин на компьютере не затрагиваются.", "История запусков останется."],
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
+    setError("");
+    try {
+      await deleteProvider(provider.id);
+      onRefresh();
+      setNotice(`${provider.name} удалён.`);
+      setNoticeHelp(false);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Не удалось удалить провайдера",
+      );
+    }
+  };
+
+  const cleanupHistory = async () => {
+    const ok = await confirm({
+      title: "Очистить историю?",
+      message: "Старые запуски, сессии, логи, патчи и worktree будут удалены.",
+      details: [
+        "Останутся последние 50 запусков.",
+        "Снапшоты и файлы проекта не удаляются.",
+      ],
+      confirmLabel: "Очистить",
+      danger: true,
+    });
+    if (!ok) return;
+    setCleanupBusy(true);
+    setHistoryNote("");
+    try {
+      const result = await cleanupAgentHistory(50);
+      setHistoryNote(
+        `Удалено: запусков ${result.runs_removed}, сессий ${result.sessions_removed}, логов ${result.logs_removed}, патчей ${result.diffs_removed}.`,
+      );
+      setInsightsVersion((value) => value + 1);
+    } catch (err) {
+      setHistoryNote(
+        err instanceof Error ? err.message : "Не удалось очистить историю",
+      );
+    } finally {
+      setCleanupBusy(false);
+    }
+  };
 
   const openCreate = (mode: "cli" | "api", apiUrl = "") => {
     setCreatePreset(null);
@@ -205,6 +439,15 @@ export default function AgentsPreview({
             </Menu.Dropdown>
           </Menu>
           <Button
+            variant="default"
+            leftSection={<Sparkles size={14} />}
+            loading={slotsBusy}
+            disabled={!project}
+            onClick={() => void applySafeDefaults()}
+          >
+            Настроить за меня
+          </Button>
+          <Button
             variant="subtle"
             leftSection={<CircleHelp size={14} />}
             onClick={() => setHelpOpen(true)}
@@ -233,6 +476,32 @@ export default function AgentsPreview({
         </div>
       ) : null}
 
+      <div className="kh-agents-tabs">
+        {(
+          [
+            ["providers", "Провайдеры", Terminal],
+            ["routing", "Маршрутизация", Route],
+            ["usage", "Использование", Gauge],
+            ["history", "История", History],
+          ] as Array<[AgentsTab, string, typeof Terminal]>
+        ).map(([id, label, Icon]) => (
+          <button
+            type="button"
+            key={id}
+            className={tab === id ? "is-active" : ""}
+            onClick={() => setTab(id)}
+          >
+            <Icon size={14} />
+            {label}
+            {id === "routing" && routing.rules.length + routing.roles.length > 0 ? (
+              <i>{routing.rules.length + routing.roles.length}</i>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
+      {tab === "providers" ? (
+        <>
       <div className="kh-agents-grid">
         {[...providers]
           .sort((left, right) => {
@@ -390,6 +659,18 @@ export default function AgentsPreview({
                 >
                   Настроить
                 </Button>
+                {!provider.builtin ? (
+                  <ActionIcon
+                    variant="subtle"
+                    color="red"
+                    size="sm"
+                    title="Удалить провайдера"
+                    aria-label="Удалить провайдера"
+                    onClick={() => void removeProvider(provider)}
+                  >
+                    <Trash2 size={13} />
+                  </ActionIcon>
+                ) : null}
               </div>
 
               {expanded === provider.id ? (
@@ -408,6 +689,366 @@ export default function AgentsPreview({
           сохранения. MCP-серверы подключаются пакетами с типом «MCP».
         </span>
       </div>
+        </>
+      ) : tab === "routing" ? (
+        <div className="kh-agents-panel">
+          <div className="kh-agents-panel-head">
+            <div>
+              <h2>Маршрутизация и роли</h2>
+              <p>
+                Правило даёт рекомендацию в задаче по тегу. Автопереключения
+                провайдера нет.
+              </p>
+            </div>
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<RefreshCw size={13} />}
+              loading={insightsBusy}
+              onClick={refreshInsights}
+            >
+              Обновить
+            </Button>
+          </div>
+
+          <div className="kh-agents-panel-grid">
+            <section className="kh-agents-subpanel">
+              <div className="kh-agents-subhead">
+                <h3>Правила</h3>
+                <span>{routing.rules.length}</span>
+              </div>
+              {routing.rules.length === 0 ? (
+                <div className="kh-agents-empty">
+                  Правил пока нет. Добавь тег и провайдера — рекомендация
+                  появится в задаче.
+                </div>
+              ) : (
+                <div className="kh-agent-route-list">
+                  {routing.rules.map((rule) => (
+                    <div className="kh-agent-route-row" key={rule.id}>
+                      <code>{rule.tag}</code>
+                      <span>{providerName(rule.provider_id)}</span>
+                      <button
+                        type="button"
+                        disabled={routingBusy}
+                        onClick={() =>
+                          void persistRouting({
+                            ...routing,
+                            rules: routing.rules.filter(
+                              (item) => item.id !== rule.id,
+                            ),
+                          })
+                        }
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="kh-agents-form">
+                <label>
+                  <span>Тег задачи</span>
+                  <input
+                    value={ruleTag}
+                    placeholder="например: backend"
+                    onChange={(event) => setRuleTag(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Провайдер</span>
+                  <select
+                    value={ruleProvider || providers[0]?.id || ""}
+                    onChange={(event) => setRuleProvider(event.target.value)}
+                  >
+                    {providers.map((provider) => (
+                      <option value={provider.id} key={provider.id}>
+                        {provider.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  size="xs"
+                  leftSection={<Plus size={13} />}
+                  disabled={routingBusy || !ruleTag.trim()}
+                  onClick={() => void addRule()}
+                >
+                  Добавить правило
+                </Button>
+              </div>
+            </section>
+
+            <section className="kh-agents-subpanel">
+              <div className="kh-agents-subhead">
+                <h3>Роли</h3>
+                <span>{routing.roles.length}</span>
+              </div>
+              {routing.roles.length === 0 ? (
+                <div className="kh-agents-empty">
+                  Роль добавляет инструкции к промпту агента. Например, строгий
+                  ревьюер или технический писатель.
+                </div>
+              ) : (
+                <div className="kh-agent-route-list">
+                  {routing.roles.map((role) => (
+                    <div className="kh-agent-role-row" key={role.id}>
+                      <div>
+                        <b>{role.name}</b>
+                        <small>{role.prompt || "без инструкций"}</small>
+                      </div>
+                      <span>
+                        {role.provider_id
+                          ? providerName(role.provider_id)
+                          : "Любой CLI"}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={routingBusy}
+                        onClick={() =>
+                          void persistRouting({
+                            ...routing,
+                            roles: routing.roles.filter(
+                              (item) => item.id !== role.id,
+                            ),
+                          })
+                        }
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="kh-agents-form">
+                <label>
+                  <span>Название роли</span>
+                  <input
+                    value={roleName}
+                    placeholder="например: Строгий ревьюер"
+                    onChange={(event) => setRoleName(event.target.value)}
+                  />
+                </label>
+                <label className="is-wide">
+                  <span>Инструкции</span>
+                  <textarea
+                    rows={2}
+                    value={rolePrompt}
+                    placeholder="Что проверять и в каком формате отвечать…"
+                    onChange={(event) => setRolePrompt(event.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Провайдер</span>
+                  <select
+                    value={roleProvider}
+                    onChange={(event) => setRoleProvider(event.target.value)}
+                  >
+                    <option value="">Любой CLI</option>
+                    {providers.map((provider) => (
+                      <option value={provider.id} key={provider.id}>
+                        {provider.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  size="xs"
+                  leftSection={<Plus size={13} />}
+                  disabled={routingBusy || !roleName.trim()}
+                  onClick={() => void addRole()}
+                >
+                  Добавить роль
+                </Button>
+              </div>
+            </section>
+          </div>
+          {routingNote ? (
+            <div className="kh-agent-notice">
+              <span>{routingNote}</span>
+            </div>
+          ) : null}
+        </div>
+      ) : tab === "usage" ? (
+        <div className="kh-agents-panel">
+          <div className="kh-agents-panel-head">
+            <div>
+              <h2>Использование</h2>
+              <p>
+                Токены из реальных ответов провайдеров. Запуски без данных
+                считаются Unknown.
+              </p>
+            </div>
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<RefreshCw size={13} />}
+              loading={insightsBusy}
+              onClick={refreshInsights}
+            >
+              Обновить
+            </Button>
+          </div>
+
+          {!project ? (
+            <div className="kh-agents-empty">Открой проект, чтобы видеть лимиты.</div>
+          ) : (
+            <>
+              <div className="kh-usage-cards">
+                <article>
+                  <span>Использовано</span>
+                  <b>{usage?.used.toLocaleString("ru-RU") ?? "0"}</b>
+                  <small>
+                    {usage && usage.budget > 0
+                      ? `из ${usage.budget.toLocaleString("ru-RU")} токенов`
+                      : "лимит не задан"}
+                  </small>
+                </article>
+                <article>
+                  <span>Запусков с usage</span>
+                  <b>{usage?.known_runs ?? 0}</b>
+                  <small>по реальным данным</small>
+                </article>
+                <article>
+                  <span>Без usage</span>
+                  <b>{usage?.unknown_runs ?? 0}</b>
+                  <small>не выдумываем цифры</small>
+                </article>
+                <article>
+                  <span>Изоляция</span>
+                  <b>{project.project.isolation}</b>
+                  <small>
+                    {project.project.egress_guard
+                      ? "сетевой щит включён"
+                      : "сетевой щит выключен"}
+                  </small>
+                </article>
+              </div>
+
+              {usage?.providers.length ? (
+                <div className="kh-usage-providers">
+                  {usage.providers.map((provider) => {
+                    const max = Math.max(
+                      1,
+                      ...usage.providers.map((item) => item.used),
+                    );
+                    return (
+                      <div className="kh-usage-provider" key={provider.id || provider.name}>
+                        <div>
+                          <b>{provider.name}</b>
+                          <span>{provider.used.toLocaleString("ru-RU")}</span>
+                        </div>
+                        <div className="kh-usage-bar">
+                          <i
+                            style={{
+                              width: `${Math.min(100, Math.round((provider.used / max) * 100))}%`,
+                            }}
+                          />
+                        </div>
+                        <small>
+                          {provider.known_runs} с usage
+                          {provider.unknown_runs > 0
+                            ? ` · ${provider.unknown_runs} без usage`
+                            : ""}
+                        </small>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="kh-agents-empty">
+                  Запусков с usage пока нет.
+                </div>
+              )}
+
+              <div className="kh-agents-budget">
+                <label>
+                  <span>Лимит токенов проекта</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={budgetDraft}
+                    onChange={(event) =>
+                      setBudgetDraft(Number(event.currentTarget.value) || 0)
+                    }
+                  />
+                  <small>0 — без лимита</small>
+                </label>
+                <Button
+                  size="xs"
+                  loading={slotsBusy}
+                  onClick={() => void saveBudget()}
+                >
+                  Сохранить лимит
+                </Button>
+                <Button
+                  variant="default"
+                  size="xs"
+                  leftSection={<Sparkles size={13} />}
+                  loading={slotsBusy}
+                  onClick={() => void applySafeDefaults()}
+                >
+                  Настроить за меня
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="kh-agents-panel">
+          <div className="kh-agents-panel-head">
+            <div>
+              <h2>История запусков</h2>
+              <p>Последние 24 запуска. Открой задачу, чтобы посмотреть детали.</p>
+            </div>
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<Trash2 size={13} />}
+              loading={cleanupBusy}
+              onClick={() => void cleanupHistory()}
+            >
+              Очистить старые
+            </Button>
+          </div>
+
+          {historyNote ? (
+            <div className="kh-agent-notice">
+              <span>{historyNote}</span>
+            </div>
+          ) : null}
+
+          {runs.length === 0 ? (
+            <div className="kh-agents-empty">Запусков пока нет.</div>
+          ) : (
+            <div className="kh-agent-runs">
+              <div className="kh-agent-run-row is-head">
+                <span>Задача</span>
+                <span>Провайдер</span>
+                <span>Модель</span>
+                <span>Дата</span>
+                <span>Статус</span>
+              </div>
+              {runs.map((run) => (
+                <button
+                  type="button"
+                  className="kh-agent-run-row"
+                  key={run.id}
+                  onClick={() => onOpenTask?.(run.task_id)}
+                >
+                  <span className="is-task">{run.task_title}</span>
+                  <span>{run.provider_name}</span>
+                  <span>{run.model || "CLI default"}</span>
+                  <span>{formatDate(run.started_at || run.created_at)}</span>
+                  <span className={`kh-agent-run-status is-${run.status}`}>
+                    {RUN_LABELS[run.status] ?? run.status}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <ProviderCatalogModal
         opened={catalogOpen}

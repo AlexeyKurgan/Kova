@@ -2149,8 +2149,10 @@ export default function HomePreview() {
                 <AgentsPreview
                   providers={providers}
                   defaultProvider={defaultProvider}
+                  project={project}
                   onRefresh={() => void load()}
                   onOpenPackages={openPackages}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "home")}
                 />
               ) : assetsOpen ? (
                 <AssetsScreen
