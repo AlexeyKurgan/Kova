@@ -61,13 +61,17 @@ def test_mcp_server_lifecycle(tmp_path: Path, monkeypatch) -> None:
     fake = tmp_path / "fake_mcp.py"
     write_fake_server(fake)
     client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    opened = client.post("/project/open", json={"path": str(game), "engine": "generic"})
+    assert opened.status_code == 200, opened.text
 
     created = client.post(
         "/mcp/servers",
         json={
             "name": "Fake MCP",
             "command": sys.executable,
-            "args": [str(fake)],
+            "args": [str(fake), "{project}"],
             "env": {"GOOGLE_API_KEY": "test-secret"},
             "timeout": 10,
         },

@@ -22,6 +22,9 @@ import {
   testMcpServer,
 } from "../lib/coreClient";
 import type { McpServerInfo, McpToolInfo } from "../lib/types";
+import { pickFolder } from "../lib/dialogs";
+import McpPresetModal from "./McpPresetModal";
+import type { McpPreset } from "./mcpPresets";
 
 type Props = {
   onOpenPackages?: (query?: string) => void;
@@ -40,6 +43,8 @@ export default function McpPanel({ onOpenPackages }: Props) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [addOpen, setAddOpen] = useState(false);
+  const [presetOpen, setPresetOpen] = useState(false);
+  const [presetNote, setPresetNote] = useState("");
   const [name, setName] = useState("");
   const [command, setCommand] = useState("");
   const [args, setArgs] = useState("");
@@ -75,6 +80,27 @@ export default function McpPanel({ onOpenPackages }: Props) {
     const timer = window.setTimeout(() => setNotice(""), 5000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  const applyPreset = (preset: McpPreset) => {
+    setName(preset.name);
+    setCommand(preset.command ?? "");
+    setArgs((preset.args ?? []).join(" "));
+    setEnvText((preset.envKeys ?? []).map((key) => `${key}=`).join(String.fromCharCode(10)));
+    setPresetNote(preset.note ?? "");
+    setTimeoutValue(preset.mode === "docker" ? 90 : 60);
+    setAddOpen(true);
+    setError("");
+  };
+
+  const chooseFolder = async () => {
+    const folder = await pickFolder("Папка для MCP");
+    if (!folder) return;
+    setArgs((current) =>
+      current.includes("{folder}")
+        ? current.replace("{folder}", folder)
+        : `${current} ${folder}`,
+    );
+  };
 
   const addServer = async () => {
     if (!name.trim() || !command.trim() || busy) return;
@@ -203,10 +229,21 @@ export default function McpPanel({ onOpenPackages }: Props) {
             Обновить
           </Button>
           <Button
+            variant="default"
+            size="xs"
+            leftSection={<Boxes size={13} />}
+            onClick={() => setPresetOpen(true)}
+          >
+            Каталог
+          </Button>
+          <Button
             color="kova"
             size="xs"
             leftSection={<Plus size={13} />}
-            onClick={() => setAddOpen((value) => !value)}
+            onClick={() => {
+              setPresetNote("");
+              setAddOpen((value) => !value);
+            }}
           >
             Добавить MCP
           </Button>
@@ -232,10 +269,16 @@ export default function McpPanel({ onOpenPackages }: Props) {
       {addOpen ? (
         <section className="kh-mcp-add">
           <div className="kh-mcp-add-head">
-            <b>Новый MCP-сервер</b>
+            <b>{presetNote ? "Настройка пресета" : "Новый MCP-сервер"}</b>
             <small>
-              Команда запускается локально. Для npm-серверов подойдёт{" "}
-              <code>npx -y — package</code>.
+              {presetNote ? (
+                presetNote
+              ) : (
+                <>
+                  Команда запускается локально. Для npm-серверов подойдёт{" "}
+                  <code>npx -y — package</code>.
+                </>
+              )}
             </small>
           </div>
           <div className="kh-agents-form">
@@ -257,11 +300,18 @@ export default function McpPanel({ onOpenPackages }: Props) {
             </label>
             <label className="is-wide">
               <span>Аргументы</span>
-              <input
-                value={args}
-                placeholder="-y @modelcontextprotocol/server-filesystem C:/project"
-                onChange={(event) => setArgs(event.currentTarget.value)}
-              />
+              <div className="kh-mcp-args-row">
+                <input
+                  value={args}
+                  placeholder="-y @modelcontextprotocol/server-filesystem C:/project"
+                  onChange={(event) => setArgs(event.currentTarget.value)}
+                />
+                {args.includes("{folder}") ? (
+                  <Button variant="default" size="xs" onClick={() => void chooseFolder()}>
+                    Выбрать папку
+                  </Button>
+                ) : null}
+              </div>
             </label>
             <label className="is-wide">
               <span>Env (KEY=VALUE, по одному на строку)</span>
@@ -416,6 +466,12 @@ export default function McpPanel({ onOpenPackages }: Props) {
           секреты задаются в команде/окружении сервера.
         </span>
       </div>
+
+      <McpPresetModal
+        opened={presetOpen}
+        onClose={() => setPresetOpen(false)}
+        onPick={applyPreset}
+      />
 
       <Modal
         opened={Boolean(callTool)}

@@ -60,6 +60,25 @@ def _slug(value: str) -> str:
     return cleaned or f"mcp-{uuid.uuid4().hex[:8]}"
 
 
+def _project_root() -> str:
+    try:
+        from ..storage.projects import read_active_hub
+
+        hub = read_active_hub()
+        return str(hub.parent) if hub is not None else ""
+    except Exception:
+        return ""
+
+
+def _expand(value: str) -> str:
+    root = _project_root()
+    if "{project}" in value:
+        if not root:
+            raise McpError("открой проект, чтобы использовать {project}")
+        value = value.replace("{project}", root)
+    return value
+
+
 def _resolve(command: str) -> str | None:
     if not command:
         return None
@@ -93,7 +112,7 @@ def _launch_env(row: dict[str, Any]) -> dict[str, str]:
     for key in _env_keys(row):
         value = get_secret(_secret_name(server_id, key))
         if value:
-            result[key] = value
+            result[key] = _expand(value)
     return result
 
 
@@ -315,8 +334,8 @@ class StdioSession:
 def _handshake(row: dict[str, Any]) -> tuple[StdioSession, dict[str, Any], list[dict[str, Any]]]:
     timeout = max(5, min(300, int(row.get("timeout") or 30)))
     session = StdioSession(
-        str(row.get("command") or ""),
-        [str(item) for item in row.get("args") or []],
+        _expand(str(row.get("command") or "")),
+        [_expand(str(item)) for item in row.get("args") or []],
         _launch_env(row),
         timeout,
     )

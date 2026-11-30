@@ -262,3 +262,112 @@
   font: calc(9px * var(--kh-font-scale, 1))/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
+
+/* MCP preset catalog */
+.kh-mcp-catalog {
+  display: flex;
+  max-height: min(58vh, 560px);
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.kh-mcp-category h3 {
+  margin: 0 0 6px;
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kh-mcp-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.kh-mcp-preset {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-mcp-preset.is-native,
+.kh-mcp-preset.is-sse {
+  opacity: 0.68;
+}
+
+.kh-mcp-preset-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--kh-bg-hover);
+  color: var(--kh-gold);
+}
+
+.kh-mcp-preset-copy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kh-mcp-preset-copy > div {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.kh-mcp-preset-copy b {
+  color: var(--kh-text);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  font-weight: 550;
+}
+
+.kh-mcp-preset-copy p {
+  margin: 0;
+  color: var(--kh-text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
+.kh-mcp-preset-copy small {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
+.kh-mcp-preset > .mantine-Button-root {
+  flex: none;
+  align-self: flex-end;
+}
+
+.kh-mcp-args-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kh-mcp-args-row input {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 760px) {
+  .kh-mcp-preset-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
