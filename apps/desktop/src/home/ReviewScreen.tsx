@@ -5,29 +5,39 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Copy,
   MessageSquare,
+  Pin,
   RotateCcw,
   Send,
   ShieldCheck,
+  Sparkles,
   Star,
   ThumbsDown,
   ThumbsUp,
+  Trash2,
 } from "lucide-react";
-import { Badge, Button, Textarea } from "@mantine/core";
+import { Badge, Button, Modal, Textarea } from "@mantine/core";
 import { useConfirm } from "../components/ConfirmProvider";
 import {
   acceptReview,
   addReviewComment,
+  deleteReviewComment,
+  getAsset,
   getQualityReport,
+  getSecondOpinion,
   listReview,
   listReviewArchive,
   listReviewComments,
+  mediaUrl,
   reviewResponse,
   reworkReview,
+  updateReviewComment,
 } from "../lib/coreClient";
 import { formatDate } from "../lib/format";
 import { REVIEW_STATUS_LABELS } from "../lib/labels";
 import type {
+  AssetPassport,
   QualityReport,
   ReviewComment,
   ReviewItem,
@@ -66,6 +76,20 @@ export default function ReviewScreen({
   const [comments, setComments] = useState<Record<string, ReviewComment[]>>({});
   const [commentText, setCommentText] = useState("");
   const [busy, setBusy] = useState("");
+  const [reviewAssets, setReviewAssets] = useState<Record<string, AssetPassport>>({});
+  const [assetBusy, setAssetBusy] = useState("");
+  const [pinMode, setPinMode] = useState<Record<string, boolean>>({});
+  const [pinText, setPinText] = useState("");
+  const [pendingPin, setPendingPin] = useState<{
+    reviewId: string;
+    x: number;
+    y: number;
+    versionId: string;
+  } | null>(null);
+  const [opinion, setOpinion] = useState("");
+  const [opinionOpen, setOpinionOpen] = useState(false);
+  const [opinionBusy, setOpinionBusy] = useState("");
+  const [opinionError, setOpinionError] = useState("");
 
   const taskById = useMemo(
     () => new Map(tasks.map((task) => [task.id, task])),
@@ -103,6 +127,8 @@ export default function ReviewScreen({
   const loadDetails = async (item: ReviewItem) => {
     setExpanded(item.id);
     setCommentText("");
+    setPinText("");
+    setPendingPin(null);
     if (!previews[item.id]) {
       setPreviewBusy(item.id);
       try {
@@ -115,6 +141,17 @@ export default function ReviewScreen({
         }));
       } finally {
         setPreviewBusy("");
+      }
+    }
+    if (item.asset_id && !reviewAssets[item.id]) {
+      setAssetBusy(item.id);
+      try {
+        const asset = await getAsset(item.asset_id);
+        setReviewAssets((current) => ({ ...current, [item.id]: asset }));
+      } catch {
+        // asset may have been removed; text review still works
+      } finally {
+        setAssetBusy("");
       }
     }
     if (!quality[item.task_id]) {
@@ -152,7 +189,10 @@ export default function ReviewScreen({
     setBusy(`comment-${item.id}`);
     setError("");
     try {
-      const comment = await addReviewComment(item.id, { body });
+      const comment = await addReviewComment(item.id, {
+        body,
+        asset_id: item.asset_id ?? undefined,
+      });
       setComments((current) => ({
         ...current,
         [item.id]: [...(current[item.id] ?? []), comment],
@@ -162,6 +202,77 @@ export default function ReviewScreen({
       setError(err instanceof Error ? err.message : "Не удалось добавить комментарий");
     } finally {
       setBusy("");
+    }
+  };
+
+  const addPinComment = async (item: ReviewItem) => {
+    if (!pendingPin || !pinText.trim() || busy) return;
+    setBusy(`pin-${item.id}`);
+    setError("");
+    try {
+      const comment = await addReviewComment(item.id, {
+        body: pinText.trim(),
+        asset_id: item.asset_id ?? undefined,
+        version_id: pendingPin.versionId || undefined,
+        x: pendingPin.x,
+        y: pendingPin.y,
+      });
+      setComments((current) => ({
+        ...current,
+        [item.id]: [...(current[item.id] ?? []), comment],
+      }));
+      setPinText("");
+      setPendingPin(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось добавить пин");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const resolveComment = async (
+    reviewId: string,
+    comment: ReviewComment,
+    resolved: boolean,
+  ) => {
+    try {
+      const updated = await updateReviewComment(reviewId, comment.id, { resolved });
+      setComments((current) => ({
+        ...current,
+        [reviewId]: (current[reviewId] ?? []).map((item) =>
+          item.id === updated.id ? updated : item,
+        ),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось обновить комментарий");
+    }
+  };
+
+  const removeComment = async (reviewId: string, commentId: string) => {
+    try {
+      await deleteReviewComment(reviewId, commentId);
+      setComments((current) => ({
+        ...current,
+        [reviewId]: (current[reviewId] ?? []).filter((item) => item.id !== commentId),
+      }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить комментарий");
+    }
+  };
+
+  const openSecondOpinion = async (item: ReviewItem) => {
+    if (opinionBusy) return;
+    setOpinionBusy(item.id);
+    setOpinionError("");
+    try {
+      setOpinion(await getSecondOpinion(item.id));
+      setOpinionOpen(true);
+    } catch (err) {
+      setOpinionError(
+        err instanceof Error ? err.message : "Не удалось получить второе мнение",
+      );
+    } finally {
+      setOpinionBusy("");
     }
   };
 
@@ -249,6 +360,7 @@ export default function ReviewScreen({
 
       {error ? <div className="kh-assets-error">{error}</div> : null}
       {notice ? <div className="kh-assets-notice">{notice}</div> : null}
+      {opinionError ? <div className="kh-assets-error">{opinionError}</div> : null}
 
       {loading ? (
         <div className="kh-assets-empty">
@@ -272,6 +384,25 @@ export default function ReviewScreen({
             const report = quality[item.task_id];
             const open = expanded === item.id;
             const isArchive = tab === "archive";
+            const reviewAsset = reviewAssets[item.id] ?? null;
+            const reviewVersion = reviewAsset
+              ? reviewAsset.versions.find(
+                  (version) => version.id === reviewAsset.current_version_id,
+                ) ??
+                reviewAsset.versions[reviewAsset.versions.length - 1] ??
+                null
+              : null;
+            const previewPath = reviewVersion?.preview || reviewAsset?.preview || "";
+            const previewSrc =
+              reviewAsset && previewPath
+                ? mediaUrl(`/assets/${reviewAsset.id}/preview`, {
+                    version_id: reviewVersion?.id,
+                    v: previewPath,
+                  })
+                : "";
+            const pins = (comments[item.id] ?? []).filter(
+              (comment) => comment.x !== 0 || comment.y !== 0,
+            );
             return (
               <article className={`kh-review-item${open ? " is-open" : ""}`} key={item.id}>
                 <button
@@ -310,6 +441,125 @@ export default function ReviewScreen({
 
                 {open ? (
                   <div className="kh-review-item-body">
+                    {reviewAsset ? (
+                      <div className="kh-review-preview">
+                        <div className="kh-review-section-head">
+                          <h3>Превью ассета</h3>
+                          <div className="kh-review-preview-actions">
+                            <span>
+                              {reviewVersion?.label ?? "текущая версия"}
+                              {pins.length ? ` · ${pins.length} пинов` : ""}
+                            </span>
+                            {!isArchive ? (
+                              <button
+                                type="button"
+                                className={`kh-review-pin-toggle${
+                                  pinMode[item.id] ? " is-active" : ""
+                                }`}
+                                onClick={() =>
+                                  setPinMode((current) => ({
+                                    ...current,
+                                    [item.id]: !current[item.id],
+                                  }))
+                                }
+                              >
+                                <Pin size={12} />
+                                {pinMode[item.id] ? "Готово" : "Пин"}
+                              </button>
+                            ) : null}
+                          </div>
+                        </div>
+                        <div
+                          className={`kh-review-preview-stage${
+                            pinMode[item.id] ? " is-pinning" : ""
+                          }`}
+                          onClick={(event) => {
+                            if (!pinMode[item.id] || !reviewAsset) return;
+                            const rect = event.currentTarget.getBoundingClientRect();
+                            setPendingPin({
+                              reviewId: item.id,
+                              x: Math.min(
+                                1,
+                                Math.max(0, (event.clientX - rect.left) / rect.width),
+                              ),
+                              y: Math.min(
+                                1,
+                                Math.max(0, (event.clientY - rect.top) / rect.height),
+                              ),
+                              versionId: reviewVersion?.id ?? "",
+                            });
+                            setPinText("");
+                          }}
+                        >
+                          {previewSrc ? (
+                            <img src={previewSrc} alt={reviewAsset.name} />
+                          ) : (
+                            <span className="kh-review-preview-empty">
+                              {assetBusy === item.id ? (
+                                <RotateCcw size={18} className="kh-spin" />
+                              ) : (
+                                <Pin size={18} />
+                              )}
+                              Превью ещё нет
+                            </span>
+                          )}
+                          {pins.map((comment) => (
+                            <button
+                              type="button"
+                              key={comment.id}
+                              className={`kh-review-pin${
+                                comment.resolved ? " is-resolved" : ""
+                              }`}
+                              style={{
+                                left: `${Math.min(100, Math.max(0, comment.x * 100))}%`,
+                                top: `${Math.min(100, Math.max(0, comment.y * 100))}%`,
+                              }}
+                              title={comment.body}
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              <Pin size={9} />
+                            </button>
+                          ))}
+                        </div>
+                        {pendingPin?.reviewId === item.id ? (
+                          <div className="kh-review-pin-form">
+                            <Textarea
+                              value={pinText}
+                              onChange={(event) => setPinText(event.currentTarget.value)}
+                              autosize
+                              minRows={2}
+                              maxRows={4}
+                              placeholder="Что не так в этой точке?"
+                              classNames={{ input: "kh-canvas-textarea" }}
+                            />
+                            <div>
+                              <Button
+                                variant="subtle"
+                                size="xs"
+                                onClick={() => setPendingPin(null)}
+                              >
+                                Отмена
+                              </Button>
+                              <Button
+                                size="xs"
+                                leftSection={<Pin size={12} />}
+                                loading={busy === `pin-${item.id}`}
+                                disabled={!pinText.trim()}
+                                onClick={() => void addPinComment(item)}
+                              >
+                                Добавить пин
+                              </Button>
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    ) : assetBusy === item.id ? (
+                      <div className="kh-review-preview is-loading">
+                        <RotateCcw size={18} className="kh-spin" />
+                        Загружаю превью…
+                      </div>
+                    ) : null}
+
                     <div className="kh-review-result">
                       <div className="kh-review-section-head">
                         <h3>Результат</h3>
@@ -367,8 +617,40 @@ export default function ReviewScreen({
                         <span>{(comments[item.id] ?? []).length}</span>
                       </div>
                       {(comments[item.id] ?? []).map((comment) => (
-                        <div className="kh-review-comment" key={comment.id}>
-                          <span>{comment.author || "Kova"}</span>
+                        <div
+                          className={`kh-review-comment${
+                            comment.resolved ? " is-resolved" : ""
+                          }${comment.x !== 0 || comment.y !== 0 ? " is-pin" : ""}`}
+                          key={comment.id}
+                        >
+                          <div className="kh-review-comment-head">
+                            <span>{comment.author || "Kova"}</span>
+                            {comment.x !== 0 || comment.y !== 0 ? (
+                              <i>
+                                <Pin size={9} />
+                                пин
+                              </i>
+                            ) : null}
+                            {!isArchive ? (
+                              <div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void resolveComment(item.id, comment, !comment.resolved)
+                                  }
+                                >
+                                  {comment.resolved ? "Вернуть" : "Решить"}
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Удалить комментарий"
+                                  onClick={() => void removeComment(item.id, comment.id)}
+                                >
+                                  <Trash2 size={11} />
+                                </button>
+                              </div>
+                            ) : null}
+                          </div>
                           <p>{comment.body}</p>
                         </div>
                       ))}
@@ -398,6 +680,15 @@ export default function ReviewScreen({
                     </div>
 
                     <div className="kh-review-actions">
+                      <Button
+                        variant="default"
+                        size="xs"
+                        leftSection={<Sparkles size={13} />}
+                        loading={opinionBusy === item.id}
+                        onClick={() => void openSecondOpinion(item)}
+                      >
+                        Второе мнение
+                      </Button>
                       <Button
                         variant="default"
                         size="xs"
@@ -445,6 +736,29 @@ export default function ReviewScreen({
           })}
         </div>
       )}
+
+      <Modal
+        opened={opinionOpen}
+        onClose={() => setOpinionOpen(false)}
+        title="Второе мнение"
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <pre className="kh-review-opinion">{opinion}</pre>
+        <div className="kh-modal-actions">
+          <Button
+            variant="default"
+            leftSection={<Copy size={13} />}
+            onClick={() => void navigator.clipboard.writeText(opinion)}
+          >
+            Скопировать
+          </Button>
+          <Button color="kova" onClick={() => setOpinionOpen(false)}>
+            Закрыть
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 }

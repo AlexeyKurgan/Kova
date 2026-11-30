@@ -4,10 +4,14 @@ import {
   CheckCircle2,
   Copy,
   ChevronRight,
+  Download,
   FileAudio,
   Film,
+  GitCompareArrows,
+  History,
   Image as ImageIcon,
   LayoutGrid,
+  Link2,
   List,
   Loader2,
   Package,
@@ -41,11 +45,16 @@ import {
   ENGINE_LABELS,
 } from "../lib/labels";
 import type {
+  AssetDependency,
+  AssetMetrics,
   AssetPassport,
+  AssetVersion,
   AssetVersionStatus,
   CheckResult,
   Engine,
+  ExportProfile,
   ProjectResponse,
+  SceneObject,
   Task,
 } from "../lib/types";
 
@@ -98,6 +107,61 @@ const ASSET_EXTENSIONS = [
   "webm",
 ];
 
+const METRIC_ROWS: Array<[keyof AssetMetrics, string]> = [
+  ["objects", "Объекты"],
+  ["triangles", "Треугольники"],
+  ["vertices", "Вершины"],
+  ["materials", "Материалы"],
+  ["textures", "Текстуры"],
+  ["bones", "Кости"],
+  ["animations", "Анимации"],
+];
+
+const DEPENDENCY_KINDS = [
+  ["uses", "Использует"],
+  ["texture", "Текстура"],
+  ["source", "Исходник"],
+  ["audio", "Звук"],
+  ["animation", "Анимация"],
+  ["reference", "Референс"],
+];
+
+const EXPORT_FORMATS = ["FBX", "GLB", "glTF", "OBJ", "USD", "USDZ", "RBXM", "RBXMX", "PNG"];
+
+function sameNumbers(left: number[], right: number[]) {
+  return (
+    left.length === right.length &&
+    left.every((value, index) => value === right[index])
+  );
+}
+
+function sceneDiff(left: SceneObject[], right: SceneObject[]) {
+  const before = new Map(left.map((item) => [item.name, item]));
+  const after = new Map(right.map((item) => [item.name, item]));
+  return [...new Set([...before.keys(), ...after.keys()])]
+    .map((name) => {
+      const a = before.get(name) ?? null;
+      const b = after.get(name) ?? null;
+      if (!a) return { name, status: "added" as const, fields: [] as string[] };
+      if (!b) return { name, status: "removed" as const, fields: [] as string[] };
+      const fields: string[] = [];
+      if (a.type !== b.type) fields.push("тип");
+      if (a.parent !== b.parent) fields.push("родитель");
+      if (a.triangles !== b.triangles) fields.push("треугольники");
+      if (a.vertices !== b.vertices) fields.push("вершины");
+      if (a.materials.join(",") !== b.materials.join(",")) fields.push("материалы");
+      if (!sameNumbers(a.location, b.location)) fields.push("позиция");
+      if (!sameNumbers(a.rotation, b.rotation)) fields.push("поворот");
+      if (!sameNumbers(a.scale, b.scale)) fields.push("масштаб");
+      if (!sameNumbers(a.dimensions, b.dimensions)) fields.push("размеры");
+      return fields.length
+        ? { name, status: "changed" as const, fields }
+        : null;
+    })
+    .filter((row): row is { name: string; status: "added" | "removed" | "changed"; fields: string[] } => !!row)
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function typeIcon(type: string) {
   return TYPE_ICONS[type as keyof typeof TYPE_ICONS] ?? Box;
 }
@@ -126,6 +190,14 @@ function viewerUrl(asset: AssetPassport): string {
   return mediaUrl(`/assets/${asset.id}/viewer`, {
     version_id: currentVersion(asset)?.id,
     v: currentVersion(asset)?.file_hash || asset.updated_at,
+  });
+}
+
+function versionPreviewUrl(asset: AssetPassport, version: AssetVersion | null) {
+  if (!version?.preview) return "";
+  return mediaUrl(`/assets/${asset.id}/preview`, {
+    version_id: version.id,
+    v: version.preview,
   });
 }
 
@@ -162,6 +234,19 @@ export default function AssetsScreen({
   const [checks, setChecks] = useState<CheckResult[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [asset3d, setAsset3d] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [compareA, setCompareA] = useState("");
+  const [compareB, setCompareB] = useState("");
+  const [diffMode, setDiffMode] = useState<"metrics" | "scene">("metrics");
+  const [depKind, setDepKind] = useState("uses");
+  const [depTarget, setDepTarget] = useState("");
+  const [depBusy, setDepBusy] = useState(false);
+  const [exportEngine, setExportEngine] = useState<Engine>(project.project.engine);
+  const [exportFormat, setExportFormat] = useState("GLB");
+  const [exportBusy, setExportBusy] = useState(false);
+  const [detailsBusy, setDetailsBusy] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState("");
+  const [licenseDraft, setLicenseDraft] = useState("");
 
   const selected = detail?.id === selectedId ? detail : null;
 
@@ -200,6 +285,8 @@ export default function AssetsScreen({
       ]);
       setDetail(asset);
       setChecks(rows);
+      setDescriptionDraft(asset.description);
+      setLicenseDraft(asset.license);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось открыть ассет");
       setSelectedId("");
@@ -360,8 +447,140 @@ export default function AssetsScreen({
     }
   };
 
+  useEffect(() => {
+    if (!selected) return;
+    setDescriptionDraft(selected.description);
+    setLicenseDraft(selected.license);
+    if (selected.versions.length) {
+      const latest = selected.versions[selected.versions.length - 1]?.id ?? "";
+      const previous = selected.versions[selected.versions.length - 2]?.id ?? latest;
+      setCompareA((current) =>
+        selected.versions.some((item) => item.id === current) ? current : previous,
+      );
+      setCompareB((current) =>
+        selected.versions.some((item) => item.id === current) ? current : latest,
+      );
+    }
+  }, [selected?.id, selected?.versions.length]);
+
+  const saveDetails = async () => {
+    if (!selected) return;
+    setDetailsBusy(true);
+    setError("");
+    try {
+      const updated = await updateAsset(selected.id, {
+        description: descriptionDraft.trim(),
+        license: licenseDraft.trim(),
+      });
+      setDetail(updated);
+      onChanged();
+      setNotice("Паспорт ассета обновлён");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить паспорт");
+    } finally {
+      setDetailsBusy(false);
+    }
+  };
+
+  const addDependency = async () => {
+    if (!selected || !depTarget || depTarget === selected.id) return;
+    setDepBusy(true);
+    setError("");
+    const target = assets.find((item) => item.id === depTarget);
+    const next: AssetDependency[] = [
+      ...selected.dependencies,
+      {
+        kind: depKind,
+        target_id: depTarget,
+        label: target?.name ?? depTarget,
+      },
+    ];
+    try {
+      const updated = await updateAsset(selected.id, { dependencies: next });
+      setDetail(updated);
+      setDepTarget("");
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось добавить зависимость");
+    } finally {
+      setDepBusy(false);
+    }
+  };
+
+  const removeDependency = async (index: number) => {
+    if (!selected) return;
+    setDepBusy(true);
+    try {
+      const updated = await updateAsset(selected.id, {
+        dependencies: selected.dependencies.filter((_, itemIndex) => itemIndex !== index),
+      });
+      setDetail(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить зависимость");
+    } finally {
+      setDepBusy(false);
+    }
+  };
+
+  const addExportProfile = async () => {
+    if (!selected) return;
+    const format = exportFormat.trim();
+    if (!format) return;
+    if (
+      selected.export_profiles.some(
+        (profile) =>
+          profile.engine === exportEngine &&
+          profile.format.toLowerCase() === format.toLowerCase(),
+      )
+    ) {
+      setError("Такой экспортный профиль уже есть");
+      return;
+    }
+    setExportBusy(true);
+    setError("");
+    const next: ExportProfile[] = [
+      ...selected.export_profiles,
+      { engine: exportEngine, format, options: {} },
+    ];
+    try {
+      const updated = await updateAsset(selected.id, { export_profiles: next });
+      setDetail(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось добавить профиль");
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
+  const removeExportProfile = async (index: number) => {
+    if (!selected) return;
+    setExportBusy(true);
+    try {
+      const updated = await updateAsset(selected.id, {
+        export_profiles: selected.export_profiles.filter(
+          (_, itemIndex) => itemIndex !== index,
+        ),
+      });
+      setDetail(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить профиль");
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
   const version = selected ? currentVersion(selected) : null;
   const has3d = selected ? supports3d(version?.path || selected.path) : false;
+  const versionA =
+    selected?.versions.find((item) => item.id === compareA) ?? null;
+  const versionB =
+    selected?.versions.find((item) => item.id === compareB) ?? null;
+  const sceneChanges = sceneDiff(versionA?.scene ?? [], versionB?.scene ?? []);
+  const metricValue = (item: AssetVersion | null, key: keyof AssetMetrics) =>
+    item?.metrics?.[key] ?? null;
 
   return (
     <section className="kh-assets">
@@ -689,6 +908,85 @@ export default function AssetsScreen({
 
             <div className="kh-asset-detail-columns">
               <section className="kh-asset-panel">
+                <h3>
+                  <History size={14} />
+                  Паспорт
+                </h3>
+                <div className="kh-asset-provenance">
+                  <div>
+                    <span>Происхождение</span>
+                    <b>{selected.origin || "—"}</b>
+                  </div>
+                  <div>
+                    <span>Автор</span>
+                    <b>{selected.agent || selected.human_author || "Не указан"}</b>
+                  </div>
+                  <div>
+                    <span>Лицензия</span>
+                    <b>{selected.license || "Не указана"}</b>
+                  </div>
+                  <div>
+                    <span>Создан</span>
+                    <b>{formatDate(selected.created_at)}</b>
+                  </div>
+                  <div>
+                    <span>Обновлён</span>
+                    <b>{formatDate(selected.updated_at)}</b>
+                  </div>
+                  <div>
+                    <span>Файл</span>
+                    <code title={selected.file_hash}>
+                      {selected.file_hash.slice(0, 14)}…
+                    </code>
+                  </div>
+                </div>
+                <div className="kh-asset-edit-row">
+                  <label>
+                    <span>Описание</span>
+                    <input
+                      value={descriptionDraft}
+                      onChange={(event) => setDescriptionDraft(event.currentTarget.value)}
+                      placeholder="Что это за ассет"
+                    />
+                  </label>
+                  <label>
+                    <span>Лицензия</span>
+                    <input
+                      value={licenseDraft}
+                      onChange={(event) => setLicenseDraft(event.currentTarget.value)}
+                      placeholder="например: CC0"
+                    />
+                  </label>
+                  <Button
+                    variant="default"
+                    size="xs"
+                    loading={detailsBusy}
+                    onClick={() => void saveDetails()}
+                  >
+                    Сохранить
+                  </Button>
+                </div>
+              </section>
+
+              <section className="kh-asset-panel">
+                <h3>Метрики</h3>
+                <div className="kh-asset-metrics">
+                  {METRIC_ROWS.map(([key, label]) => (
+                    <div key={key}>
+                      <span>{label}</span>
+                      <b>{selected.metrics[key] ?? "—"}</b>
+                    </div>
+                  ))}
+                  <div>
+                    <span>Размер</span>
+                    <b>{formatBytes(selected.file_size)}</b>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <div className="kh-asset-detail-columns">
+              <section className="kh-asset-panel">
                 <h3>Связи</h3>
                 <MultiSelect
                   data={tasks.map((task) => ({ value: task.id, label: task.title }))}
@@ -745,6 +1043,133 @@ export default function AssetsScreen({
               </section>
             </div>
 
+            <div className="kh-asset-detail-columns">
+              <section className="kh-asset-panel">
+                <h3>
+                  <Link2 size={14} />
+                  Зависимости
+                </h3>
+                <div className="kh-asset-deps">
+                  {selected.dependencies.map((dependency, index) => (
+                    <div key={`${dependency.target_id}-${index}`}>
+                      <code>{dependency.kind}</code>
+                      <button
+                        type="button"
+                        onClick={() => openAsset(dependency.target_id)}
+                      >
+                        {dependency.label || dependency.target_id}
+                      </button>
+                      <button
+                        type="button"
+                        className="kh-asset-remove"
+                        title="Удалить зависимость"
+                        disabled={depBusy}
+                        onClick={() => void removeDependency(index)}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  ))}
+                  {!selected.dependencies.length ? (
+                    <small>Связей с другими ассетами пока нет.</small>
+                  ) : null}
+                </div>
+                <div className="kh-asset-inline-form">
+                  <select
+                    value={depKind}
+                    onChange={(event) => setDepKind(event.currentTarget.value)}
+                  >
+                    {DEPENDENCY_KINDS.map(([value, label]) => (
+                      <option value={value} key={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={depTarget}
+                    onChange={(event) => setDepTarget(event.currentTarget.value)}
+                  >
+                    <option value="">Выбери ассет…</option>
+                    {assets
+                      .filter((item) => item.id !== selected.id)
+                      .map((item) => (
+                        <option value={item.id} key={item.id}>
+                          {item.name}
+                        </option>
+                      ))}
+                  </select>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={<Plus size={12} />}
+                    disabled={!depTarget || depBusy}
+                    onClick={() => void addDependency()}
+                  >
+                    Добавить
+                  </Button>
+                </div>
+              </section>
+
+              <section className="kh-asset-panel">
+                <h3>
+                  <Download size={14} />
+                  Экспорт
+                </h3>
+                <div className="kh-asset-exports">
+                  {selected.export_profiles.map((profile, index) => (
+                    <div key={`${profile.engine}-${profile.format}-${index}`}>
+                      <span>{ENGINE_LABELS[profile.engine]}</span>
+                      <b>{profile.format}</b>
+                      <button
+                        type="button"
+                        title="Удалить профиль"
+                        disabled={exportBusy}
+                        onClick={() => void removeExportProfile(index)}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </div>
+                  ))}
+                  {!selected.export_profiles.length ? (
+                    <small>Профилей экспорта пока нет.</small>
+                  ) : null}
+                </div>
+                <div className="kh-asset-inline-form">
+                  <select
+                    value={exportEngine}
+                    onChange={(event) =>
+                      setExportEngine(event.currentTarget.value as Engine)
+                    }
+                  >
+                    {Object.entries(ENGINE_LABELS).map(([value, label]) => (
+                      <option value={value} key={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={exportFormat}
+                    onChange={(event) => setExportFormat(event.currentTarget.value)}
+                  >
+                    {EXPORT_FORMATS.map((format) => (
+                      <option value={format} key={format}>
+                        {format}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    size="xs"
+                    variant="default"
+                    leftSection={<Plus size={12} />}
+                    disabled={exportBusy}
+                    onClick={() => void addExportProfile()}
+                  >
+                    Добавить
+                  </Button>
+                </div>
+              </section>
+            </div>
+
             <section className="kh-asset-panel">
               <h3>Версии</h3>
               <div className="kh-asset-versions">
@@ -773,6 +1198,185 @@ export default function AssetsScreen({
                   </div>
                 ))}
               </div>
+            </section>
+
+            <section className="kh-asset-panel">
+              <div className="kh-asset-panel-head">
+                <h3>
+                  <GitCompareArrows size={14} />
+                  Diff версий
+                </h3>
+                {selected.versions.length > 1 ? (
+                  <button
+                    type="button"
+                    className="kh-asset-panel-action"
+                    onClick={() => setCompareOpen((value) => !value)}
+                  >
+                    {compareOpen ? "Скрыть" : "Сравнить"}
+                  </button>
+                ) : null}
+              </div>
+              {selected.versions.length < 2 ? (
+                <small>Для сравнения нужно минимум две версии.</small>
+              ) : !compareOpen ? (
+                <small>
+                  Сравни объекты, полигоны, материалы и размер между версиями.
+                </small>
+              ) : (
+                <>
+                  <div className="kh-asset-compare-pickers">
+                    <label>
+                      Было
+                      <select
+                        value={compareA}
+                        onChange={(event) => setCompareA(event.currentTarget.value)}
+                      >
+                        {selected.versions.map((item) => (
+                          <option value={item.id} key={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Стало
+                      <select
+                        value={compareB}
+                        onChange={(event) => setCompareB(event.currentTarget.value)}
+                      >
+                        {selected.versions.map((item) => (
+                          <option value={item.id} key={item.id}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <div className="kh-asset-compare-mode">
+                      <button
+                        type="button"
+                        className={diffMode === "metrics" ? "is-active" : ""}
+                        onClick={() => setDiffMode("metrics")}
+                      >
+                        Метрики
+                      </button>
+                      <button
+                        type="button"
+                        className={diffMode === "scene" ? "is-active" : ""}
+                        onClick={() => setDiffMode("scene")}
+                      >
+                        Сцена
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="kh-asset-compare-previews">
+                    {[versionA, versionB].map((item, index) => {
+                      const src = versionPreviewUrl(selected, item);
+                      return (
+                        <figure key={index}>
+                          {src ? (
+                            <img src={src} alt={item?.label ?? ""} />
+                          ) : (
+                            <span>
+                              <ImageIcon size={18} />
+                              нет превью
+                            </span>
+                          )}
+                          <figcaption>
+                            {index === 0 ? "Было" : "Стало"} ·{" "}
+                            {item?.label ?? "—"}
+                          </figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
+
+                  {diffMode === "metrics" ? (
+                    <div className="kh-asset-compare-table">
+                      <div className="is-head">
+                        <span>Метрика</span>
+                        <span>{versionA?.label ?? "A"}</span>
+                        <span>{versionB?.label ?? "B"}</span>
+                        <span>Δ</span>
+                      </div>
+                      {METRIC_ROWS.map(([key, label]) => {
+                        const left = metricValue(versionA, key);
+                        const right = metricValue(versionB, key);
+                        const delta =
+                          left === null || right === null ? null : right - left;
+                        return (
+                          <div key={key}>
+                            <span>{label}</span>
+                            <span>{left ?? "—"}</span>
+                            <span>{right ?? "—"}</span>
+                            <span
+                              className={
+                                delta === null || delta === 0
+                                  ? "is-flat"
+                                  : delta > 0
+                                    ? "is-up"
+                                    : "is-down"
+                              }
+                            >
+                              {delta === null
+                                ? "—"
+                                : delta > 0
+                                  ? `+${delta}`
+                                  : String(delta)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                      <div>
+                        <span>Размер файла</span>
+                        <span>{formatBytes(versionA?.file_size ?? 0)}</span>
+                        <span>{formatBytes(versionB?.file_size ?? 0)}</span>
+                        <span
+                          className={
+                            versionA && versionB && versionB.file_size === versionA.file_size
+                              ? "is-flat"
+                              : versionA && versionB && versionB.file_size > versionA.file_size
+                                ? "is-up"
+                                : "is-down"
+                          }
+                        >
+                          {versionA && versionB
+                            ? `${versionB.file_size >= versionA.file_size ? "+" : ""}${formatBytes(
+                                versionB.file_size - versionA.file_size,
+                              )}`
+                            : "—"}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="kh-asset-compare-table is-scene">
+                      <div className="is-head">
+                        <span>Объект</span>
+                        <span>Изменение</span>
+                      </div>
+                      {sceneChanges.length ? (
+                        sceneChanges.slice(0, 60).map((change) => (
+                          <div key={change.name}>
+                            <span>{change.name}</span>
+                            <span className={`is-${change.status}`}>
+                              {change.status === "added"
+                                ? "добавлен"
+                                : change.status === "removed"
+                                  ? "удалён"
+                                  : change.fields.join(", ") || "изменён"}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <div>
+                          <span>Сцена не изменилась</span>
+                          <span className="is-flat">—</span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
             </section>
           </div>
         ) : null}
