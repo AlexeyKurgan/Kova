@@ -21,10 +21,24 @@ BLENDER_RULES = [
 ]
 
 BLENDER_TYPES = {"model", "animation", "texture", "effect", "level", "export"}
+BLENDER_ASSET_TYPES = {"model", "animation", "texture", "effect", "export"}
+PLAIN_TYPES = {"design", "document"}
 
 
 def uses_blender(task: Task) -> bool:
-    return task.engine.value == "blender" or task.type.value in BLENDER_TYPES
+    kind = task.type.value
+    if kind in PLAIN_TYPES:
+        return False
+    if kind in BLENDER_ASSET_TYPES:
+        return True
+    if kind == "level":
+        return task.engine.value == "blender"
+    if kind == "code":
+        text = f"{task.title} {task.goal} {' '.join(task.tags)}".lower()
+        return task.engine.value == "blender" and any(
+            word in text for word in ("blender", "bpy", "addon", "аддон")
+        )
+    return task.engine.value == "blender"
 
 FORBIDDEN = [
     "Менять файлы вне задачи без подтверждения человека.",

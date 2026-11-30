@@ -19,6 +19,7 @@ HUB_STRUCTURE = (
     "assets",
     "packages/config",
     "skills",
+    "workflows",
     "glossary",
     "decisions",
     "ledger",

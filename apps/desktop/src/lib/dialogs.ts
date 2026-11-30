@@ -63,3 +63,20 @@ export async function pickSaveFile(
   });
   return typeof selected === "string" ? selected : null;
 }
+
+
+export async function pickFiles(
+  title: string,
+  extensions: string[],
+): Promise<string[]> {
+  const dialog = await loadDialog();
+  if (!dialog) return [];
+  const selected = await dialog.open({
+    directory: false,
+    multiple: true,
+    title,
+    filters: extensions.length ? [{ name: "Файлы", extensions }] : undefined,
+  });
+  if (Array.isArray(selected)) return selected;
+  return typeof selected === "string" ? [selected] : [];
+}

@@ -12,6 +12,7 @@ from .routes import (
     chats,
     doctor,
     engines,
+    files,
     health,
     ledger,
     memory,
@@ -20,6 +21,7 @@ from .routes import (
     projects,
     packages,
     providers,
+    quality,
     review,
     roblox,
     sandbox,
@@ -30,6 +32,7 @@ from .routes import (
     tasks,
     team,
     updates,
+    workflows,
 )
 
 from ..config import ensure_cli_path
@@ -88,6 +91,7 @@ def create_app() -> FastAPI:
     app.include_router(assets.router)
     app.include_router(blender.router)
     app.include_router(review.router)
+    app.include_router(quality.router)
     app.include_router(roblox.router)
     app.include_router(snapshots.router)
     app.include_router(style.router)
@@ -99,10 +103,12 @@ def create_app() -> FastAPI:
     app.include_router(memory.router)
     app.include_router(summary.router)
     app.include_router(updates.router)
+    app.include_router(workflows.router)
     app.include_router(providers.router)
     app.include_router(skills.router)
     app.include_router(agents.router)
     app.include_router(chats.router)
+    app.include_router(files.router)
 
     bridge_paths = {
         "/roblox/commands",

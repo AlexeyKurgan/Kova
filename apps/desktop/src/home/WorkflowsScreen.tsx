@@ -1,0 +1,570 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Menu,
+  Modal,
+  Select,
+  TextInput,
+  Textarea,
+  Tooltip,
+} from "@mantine/core";
+import {
+  Copy,
+  ListChecks,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Workflow as WorkflowIcon,
+  X,
+} from "lucide-react";
+import { useConfirm } from "../components/ConfirmProvider";
+import {
+  createTaskFromWorkflow,
+  createWorkflow,
+  deleteWorkflow,
+  duplicateWorkflow,
+  listWorkflows,
+  updateWorkflow,
+} from "../lib/coreClient";
+import { ENGINE_LABELS, TASK_TYPE_LABELS } from "../lib/labels";
+import type {
+  Engine,
+  ProjectResponse,
+  TaskType,
+  Workflow,
+  WorkflowInput,
+  WorkflowRecipeStep,
+} from "../lib/types";
+
+type Props = {
+  project: ProjectResponse;
+  onOpenTask: (taskId: string) => void;
+  onChanged: () => void;
+};
+
+type Draft = {
+  id: string;
+  name: string;
+  description: string;
+  engine: Engine;
+  type: TaskType;
+  goal: string;
+  criteria: string;
+  constraints: string;
+  steps: string;
+  tags: string;
+};
+
+const ENGINE_OPTIONS = (
+  ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"] as Engine[]
+).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
+
+const TYPE_OPTIONS = (
+  [
+    "model",
+    "animation",
+    "effect",
+    "texture",
+    "code",
+    "level",
+    "export",
+    "design",
+    "document",
+  ] as TaskType[]
+).map((type) => ({ value: type, label: TASK_TYPE_LABELS[type] }));
+
+const EMPTY_DRAFT: Draft = {
+  id: "",
+  name: "",
+  description: "",
+  engine: "generic",
+  type: "model",
+  goal: "",
+  criteria: "",
+  constraints: "",
+  steps: "",
+  tags: "",
+};
+
+function lines(value: string): string[] {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function parseSteps(value: string): WorkflowRecipeStep[] {
+  return lines(value)
+    .map((line) => {
+      const [title, ...rest] = line.split("|");
+      return {
+        title: (title || "").trim().slice(0, 160),
+        prompt: rest.join("|").trim().slice(0, 1000),
+      };
+    })
+    .filter((step) => step.title);
+}
+
+function stepsText(workflow: Workflow): string {
+  return workflow.steps
+    .map((step) => (step.prompt ? `${step.title} | ${step.prompt}` : step.title))
+    .join("\n");
+}
+
+function draftFrom(workflow: Workflow | null, project: ProjectResponse): Draft {
+  if (!workflow) {
+    return {
+      ...EMPTY_DRAFT,
+      engine: project.project.engine,
+    };
+  }
+  return {
+    id: workflow.id,
+    name: workflow.name,
+    description: workflow.description,
+    engine: workflow.engine,
+    type: workflow.type,
+    goal: workflow.goal,
+    criteria: workflow.criteria.join("\n"),
+    constraints: workflow.constraints.join("\n"),
+    steps: stepsText(workflow),
+    tags: workflow.tags.join(", "),
+  };
+}
+
+export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Props) {
+  const confirm = useConfirm();
+  const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [scope, setScope] = useState<"all" | "builtin" | "custom">("all");
+  const [engine, setEngine] = useState("");
+  const [type, setType] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [busy, setBusy] = useState(false);
+  const [starting, setStarting] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setWorkflows(await listWorkflows());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось загрузить workflows");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const value = query.trim().toLowerCase();
+    return workflows.filter((workflow) => {
+      if (scope === "builtin" && !workflow.builtin) return false;
+      if (scope === "custom" && workflow.builtin) return false;
+      if (engine && workflow.engine !== engine) return false;
+      if (type && workflow.type !== type) return false;
+      if (!value) return true;
+      return `${workflow.name} ${workflow.description} ${workflow.tags.join(" ")}`
+        .toLowerCase()
+        .includes(value);
+    });
+  }, [workflows, query, scope, engine, type]);
+
+  const openNew = () => {
+    setDraft(draftFrom(null, project));
+    setModalOpen(true);
+  };
+
+  const openEdit = (workflow: Workflow) => {
+    if (workflow.builtin) {
+      setError("Встроенный workflow нельзя менять — сделай копию.");
+      return;
+    }
+    setDraft(draftFrom(workflow, project));
+    setModalOpen(true);
+  };
+
+  const save = async () => {
+    if (!draft.name.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    const input: WorkflowInput = {
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      engine: draft.engine,
+      type: draft.type,
+      goal: draft.goal.trim(),
+      criteria: lines(draft.criteria),
+      constraints: lines(draft.constraints),
+      steps: parseSteps(draft.steps),
+      tags: draft.tags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    };
+    try {
+      if (draft.id) {
+        await updateWorkflow(draft.id, input);
+        setNotice("Workflow обновлён.");
+      } else {
+        await createWorkflow(input);
+        setNotice("Workflow создан.");
+      }
+      setModalOpen(false);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить workflow");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = async (workflow: Workflow) => {
+    setBusy(true);
+    setError("");
+    try {
+      await duplicateWorkflow(workflow.id);
+      setNotice("Копия создана — её можно менять.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сделать копию");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (workflow: Workflow) => {
+    const ok = await confirm({
+      title: `Удалить «${workflow.name}»?`,
+      message: "Custom workflow будет удалён. Встроенные workflows не удаляются.",
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteWorkflow(workflow.id);
+      setNotice("Workflow удалён.");
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить workflow");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const start = async (workflow: Workflow) => {
+    setStarting(workflow.id);
+    setError("");
+    setNotice("");
+    try {
+      const task = await createTaskFromWorkflow(workflow.id, workflow.name);
+      setNotice(`Задача «${task.title}» создана.`);
+      onChanged();
+      onOpenTask(task.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать задачу");
+    } finally {
+      setStarting("");
+    }
+  };
+
+  return (
+    <section className="kh-workflows">
+      <header className="kh-wf-header">
+        <div>
+          <span className="kh-eyebrow">
+            <WorkflowIcon size={13} />
+            ПРОИЗВОДСТВО
+          </span>
+          <h1>Workflows</h1>
+          <p>
+            Рецепты работы: шаги, критерии и проверки. Запуск создаёт задачу, а не меняет
+            проект сам по себе.
+          </p>
+        </div>
+        <Button color="kova" leftSection={<Plus size={16} />} onClick={openNew}>
+          Новый workflow
+        </Button>
+      </header>
+
+      {error ? (
+        <div className="kh-error">
+          {error}
+          <button type="button" onClick={() => setError("")}>
+            <X size={13} />
+          </button>
+        </div>
+      ) : null}
+      {notice ? <div className="kh-notice">{notice}</div> : null}
+
+      <div className="kh-wf-toolbar">
+        <div className="kh-wf-tabs">
+          {(
+            [
+              ["all", "Все"],
+              ["builtin", "Встроенные"],
+              ["custom", "Свои"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              type="button"
+              key={id}
+              className={scope === id ? "is-active" : ""}
+              onClick={() => setScope(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="kh-wf-filters">
+          <div className="kh-wf-search">
+            <Search size={14} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.currentTarget.value)}
+              placeholder="Найти workflow…"
+            />
+          </div>
+          <select value={engine} onChange={(event) => setEngine(event.target.value)}>
+            <option value="">Все движки</option>
+            {ENGINE_OPTIONS.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <select value={type} onChange={(event) => setType(event.target.value)}>
+            <option value="">Все типы</option>
+            {TYPE_OPTIONS.map((option) => (
+              <option value={option.value} key={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="kh-wf-empty">Загружаю workflows…</div>
+      ) : filtered.length === 0 ? (
+        <div className="kh-wf-empty">
+          <WorkflowIcon size={24} />
+          <b>Ничего не найдено</b>
+          <span>Создай свой workflow или сбрось фильтры.</span>
+        </div>
+      ) : (
+        <div className="kh-wf-grid">
+          {filtered.map((workflow) => (
+            <article className="kh-wf-card" key={workflow.id}>
+              <div className="kh-wf-head">
+                <span className="kh-wf-icon">
+                  <WorkflowIcon size={17} />
+                </span>
+                <div className="kh-wf-title">
+                  <b>{workflow.name}</b>
+                  <small>
+                    {TASK_TYPE_LABELS[workflow.type]} ·{" "}
+                    {workflow.engine === "generic" ? "движок проекта" : ENGINE_LABELS[workflow.engine]}
+                  </small>
+                </div>
+                <Badge color={workflow.builtin ? "gray" : "kova"} variant="light">
+                  {workflow.builtin ? "Встроенный" : "Свой"}
+                </Badge>
+                <Menu position="bottom-end" width={210}>
+                  <Menu.Target>
+                    <ActionIcon variant="subtle" color="gray" aria-label="Действия">
+                      <MoreHorizontal size={16} />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown className="kh-menu">
+                    <Menu.Item leftSection={<Copy size={14} />} onClick={() => void copy(workflow)}>
+                      Дублировать
+                    </Menu.Item>
+                    {!workflow.builtin ? (
+                      <>
+                        <Menu.Item
+                          leftSection={<Pencil size={14} />}
+                          onClick={() => openEdit(workflow)}
+                        >
+                          Редактировать
+                        </Menu.Item>
+                        <Menu.Item
+                          color="red"
+                          leftSection={<Trash2 size={14} />}
+                          onClick={() => void remove(workflow)}
+                        >
+                          Удалить
+                        </Menu.Item>
+                      </>
+                    ) : null}
+                  </Menu.Dropdown>
+                </Menu>
+              </div>
+
+              <p className="kh-wf-desc">
+                {workflow.description || workflow.goal || "Без описания"}
+              </p>
+
+              <div className="kh-wf-meta">
+                <span>
+                  <ListChecks size={12} />
+                  {workflow.steps.length} шагов
+                </span>
+                <span>
+                  <Sparkles size={12} />
+                  {workflow.criteria.length} критериев
+                </span>
+                {workflow.tags.slice(0, 3).map((tag) => (
+                  <span className="is-tag" key={tag}>
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <div className="kh-wf-actions">
+                <Button
+                  color="kova"
+                  size="xs"
+                  leftSection={<Play size={14} />}
+                  loading={starting === workflow.id}
+                  onClick={() => void start(workflow)}
+                >
+                  Создать задачу
+                </Button>
+                {workflow.builtin ? (
+                  <Tooltip label="Сделать свою копию">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      onClick={() => void copy(workflow)}
+                      aria-label="Дублировать"
+                    >
+                      <Copy size={15} />
+                    </ActionIcon>
+                  </Tooltip>
+                ) : (
+                  <Tooltip label="Редактировать">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      onClick={() => openEdit(workflow)}
+                      aria-label="Редактировать"
+                    >
+                      <Pencil size={15} />
+                    </ActionIcon>
+                  </Tooltip>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+
+      <Modal
+        opened={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={draft.id ? "Редактировать workflow" : "Новый workflow"}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-wf-form">
+          <TextInput
+            label="Название"
+            value={draft.name}
+            onChange={(event) => setDraft((value) => ({ ...value, name: event.currentTarget.value }))}
+            data-autofocus
+          />
+          <Textarea
+            label="Описание"
+            minRows={2}
+            value={draft.description}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, description: event.currentTarget.value }))
+            }
+          />
+          <div className="kh-wf-form-row">
+            <Select
+              label="Движок"
+              data={ENGINE_OPTIONS}
+              value={draft.engine}
+              onChange={(value) => value && setDraft((value2) => ({ ...value2, engine: value as Engine }))}
+              allowDeselect={false}
+              classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+            />
+            <Select
+              label="Тип задачи"
+              data={TYPE_OPTIONS}
+              value={draft.type}
+              onChange={(value) => value && setDraft((value2) => ({ ...value2, type: value as TaskType }))}
+              allowDeselect={false}
+              classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+            />
+          </div>
+          <Textarea
+            label="Цель"
+            minRows={2}
+            value={draft.goal}
+            onChange={(event) => setDraft((value) => ({ ...value, goal: event.currentTarget.value }))}
+          />
+          <Textarea
+            label="Критерии — по одному на строку"
+            minRows={3}
+            value={draft.criteria}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, criteria: event.currentTarget.value }))
+            }
+          />
+          <Textarea
+            label="Шаги — по одному на строку: Название | подсказка"
+            minRows={4}
+            value={draft.steps}
+            onChange={(event) => setDraft((value) => ({ ...value, steps: event.currentTarget.value }))}
+            placeholder={"Референсы | Собрать 3–5 референсов\nБлокинг | Собрать крупные формы"}
+          />
+          <Textarea
+            label="Ограничения — по одному на строку"
+            minRows={2}
+            value={draft.constraints}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, constraints: event.currentTarget.value }))
+            }
+          />
+          <TextInput
+            label="Теги через запятую"
+            value={draft.tags}
+            onChange={(event) => setDraft((value) => ({ ...value, tags: event.currentTarget.value }))}
+          />
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setModalOpen(false)}>
+              Отмена
+            </Button>
+            <Button
+              color="kova"
+              onClick={() => void save()}
+              loading={busy}
+              disabled={!draft.name.trim()}
+            >
+              Сохранить
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </section>
+  );
+}

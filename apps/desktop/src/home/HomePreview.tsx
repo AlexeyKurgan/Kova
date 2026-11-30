@@ -1,0 +1,2787 @@
+import "@mantine/core/styles.css";
+import "./home.css";
+import "./library.css";
+import "./library-team.css";
+import "./classic.css";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  ClipboardEvent as ReactClipboardEvent,
+  CSSProperties,
+  KeyboardEvent,
+} from "react";
+import {
+  ActionIcon,
+  Badge,
+  Button,
+  Loader,
+  Menu,
+  Modal,
+  Popover,
+  ScrollArea,
+  Select,
+  Stack,
+  Text,
+  TextInput,
+  Textarea,
+  Tooltip,
+  UnstyledButton,
+  useMantineColorScheme,
+} from "@mantine/core";
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  arrayMove,
+  rectSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import {
+  AlertCircle,
+  ArrowLeft,
+  ArrowUp,
+  Bell,
+  BookOpen,
+  Box as BoxIcon,
+  Brain,
+  Boxes,
+  Bot,
+  CalendarDays,
+  Camera,
+  Check,
+  ChevronDown,
+  Code2,
+  Command,
+  FolderKanban,
+  FolderOpen,
+  FolderPlus,
+  FileText,
+  GripVertical,
+  Layers,
+  ListChecks,
+  MessageSquare,
+  Mic,
+  Moon,
+  PanelRightClose,
+  PanelRightOpen,
+  Paperclip,
+  Plus,
+  Puzzle,
+  Search,
+  Settings,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  Stethoscope,
+  Sun,
+  Trash2,
+  Users,
+  Workflow as WorkflowIcon,
+  Wand2,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import BrandIcon from "../components/BrandIcon";
+import KovaLogo from "../components/KovaLogo";
+import AttachmentPreviewModal, { type PreviewAttachment } from "../components/AttachmentPreviewModal";
+import ChatScreen from "../features/chat/ChatScreen";
+import ChatHistoryModal from "./ChatHistoryModal";
+import ConnectionsPopover from "./ConnectionsPopover";
+import OnboardingModal from "../features/onboarding/OnboardingModal";
+import { ChatSessions, ProjectPulse } from "./HomeDock";
+import TaskCanvas from "./TaskCanvas";
+import AgentsPreview from "./AgentsPreview";
+import AssetsScreen from "./AssetsScreen";
+import {
+  DiaryPage,
+  DoctorPage,
+  EditorPage,
+  NightShiftPage,
+  PackagesPage,
+  ProjectsPage,
+  SettingsPage,
+  SkillsPage,
+} from "./ClassicScreens";
+import FilesScreen from "./FilesScreen";
+import MemoryScreen from "./MemoryScreen";
+import ReviewScreen from "./ReviewScreen";
+import DocsScreen from "./DocsScreen";
+import SafetyScreen from "./SafetyScreen";
+import SnapshotsScreen from "./SnapshotsScreen";
+import TasksScreen from "./TasksScreen";
+import TeamScreen from "./TeamScreen";
+import WorkflowsScreen from "./WorkflowsScreen";
+import { applyChatPreferences, loadChatPreferences } from "../lib/chatPreferences";
+import {
+  applyAppPreferences,
+  loadAppPreferences,
+} from "../lib/appPreferences";
+import { loadHomeFontSize, saveHomeFontSize } from "../lib/homePreferences";
+import {
+  coreHealth,
+  createChat,
+  createProject,
+  getBlenderStatus,
+  getDoctor,
+  getProject,
+  getRobloxStatus,
+  listAssets,
+  listChats,
+  listProjects,
+  listProviders,
+  listTasks,
+  openProject as openProjectPath,
+  openProjectCard,
+  updateProject,
+  type ChatAttachmentInput,
+} from "../lib/coreClient";
+import {
+  fileToLocalAttachment,
+  pastedTextAttachment,
+  pickLocalAttachments,
+  shouldAttachPastedText,
+  type LocalAttachment,
+} from "../lib/chatAttachments";
+import { useSpeechRecognition } from "../lib/useSpeechRecognition";
+import { engineBrand } from "../lib/brands";
+import { pickFolder } from "../lib/dialogs";
+import { ENGINE_LABELS } from "../lib/labels";
+import { tp } from "../lib/i18n";
+import type {
+  AssetPassport,
+  BlenderStatus,
+  ChatSession,
+  ChatSummary,
+  Engine,
+  ProjectCard,
+  CheckResult,
+  ProjectResponse,
+  ProviderInfo,
+  RobloxStatus,
+  Section,
+  Task,
+} from "../lib/types";
+
+type ToolDef = {
+  id: string;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
+  section: Section;
+  agent?: boolean;
+};
+
+const TOOLS: ToolDef[] = [
+  {
+    id: "task",
+    label: "Создать задачу",
+    hint: "Бриф, критерии, исполнитель",
+    icon: ListChecks,
+    section: "Задачи",
+  },
+  {
+    id: "asset",
+    label: "Импортировать ассет",
+    hint: "Модель, текстура, звук",
+    icon: BoxIcon,
+    section: "Ассеты",
+  },
+  {
+    id: "review",
+    label: "Открыть Review",
+    hint: "Принять или доработать",
+    icon: Star,
+    section: "Review",
+  },
+  {
+    id: "snapshot",
+    label: "Сделать снапшот",
+    hint: "Точка отката",
+    icon: Camera,
+    section: "Снапшоты",
+  },
+  {
+    id: "blender",
+    label: "Blender",
+    hint: "Инспекция, QA, превью",
+    icon: Layers,
+    section: "Ассеты",
+    agent: true,
+  },
+  {
+    id: "editor",
+    label: "Редактор",
+    hint: "Код и файлы проекта",
+    icon: Code2,
+    section: "Редактор",
+  },
+  {
+    id: "skills",
+    label: "Скиллы",
+    hint: "Инструкции для AI",
+    icon: Sparkles,
+    section: "Скиллы",
+  },
+  {
+    id: "packages",
+    label: "Пакеты",
+    hint: "Движки и расширения",
+    icon: Puzzle,
+    section: "Пакеты",
+  },
+  {
+    id: "doctor",
+    label: "Doctor",
+    hint: "Проверить окружение",
+    icon: Stethoscope,
+    section: "Doctor",
+  },
+  {
+    id: "team",
+    label: "Команда",
+    hint: "Срезы и синхронизация",
+    icon: Users,
+    section: "Команда проекта",
+  },
+  {
+    id: "night",
+    label: "Ночная смена",
+    hint: "Очередь задач",
+    icon: Moon,
+    section: "Ночная смена",
+    agent: true,
+  },
+  {
+    id: "memory",
+    label: "Память",
+    hint: "Поиск по проекту",
+    icon: BookOpen,
+    section: "Память",
+  },
+  {
+    id: "diary",
+    label: "Дневник",
+    hint: "Что было и когда",
+    icon: CalendarDays,
+    section: "Дневник",
+  },
+  {
+    id: "agents",
+    label: "Агенты",
+    hint: "AI-провайдеры",
+    icon: Bot,
+    section: "Агенты",
+  },
+  {
+    id: "projects",
+    label: "Проекты",
+    hint: "Создать или открыть",
+    icon: FolderKanban,
+    section: "Проекты",
+  },
+  {
+    id: "chats",
+    label: "Чаты",
+    hint: "История диалогов",
+    icon: MessageSquare,
+    section: "Чат",
+  },
+];
+
+const PRESETS: { id: string; label: string; tools: string[] }[] = [
+  {
+    id: "game",
+    label: "Игровая студия",
+    tools: ["task", "asset", "blender", "review", "snapshot", "editor", "skills", "packages", "team"],
+  },
+  {
+    id: "web",
+    label: "Веб",
+    tools: ["task", "asset", "review", "snapshot", "editor", "packages", "doctor", "team"],
+  },
+  {
+    id: "3d",
+    label: "3D",
+    tools: ["asset", "blender", "review", "snapshot", "skills", "packages"],
+  },
+  {
+    id: "code",
+    label: "Код",
+    tools: ["task", "review", "snapshot", "editor", "packages", "doctor"],
+  },
+  {
+    id: "team",
+    label: "Команда",
+    tools: ["task", "review", "team", "snapshot", "memory", "diary"],
+  },
+];
+
+const TOOLS_KEY = "kova.home.tools";
+const PRESET_KEY = "kova.home.preset";
+const DEFAULT_TOOLS = PRESETS[0].tools;
+const DOCK_WIDTH_KEY = "kova.home.chatWidth";
+
+function loadTheme(): "dark" | "light" {
+  try {
+    return window.localStorage.getItem("kova-theme") === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function dockMaxWidth(): number {
+  return Math.max(300, Math.min(640, window.innerWidth - 460));
+}
+
+function loadDockWidth(): number {
+  const max = dockMaxWidth();
+  try {
+    const value = Number(window.localStorage.getItem(DOCK_WIDTH_KEY));
+    if (value >= 300) return Math.min(value, max);
+  } catch {
+    // ignore storage errors
+  }
+  return Math.min(320, max);
+}
+
+type HomeChatProfile = {
+  provider_id: string;
+  model: string;
+  effort: string;
+};
+
+const HOME_PROFILE_KEY = "kova.home.chatProfile";
+
+function loadHomeChatProfile(): HomeChatProfile {
+  try {
+    const raw = window.localStorage.getItem(HOME_PROFILE_KEY);
+    const value = raw ? (JSON.parse(raw) as Partial<HomeChatProfile>) : {};
+    return {
+      provider_id: typeof value.provider_id === "string" ? value.provider_id : "",
+      model: typeof value.model === "string" ? value.model : "",
+      effort: typeof value.effort === "string" ? value.effort : "auto",
+    };
+  } catch {
+    return { provider_id: "", model: "", effort: "auto" };
+  }
+}
+
+function saveHomeChatProfile(value: HomeChatProfile): void {
+  try {
+    window.localStorage.setItem(HOME_PROFILE_KEY, JSON.stringify(value));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function effortOptionsFor(provider: ProviderInfo): string[] {
+  const values =
+    provider.id === "opencode"
+      ? ["auto", "low", "medium", "high", "max"]
+      : provider.id === "codex"
+        ? ["auto", "low", "medium", "high", "xhigh"]
+        : provider.id === "claude"
+          ? ["auto", "low", "medium", "high", "xhigh", "max"]
+          : ["auto"];
+  if (provider.default_effort && !values.includes(provider.default_effort)) {
+    values.push(provider.default_effort);
+  }
+  return values;
+}
+
+function shortModelName(value: string): string {
+  return value.split("/").pop() || value;
+}
+
+const ENGINES: { value: Engine; label: string }[] = (
+  ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"] as Engine[]
+).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
+
+type NavId =
+  | Section
+  | "Workflows"
+  | "Home"
+  | "Files"
+  | "Memory"
+  | "Agents"
+  | "Safety"
+  | "Docs";
+
+const NAV_GROUPS: {
+  id: string;
+  label?: string;
+  items: { id: NavId; label: string; icon: LucideIcon }[];
+}[] = [
+  {
+    id: "workspace",
+    label: "Рабочее пространство",
+    items: [
+      { id: "Home", label: "Главная", icon: Layers },
+      { id: "Задачи", label: "Задачи", icon: ListChecks },
+      { id: "Ассеты", label: "Ассеты", icon: BoxIcon },
+      { id: "Files", label: "Файлы", icon: FolderOpen },
+      { id: "Memory", label: "Память", icon: Brain },
+      { id: "Workflows", label: "Workflows", icon: WorkflowIcon },
+      { id: "Команда проекта", label: "Команда", icon: Users },
+      { id: "Проекты", label: "Проекты", icon: FolderKanban },
+    ],
+  },
+  {
+    id: "control",
+    label: "Контроль",
+    items: [
+      { id: "Review", label: "Review", icon: Star },
+      { id: "Снапшоты", label: "Снапшоты", icon: Camera },
+      { id: "Safety", label: "Защита", icon: ShieldCheck },
+      { id: "Agents", label: "Агенты", icon: Bot },
+    ],
+  },
+  {
+    id: "tools",
+    label: "Инструменты",
+    items: [
+      { id: "Скиллы", label: "Скиллы", icon: Sparkles },
+      { id: "Пакеты", label: "Пакеты", icon: Puzzle },
+      { id: "Редактор", label: "Редактор", icon: Code2 },
+      { id: "Doctor", label: "Doctor", icon: Stethoscope },
+    ],
+  },
+  {
+    id: "journal",
+    label: "Журнал",
+    items: [
+      { id: "Дневник", label: "Дневник", icon: CalendarDays },
+      { id: "Ночная смена", label: "Ночная смена", icon: Moon },
+      { id: "Docs", label: "Документация", icon: BookOpen },
+    ],
+  },
+];
+
+type ExtraPage =
+  | ""
+  | "skills"
+  | "packages"
+  | "diary"
+  | "editor"
+  | "settings"
+  | "night"
+  | "projects"
+  | "doctor"
+  | "docs";
+
+const EXTRA_LABELS: Record<Exclude<ExtraPage, "">, string> = {
+  skills: "Скиллы",
+  packages: "Пакеты",
+  diary: "Дневник",
+  editor: "Редактор",
+  settings: "Настройки",
+  night: "Ночная смена",
+  projects: "Проекты",
+  doctor: "Doctor",
+  docs: "Документация",
+};
+
+function extraForSection(id: NavId): ExtraPage {
+  if (id === "Скиллы") return "skills";
+  if (id === "Пакеты") return "packages";
+  if (id === "Дневник") return "diary";
+  if (id === "Редактор") return "editor";
+  if (id === "Настройки") return "settings";
+  if (id === "Ночная смена") return "night";
+  if (id === "Проекты") return "projects";
+  if (id === "Doctor") return "doctor";
+  if (id === "Docs") return "docs";
+  return "";
+}
+
+function loadToolIds(): string[] {
+  try {
+    const raw = window.localStorage.getItem(TOOLS_KEY);
+    if (!raw) return DEFAULT_TOOLS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return DEFAULT_TOOLS;
+    const valid = parsed.filter((id): id is string => typeof id === "string" && TOOLS.some((tool) => tool.id === id));
+    return valid.length ? valid : DEFAULT_TOOLS;
+  } catch {
+    return DEFAULT_TOOLS;
+  }
+}
+
+function loadPreset(): string {
+  try {
+    return window.localStorage.getItem(PRESET_KEY) || "game";
+  } catch {
+    return "game";
+  }
+}
+
+function go(section: Section) {
+  window.location.href = `/?legacy=1&section=${encodeURIComponent(section)}`;
+}
+
+function toolById(id: string): ToolDef | undefined {
+  return TOOLS.find((tool) => tool.id === id);
+}
+
+export default function HomePreview() {
+  const [project, setProject] = useState<ProjectResponse | null>(null);
+  const [projects, setProjects] = useState<ProjectCard[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [assets, setAssets] = useState<AssetPassport[]>([]);
+  const [chats, setChats] = useState<ChatSummary[]>([]);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [defaultProvider, setDefaultProvider] = useState("");
+  const [coreOnline, setCoreOnline] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [panelOpen, setPanelOpen] = useState(true);
+  const [dockWidth, setDockWidth] = useState(loadDockWidth);
+  const [fontSize] = useState(loadHomeFontSize);
+  const [theme, setTheme] = useState<"dark" | "light">(loadTheme);
+  const { setColorScheme } = useMantineColorScheme();
+  const [chatMode, setChatMode] = useState(false);
+  const [canvasTaskId, setCanvasTaskId] = useState<string | null>(null);
+  const [canvasReturnView, setCanvasReturnView] = useState<
+    | "home"
+    | "tasks"
+    | "workflows"
+    | "chat"
+    | "memory"
+    | "assets"
+    | "review"
+    | "snapshots"
+    | "team"
+    | "night"
+  >("home");
+  const [tasksOpen, setTasksOpen] = useState(false);
+  const [filesOpen, setFilesOpen] = useState(false);
+  const [filesInitialPath, setFilesInitialPath] = useState("");
+  const [memoryOpen, setMemoryOpen] = useState(false);
+  const [agentsOpen, setAgentsOpen] = useState(false);
+  const [assetsOpen, setAssetsOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [snapshotsOpen, setSnapshotsOpen] = useState(false);
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [extraPage, setExtraPage] = useState<ExtraPage>("");
+  const [autoCreateTask, setAutoCreateTask] = useState(false);
+  const [activeChatId, setActiveChatId] = useState("");
+  const [chatSelection, setChatSelection] = useState<{ id: string; key: number } | null>(null);
+  const [chatLaunch, setChatLaunch] = useState<{
+    text: string;
+    key: number;
+    chatId: string;
+    attachments?: ChatAttachmentInput[];
+  } | null>(null);
+  const [homePending, setHomePending] = useState<LocalAttachment[]>([]);
+  const [homePreview, setHomePreview] = useState<PreviewAttachment | null>(null);
+  const [homeProfile, setHomeProfile] = useState<HomeChatProfile>(loadHomeChatProfile);
+  const [homeModelOpen, setHomeModelOpen] = useState(false);
+  const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
+  const [onboardingDoctor, setOnboardingDoctor] = useState<CheckResult[]>([]);
+  const [onboardingBlender, setOnboardingBlender] = useState<BlenderStatus | null>(null);
+  const [onboardingRoblox, setOnboardingRoblox] = useState<RobloxStatus | null>(null);
+  const homeSpeech = useSpeechRecognition();
+  const [chatComposerBusy, setChatComposerBusy] = useState(false);
+  const signalRef = useRef(0);
+  const creatingChatRef = useRef(false);
+  const [composer, setComposer] = useState("");
+  const [customizing, setCustomizing] = useState(false);
+  const [workflowsOpen, setWorkflowsOpen] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = window.localStorage.getItem("kova.home.navGroups");
+      const parsed = raw ? JSON.parse(raw) : {};
+      return typeof parsed === "object" && parsed ? (parsed as Record<string, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const [toolIds, setToolIds] = useState<string[]>(loadToolIds);
+  const [activePreset, setActivePreset] = useState(loadPreset);
+  const [customizeModal, setCustomizeModal] = useState(false);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [newProjectName, setNewProjectName] = useState("");
+  const [newProjectEngine, setNewProjectEngine] = useState<Engine>("godot");
+  const [creating, setCreating] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [chatPreferences, setChatPreferences] = useState(loadChatPreferences);
+
+  const load = useCallback(async (showError = true): Promise<boolean> => {
+    setLoading(true);
+    setError("");
+    try {
+      try {
+        const health = await coreHealth();
+        setCoreOnline(health.status === "ok");
+      } catch {
+        setCoreOnline(false);
+      }
+      const [current, cards] = await Promise.all([getProject(), listProjects()]);
+      setProject(current);
+      setProjects(cards.projects);
+      if (!current) {
+        setTasks([]);
+        setAssets([]);
+        setChats([]);
+        setProviders([]);
+        setChatMode(false);
+        setActiveChatId("");
+        return true;
+      }
+      const [taskRows, assetRows, chatRows, providerRows] = await Promise.all([
+        listTasks(),
+        listAssets(),
+        listChats(),
+        listProviders(),
+      ]);
+      setTasks(taskRows);
+      setAssets(assetRows);
+      setChats(chatRows);
+      setProviders(providerRows.providers);
+      setDefaultProvider(providerRows.default_provider);
+      return true;
+    } catch (err) {
+      if (showError) {
+        setError(err instanceof Error ? err.message : "Не удалось загрузить проект");
+      }
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const refreshChats = useCallback(async () => {
+    try {
+      setChats(await listChats());
+    } catch {
+      // keep the current list
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("kova-theme", theme);
+    } catch {
+      // ignore storage errors
+    }
+    setColorScheme(theme);
+  }, [setColorScheme, theme]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--kh-fs", `${fontSize}px`);
+  }, [fontSize]);
+
+  useEffect(() => {
+    const onResize = () => {
+      setDockWidth((current) => Math.min(current, dockMaxWidth()));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      for (let attempt = 0; attempt < 30; attempt += 1) {
+        if (cancelled) return;
+        const ready = await load(attempt === 29);
+        if (ready || cancelled) return;
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [load]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(TOOLS_KEY, JSON.stringify(toolIds));
+      window.localStorage.setItem(PRESET_KEY, activePreset);
+      window.localStorage.setItem(DOCK_WIDTH_KEY, String(dockWidth));
+      window.localStorage.setItem("kova.home.navGroups", JSON.stringify(closedGroups));
+      saveHomeFontSize(fontSize);
+    } catch {
+      // ignore storage errors
+    }
+  }, [toolIds, activePreset, dockWidth, fontSize, closedGroups]);
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = dockWidth;
+    const maxWidth = dockMaxWidth();
+    const previousSelect = document.body.style.userSelect;
+    document.body.style.userSelect = "none";
+    const move = (moveEvent: PointerEvent) => {
+      const next = Math.min(maxWidth, Math.max(300, startWidth + (startX - moveEvent.clientX)));
+      setDockWidth(next);
+    };
+    const stop = () => {
+      document.body.style.userSelect = previousSelect;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", stop);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((value) => !value);
+      }
+      if (event.key === "Escape") setPaletteOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const activeTasks = tasks.filter((task) => ["working", "checking"].includes(task.status));
+  const reviewTasks = tasks.filter((task) => task.status === "review");
+  const blockedTasks = tasks.filter((task) => task.status === "blocked");
+  const alertCount = reviewTasks.length + blockedTasks.length;
+  const completedTasks = tasks.filter((task) => task.status === "done");
+  const canvasTask = canvasTaskId
+    ? tasks.find((task) => task.id === canvasTaskId) ?? null
+    : null;
+
+  const availableProviders = useMemo(
+    () =>
+      providers.filter(
+        (provider) =>
+          provider.installed &&
+          provider.enabled &&
+          (!project?.project.local_only ||
+            (provider.kind === "api" && provider.local_api)),
+      ),
+    [providers, project?.project.local_only],
+  );
+
+  useEffect(() => {
+    applyChatPreferences(loadChatPreferences());
+    applyAppPreferences(loadAppPreferences());
+  }, []);
+
+  const loadOnboardingDiagnostics = useCallback(async () => {
+    const [checks, blenderStatus, robloxStatus] = await Promise.all([
+      getDoctor().catch(() => []),
+      getBlenderStatus().catch(() => null),
+      getRobloxStatus().catch(() => null),
+    ]);
+    setOnboardingDoctor(checks);
+    setOnboardingBlender(blenderStatus);
+    setOnboardingRoblox(robloxStatus);
+  }, []);
+
+  useEffect(() => {
+    if (!project) return;
+    if (window.localStorage.getItem("kova-onboarding-v1-done") === "1") return;
+    setOnboardingOpen(true);
+    void loadOnboardingDiagnostics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [project?.path]);
+
+  const finishOnboarding = () => {
+    setOnboardingOpen(false);
+    try {
+      window.localStorage.setItem("kova-onboarding-v1-done", "1");
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const restartOnboarding = () => {
+    setOnboardingOpen(true);
+    void loadOnboardingDiagnostics();
+  };
+
+  const homeProvider = useMemo(
+    () =>
+      availableProviders.find((item) => item.id === homeProfile.provider_id) ??
+      availableProviders.find((item) => item.id === defaultProvider) ??
+      availableProviders[0] ??
+      null,
+    [availableProviders, defaultProvider, homeProfile.provider_id],
+  );
+  const homeModel = useMemo(() => {
+    const models = homeProvider?.models ?? [];
+    if (homeProfile.model && (models.length === 0 || models.includes(homeProfile.model))) {
+      return homeProfile.model;
+    }
+    return homeProvider?.default_model || models[0] || homeProfile.model || "";
+  }, [homeProvider, homeProfile.model]);
+  const homeEffortOptions = useMemo(
+    () => (homeProvider ? effortOptionsFor(homeProvider) : ["auto"]),
+    [homeProvider],
+  );
+  const homeEffort = homeEffortOptions.includes(homeProfile.effort)
+    ? homeProfile.effort
+    : homeProvider?.default_effort || "auto";
+  const homeModelOptions = useMemo(() => {
+    const rows = (homeProvider?.models ?? []).map((model) => ({
+      value: model,
+      label: shortModelName(model),
+    }));
+    if (homeModel && !rows.some((row) => row.value === homeModel)) {
+      rows.unshift({ value: homeModel, label: shortModelName(homeModel) });
+    }
+    return rows;
+  }, [homeProvider, homeModel]);
+
+  const updateHomeProfile = (patch: Partial<HomeChatProfile>) => {
+    setHomeProfile((current) => {
+      const next = { ...current, ...patch };
+      saveHomeChatProfile(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!homeProvider) return;
+    if (homeProfile.provider_id === homeProvider.id) return;
+    updateHomeProfile({
+      provider_id: homeProvider.id,
+      model: homeModel,
+      effort: homeEffort,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [homeProvider?.id]);
+
+  useEffect(() => {
+    if (!homeModelOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(".kh-home-model-popover") ||
+        target?.closest(".kh-home-model-pill") ||
+        target?.closest(".mantine-Select-dropdown") ||
+        target?.closest(".mantine-Combobox-dropdown") ||
+        target?.closest(".mantine-Popover-dropdown")
+      ) {
+        return;
+      }
+      setHomeModelOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [homeModelOpen]);
+
+  const changeHomeProvider = (providerId: string) => {
+    const provider = availableProviders.find((item) => item.id === providerId);
+    if (!provider) return;
+    updateHomeProfile({
+      provider_id: provider.id,
+      model: provider.default_model || provider.models[0] || "",
+      effort: provider.default_effort || "auto",
+    });
+  };
+
+  const nextSignal = () => {
+    signalRef.current += 1;
+    return signalRef.current;
+  };
+
+  const goHome = () => {
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+  };
+
+  const openTasks = () => {
+    setTasksOpen(true);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setChatMode(false);
+    setPanelOpen(window.innerWidth >= 1200);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+  };
+
+  const openFiles = (path = "") => {
+    setFilesOpen(true);
+    setFilesInitialPath(path);
+    setTasksOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+  };
+
+  const openMemory = () => {
+    setMemoryOpen(true);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setAgentsOpen(false);
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+  };
+
+  const openAgents = () => {
+    setAgentsOpen(true);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openAssets = () => {
+    setAssetsOpen(true);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openReview = () => {
+    setReviewOpen(true);
+    setAssetsOpen(false);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openSnapshots = () => {
+    setSnapshotsOpen(true);
+    setReviewOpen(false);
+    setAssetsOpen(false);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openTeam = () => {
+    setTeamOpen(true);
+    setSnapshotsOpen(false);
+    setReviewOpen(false);
+    setAssetsOpen(false);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openSafety = () => {
+    setSafetyOpen(true);
+    setTeamOpen(false);
+    setSnapshotsOpen(false);
+    setReviewOpen(false);
+    setAssetsOpen(false);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openExtraPage = (page: ExtraPage) => {
+    setExtraPage(page);
+    setSafetyOpen(false);
+    setTeamOpen(false);
+    setSnapshotsOpen(false);
+    setReviewOpen(false);
+    setAssetsOpen(false);
+    setAgentsOpen(false);
+    setMemoryOpen(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setWorkflowsOpen(false);
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openChatHistory = () => {
+    setChatMode(true);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setPanelOpen(true);
+    if (activeChatId) {
+      setChatSelection({ id: activeChatId, key: nextSignal() });
+    } else {
+      setChatSelection(null);
+    }
+  };
+
+  const openSection = (section: Section) => {
+    if (section === "Задачи") openTasks();
+    else if (section === "Ассеты") openAssets();
+    else if (section === "Review") openReview();
+    else if (section === "Снапшоты") openSnapshots();
+    else if (section === "Команда проекта") openTeam();
+    else if (section === "Агенты") openAgents();
+    else if (section === "Память") openMemory();
+    else if (section === "Чат") openChatHistory();
+    else if (section === "Настройки") openExtraPage("settings");
+    else if (extraForSection(section)) openExtraPage(extraForSection(section));
+    else go(section);
+  };
+
+  const openWorkflows = () => {
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(true);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setChatMode(false);
+    setPanelOpen(window.innerWidth >= 1200);
+  };
+
+  const openTaskCanvas = (
+    taskId: string,
+    returnView:
+      | "home"
+      | "tasks"
+      | "workflows"
+      | "chat"
+      | "memory"
+      | "assets"
+      | "review"
+      | "snapshots"
+      | "team"
+      | "night" = "home",
+  ) => {
+    setCanvasTaskId(taskId);
+    setCanvasReturnView(returnView);
+    setChatMode(false);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setPanelOpen(window.innerWidth >= 1200);
+    if (activeChatId) {
+      setChatSelection({ id: activeChatId, key: nextSignal() });
+    }
+  };
+
+  const closeTaskCanvas = () => {
+    const returnView = canvasReturnView;
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setChatMode(returnView === "chat");
+    if (returnView === "chat") setPanelOpen(true);
+    setTasksOpen(returnView === "tasks");
+    setMemoryOpen(returnView === "memory");
+    setWorkflowsOpen(returnView === "workflows");
+    setAssetsOpen(returnView === "assets");
+    setReviewOpen(returnView === "review");
+    setSnapshotsOpen(returnView === "snapshots");
+    setTeamOpen(returnView === "team");
+    setExtraPage(returnView === "night" ? "night" : "");
+    if (returnView === "chat" && activeChatId) {
+      setChatSelection({ id: activeChatId, key: nextSignal() });
+    }
+  };
+
+  const openChatSession = (id: string) => {
+    setCanvasTaskId(null);
+    setTasksOpen(false);
+    setFilesOpen(false);
+    setMemoryOpen(false);
+    setAgentsOpen(false);
+    setAssetsOpen(false);
+    setReviewOpen(false);
+    setSnapshotsOpen(false);
+    setTeamOpen(false);
+    setSafetyOpen(false);
+    setExtraPage("");
+    setWorkflowsOpen(false);
+    setActiveChatId(id);
+    setChatSelection({ id, key: nextSignal() });
+    setChatMode(true);
+    setWorkflowsOpen(false);
+  };
+
+  const beginChat = async (
+    prompt?: string,
+    attachments: ChatAttachmentInput[] = [],
+  ) => {
+    if (!project || chatComposerBusy || creatingChatRef.current) return;
+    setFilesOpen(false);
+    if (availableProviders.length === 0) {
+      setError("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты».");
+      return;
+    }
+    const first =
+      homeProvider ??
+      availableProviders.find((provider) => provider.id === defaultProvider) ??
+      availableProviders[0];
+    if (!first) return;
+    creatingChatRef.current = true;
+    setChatComposerBusy(true);
+    setError("");
+    try {
+      const created = await createChat({
+        title: "Новый чат",
+        scope: "project",
+        provider_id: first.id,
+        model: homeModel || first.default_model || first.models[0] || "",
+        effort: homeEffort || first.default_effort || "auto",
+      });
+      setActiveChatId(created.id);
+      setChatSelection({ id: created.id, key: nextSignal() });
+      if (prompt || attachments.length) {
+        setChatLaunch({
+          text: prompt ?? "",
+          key: nextSignal(),
+          chatId: created.id,
+          attachments,
+        });
+        setHomePending([]);
+      }
+      setCanvasTaskId(null);
+      setTasksOpen(false);
+      setChatMode(true);
+      setWorkflowsOpen(false);
+      await refreshChats();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать чат");
+    } finally {
+      creatingChatRef.current = false;
+      setChatComposerBusy(false);
+    }
+  };
+
+  const onChatChange = useCallback(
+    (chat: ChatSession | null) => {
+      setActiveChatId(chat?.id ?? "");
+      void refreshChats();
+    },
+    [refreshChats],
+  );
+
+  const resetChatView = () => {
+    setChatMode(false);
+    setCanvasTaskId(null);
+    setCanvasReturnView("home");
+    setTasksOpen(false);
+    setWorkflowsOpen(false);
+    setActiveChatId("");
+    setChatSelection(null);
+    setChatLaunch(null);
+  };
+
+  const activateProject = async (id: string) => {
+    try {
+      await openProjectCard(id);
+      await load();
+      resetChatView();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось открыть проект");
+    }
+  };
+
+  const openFolder = async () => {
+    const selected = await pickFolder("Открыть проект Kova");
+    if (!selected) return;
+    try {
+      await openProjectPath(selected);
+      await load();
+      resetChatView();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось открыть папку проекта");
+    }
+  };
+
+  const createNewProject = async () => {
+    if (!newProjectName.trim() || creating) return;
+    setCreating(true);
+    setError("");
+    try {
+      const card = await createProject({
+        name: newProjectName.trim(),
+        engine: newProjectEngine,
+      });
+      await openProjectCard(card.id);
+      setNewProjectOpen(false);
+      setNewProjectName("");
+      await load();
+      resetChatView();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать проект");
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const ask = (text?: string) => {
+    const value = (text ?? composer).trim();
+    if ((!value && homePending.length === 0) || chatComposerBusy) return;
+    const attachments: ChatAttachmentInput[] = homePending.map((item) => ({
+      name: item.name,
+      mime: item.mime,
+      data: item.data,
+    }));
+    setComposer("");
+    void beginChat(value, attachments);
+  };
+
+  const appendHomeAttachments = (rows: LocalAttachment[]) => {
+    if (!rows.length) return;
+    setHomePending((current) => {
+      const room = Math.max(0, 20 - current.length);
+      if (room === 0) {
+        setError("Можно прикрепить не больше 20 файлов.");
+        return current;
+      }
+      let total = current.reduce((sum, item) => sum + item.size, 0);
+      const accepted: LocalAttachment[] = [];
+      for (const row of rows.slice(0, room)) {
+        if (total + row.size > 60_000_000) continue;
+        total += row.size;
+        accepted.push(row);
+      }
+      if (accepted.length < rows.slice(0, room).length) {
+        setError("Общий размер вложений — не больше 60 МБ.");
+      }
+      return accepted.length ? [...current, ...accepted].slice(0, 20) : current;
+    });
+  };
+
+  const attachHomeFiles = async () => {
+    try {
+      const result = await pickLocalAttachments(20 - homePending.length);
+      if (result.errors.length) setError(result.errors.join(" "));
+      appendHomeAttachments(result.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось прикрепить файлы");
+    }
+  };
+
+  const onHomePaste = async (event: ReactClipboardEvent<HTMLTextAreaElement>) => {
+    const files = event.clipboardData?.files;
+    if (files?.length) {
+      event.preventDefault();
+      const room = 20 - homePending.length;
+      if (room <= 0) {
+        setError("Можно прикрепить не больше 20 файлов.");
+        return;
+      }
+      const rows: LocalAttachment[] = [];
+      for (const file of Array.from(files).slice(0, room)) {
+        if (file.size > 12_000_000) continue;
+        rows.push(await fileToLocalAttachment(file));
+      }
+      appendHomeAttachments(rows);
+      return;
+    }
+    const text = event.clipboardData?.getData("text/plain") ?? "";
+    if (shouldAttachPastedText(text)) {
+      event.preventDefault();
+      appendHomeAttachments([pastedTextAttachment(text)]);
+    }
+  };
+
+  const toggleHomeVoice = () => {
+    if (homeSpeech.listening) {
+      homeSpeech.stop();
+      return;
+    }
+    void homeSpeech.start((chunk) => {
+      setComposer((current) =>
+        current.trim() ? `${current} ${chunk}` : chunk,
+      );
+    });
+  };
+
+  useEffect(() => {
+    if (homeSpeech.error) setError(homeSpeech.error);
+  }, [homeSpeech.error]);
+
+  const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      ask();
+    }
+  };
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+  );
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = toolIds.indexOf(String(active.id));
+    const newIndex = toolIds.indexOf(String(over.id));
+    if (oldIndex < 0 || newIndex < 0) return;
+    setToolIds((current) => arrayMove(current, oldIndex, newIndex));
+    setActivePreset("custom");
+  };
+
+  const applyPreset = (presetId: string) => {
+    const preset = PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+    setToolIds(preset.tools);
+    setActivePreset(preset.id);
+  };
+
+  const addTool = (id: string) => {
+    if (toolIds.includes(id)) return;
+    setToolIds((current) => [...current, id]);
+    setActivePreset("custom");
+  };
+
+  const removeTool = (id: string) => {
+    setToolIds((current) => current.filter((item) => item !== id));
+    setActivePreset("custom");
+  };
+
+  const paletteActions = useMemo(() => {
+    const rows: { id: string; label: string; hint: string; run: () => void }[] = [];
+    const navSections = new Set<NavId>();
+    for (const nav of NAV_GROUPS) {
+      for (const item of nav.items) {
+        navSections.add(item.id);
+        rows.push({
+          id: `nav-${item.id}`,
+          label: item.label,
+          hint: "Раздел",
+          run: () => {
+            if (item.id === "Home") {
+              goHome();
+            } else if (item.id === "Workflows") {
+              openWorkflows();
+            } else if (item.id === "Задачи") {
+              openTasks();
+            } else if (item.id === "Files") {
+              openFiles();
+            } else if (item.id === "Memory") {
+              openMemory();
+            } else if (item.id === "Agents") {
+              openAgents();
+            } else if (item.id === "Ассеты") {
+              openAssets();
+            } else if (item.id === "Review") {
+              openReview();
+            } else if (item.id === "Снапшоты") {
+              openSnapshots();
+            } else if (item.id === "Команда проекта") {
+              openTeam();
+            } else if (item.id === "Safety") {
+              openSafety();
+            } else if (item.id === "Docs") {
+              openExtraPage("docs");
+            } else if (extraForSection(item.id)) {
+              openExtraPage(extraForSection(item.id));
+            } else {
+              go(item.id as Section);
+            }
+          },
+        });
+      }
+    }
+    for (const tool of TOOLS) {
+      if (navSections.has(tool.section)) continue;
+      rows.push({
+        id: `tool-${tool.id}`,
+        label: tool.label,
+        hint: tool.hint,
+        run: () => openSection(tool.section),
+      });
+    }
+    rows.push(
+      {
+        id: "new-project",
+        label: "Новый проект",
+        hint: "Создать проект",
+        run: () => {
+          setPaletteOpen(false);
+          setNewProjectOpen(true);
+        },
+      },
+      {
+        id: "new-task",
+        label: "Новая задача",
+        hint: "Создать и открыть канвас",
+        run: () => {
+          setPaletteOpen(false);
+          openTasks();
+          setAutoCreateTask(true);
+        },
+      },
+      {
+        id: "files",
+        label: "Файлы проекта",
+        hint: "Документы и файлы Kova",
+        run: () => {
+          setPaletteOpen(false);
+          openFiles();
+        },
+      },
+      {
+        id: "memory",
+        label: "Память проекта",
+        hint: "Project Brief, модули и Recap",
+        run: () => {
+          setPaletteOpen(false);
+          openMemory();
+        },
+      },
+      {
+        id: "new-chat",
+        label: "Новый чат с Kova",
+        hint: "Открыть агент",
+        run: () => {
+          setPaletteOpen(false);
+          void beginChat();
+        },
+      },
+      {
+        id: "customize",
+        label: "Настроить вид",
+        hint: "Инструменты на главной",
+        run: () => {
+          setPaletteOpen(false);
+          setCustomizing(true);
+        },
+      },
+      {
+        id: "reload",
+        label: "Обновить",
+        hint: "Перечитать проект",
+        run: () => {
+          setPaletteOpen(false);
+          void load();
+        },
+      },
+      {
+        id: "classic",
+        label: "Старый интерфейс",
+        hint: "Все экраны Kova",
+        run: () => {
+          window.location.href = "/?legacy=1";
+        },
+      },
+    );
+    const query = paletteQuery.trim().toLowerCase();
+    return rows.filter((row) => `${row.label} ${row.hint}`.toLowerCase().includes(query));
+  }, [paletteQuery, beginChat, load]);
+
+  const renderTool = (id: string) => {
+    const tool = toolById(id);
+    if (!tool) return null;
+    return (
+      <SortableTool
+        key={tool.id}
+        tool={tool}
+        customizing={customizing}
+        onOpen={() => {
+          if (tool.section === "Задачи") {
+            openTasks();
+            setAutoCreateTask(true);
+          } else {
+            openSection(tool.section);
+          }
+        }}
+        onRemove={() => removeTool(tool.id)}
+        count={tool.id === "review" ? reviewTasks.length : tool.id === "team" ? 0 : undefined}
+      />
+    );
+  };
+
+  const renderChat = (activeProject: ProjectResponse, visible: boolean) => (
+    <ChatScreen
+      key={activeProject.path}
+      embedded
+      visible={visible}
+      providers={providers}
+      defaultProvider={defaultProvider}
+      tasks={tasks}
+      engine={activeProject.project.engine}
+      localOnly={activeProject.project.local_only}
+      remoteConsents={activeProject.project.remote_consents}
+      onGrantConsent={async (providerId) => {
+        const consents = Array.from(
+          new Set([...activeProject.project.remote_consents, providerId]),
+        );
+        const updated = await updateProject({ remote_consents: consents });
+        setProject(updated);
+      }}
+      onProjectChanged={() => void load()}
+      chatPreferences={chatPreferences}
+      selection={chatSelection}
+      launch={chatLaunch}
+      onChatChange={onChatChange}
+      onChatsChanged={setChats}
+      onLaunchHandled={(key) =>
+        setChatLaunch((current) => (current?.key === key ? null : current))
+      }
+      onOpenTask={(taskId) => openTaskCanvas(taskId, "chat")}
+      onTaskCreated={(taskId) => openTaskCanvas(taskId, "chat")}
+      onTasksChanged={() => void load()}
+    />
+  );
+
+  return (
+    <div
+      className={`kh-app${panelOpen && project ? "" : " is-panel-closed"}${
+        chatMode ? " is-chat-mode" : ""
+      }`}
+      style={
+        {
+          "--kh-dock-width": `${dockWidth}px`,
+          "--kh-fs": `${fontSize}px`,
+        } as CSSProperties
+      }
+    >
+      <aside className="kh-sidebar">
+        <div className="kh-brand">
+          <KovaLogo size={22} />
+          <span>Kova Hub</span>
+        </div>
+
+        <Menu position="bottom-start" width={286} shadow="md">
+          <Menu.Target>
+            <UnstyledButton
+              className="kh-workspace"
+              title={project?.project.name ?? "Проект"}
+            >
+              <span className="kh-workspace-mark">
+                {project && engineBrand(project.project.engine) ? (
+                  <BrandIcon name={engineBrand(project.project.engine)!} size={18} />
+                ) : (
+                  project?.project.name.slice(0, 1).toUpperCase() ?? "K"
+                )}
+              </span>
+              <span className="kh-workspace-copy">
+                <b>{project?.project.name ?? "Нет проекта"}</b>
+                <small>{project ? ENGINE_LABELS[project.project.engine] : "Workspace"}</small>
+              </span>
+              <ChevronDown size={14} />
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown className="kh-menu">
+            <Menu.Label>Проекты</Menu.Label>
+            {projects.map((card) => (
+              <Menu.Item
+                key={card.id}
+                leftSection={<FolderKanban size={14} />}
+                rightSection={card.active ? <Check size={13} /> : null}
+                onClick={() => void activateProject(card.id)}
+              >
+                {card.name}
+              </Menu.Item>
+            ))}
+            {projects.length === 0 ? (
+              <Menu.Item disabled>Проектов пока нет</Menu.Item>
+            ) : null}
+            <Menu.Divider />
+            <Menu.Item
+              leftSection={<Plus size={14} />}
+              onClick={() => setNewProjectOpen(true)}
+            >
+              Новый проект
+            </Menu.Item>
+            <Menu.Item leftSection={<FolderPlus size={14} />} onClick={() => void openFolder()}>
+              Открыть папку
+            </Menu.Item>
+            <Menu.Item leftSection={<Layers size={14} />} onClick={() => openExtraPage("projects")}>
+              Все проекты
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
+
+        <ScrollArea className="kh-side-scroll" type="never">
+          <nav className="kh-nav">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.id} className="kh-nav-group">
+                {group.label ? (
+                  <button
+                    type="button"
+                    className="kh-nav-label"
+                    aria-expanded={!closedGroups[group.id]}
+                    onClick={() =>
+                      setClosedGroups((current) => ({
+                        ...current,
+                        [group.id]: !current[group.id],
+                      }))
+                    }
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown
+                      size={12}
+                      className={closedGroups[group.id] ? "is-closed" : ""}
+                    />
+                  </button>
+                ) : null}
+                <div
+                  className={`kh-nav-items${closedGroups[group.id] ? " is-closed" : ""}`}
+                >
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const active =
+                      item.id === "Home"
+                        ? !workflowsOpen &&
+                          !chatMode &&
+                          !canvasTaskId &&
+                          !tasksOpen &&
+                          !filesOpen &&
+                          !memoryOpen &&
+                          !agentsOpen &&
+                          !assetsOpen &&
+                          !reviewOpen &&
+                          !snapshotsOpen &&
+                          !teamOpen &&
+                          !safetyOpen &&
+                          !extraPage
+                        : item.id === "Workflows"
+                          ? workflowsOpen
+                          : item.id === "Задачи"
+                            ? tasksOpen
+                            : item.id === "Files"
+                              ? filesOpen
+                              : item.id === "Memory"
+                                ? memoryOpen
+                                : item.id === "Agents"
+                                  ? agentsOpen
+                                  : item.id === "Ассеты"
+                                    ? assetsOpen
+                                    : item.id === "Review"
+                                      ? reviewOpen
+                                      : item.id === "Снапшоты"
+                                        ? snapshotsOpen
+                                        : item.id === "Команда проекта"
+                                          ? teamOpen
+                                          : item.id === "Safety"
+                                            ? safetyOpen
+                                            : extraForSection(item.id)
+                                              ? extraPage === extraForSection(item.id)
+                                              : false;
+                    return (
+                      <button
+                        type="button"
+                        key={item.id}
+                        className={`kh-nav-item${active ? " is-active" : ""}`}
+                        title={item.label}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => {
+                          if (item.id === "Home") {
+                            goHome();
+                          } else if (item.id === "Workflows") {
+                            openWorkflows();
+                          } else if (item.id === "Задачи") {
+                            openTasks();
+                          } else if (item.id === "Files") {
+                            openFiles();
+                          } else if (item.id === "Memory") {
+                            openMemory();
+                          } else if (item.id === "Agents") {
+                            openAgents();
+                          } else if (item.id === "Ассеты") {
+                            openAssets();
+                          } else if (item.id === "Review") {
+                            openReview();
+                          } else if (item.id === "Снапшоты") {
+                            openSnapshots();
+                          } else if (item.id === "Команда проекта") {
+                            openTeam();
+                          } else if (item.id === "Safety") {
+                            openSafety();
+                          } else if (item.id === "Docs") {
+                            openExtraPage("docs");
+                          } else if (extraForSection(item.id)) {
+                            openExtraPage(extraForSection(item.id));
+                          } else {
+                            go(item.id as Section);
+                          }
+                        }}
+                      >
+                        <Icon size={15} />
+                        <span>{item.label}</span>
+                        {item.id === "Review" && reviewTasks.length > 0 ? (
+                          <i className="kh-nav-badge">{reviewTasks.length}</i>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+
+        </ScrollArea>
+
+        <div className="kh-side-footer">
+          <ConnectionsPopover
+            coreOnline={coreOnline}
+            project={project}
+            onRefreshCore={() => load()}
+            onOpenDoctor={() => openExtraPage("doctor")}
+          />
+        </div>
+      </aside>
+
+      <main className="kh-main">
+        <header className="kh-topbar">
+          {chatMode || canvasTaskId ? (
+            <Tooltip label={canvasTaskId ? "Назад" : "На главную"}>
+              <ActionIcon
+                variant="subtle"
+                color="kova"
+                className="kh-icon kh-back"
+                onClick={canvasTaskId ? closeTaskCanvas : goHome}
+                aria-label={canvasTaskId ? "Назад" : "На главную"}
+              >
+                <ArrowLeft size={17} />
+              </ActionIcon>
+            </Tooltip>
+          ) : null}
+          <div className="kh-breadcrumbs">
+            <span>{project?.project.name ?? "Kova"}</span>
+            <ChevronDown size={12} className="kh-breadcrumb-sep" />
+            <b>
+              {canvasTaskId
+                ? canvasTask?.title ?? "Задача"
+                : chatMode
+                  ? "Чат"
+                  : tasksOpen
+                    ? "Задачи"
+                    : filesOpen
+                      ? "Файлы"
+                      : memoryOpen
+                        ? "Память"
+                        : agentsOpen
+                          ? "Агенты"
+                          : assetsOpen
+                            ? "Ассеты"
+                            : reviewOpen
+                              ? "Review"
+                              : snapshotsOpen
+                                ? "Снапшоты"
+                                : teamOpen
+                                  ? "Команда"
+                                  : safetyOpen
+                                    ? "Защита"
+                                    : extraPage
+                                      ? EXTRA_LABELS[extraPage]
+                                      : workflowsOpen
+                                    ? "Workflows"
+                                    : "Главная"}
+            </b>
+          </div>
+          <button
+            type="button"
+            className="kh-search"
+            title="Поиск и команды"
+            onClick={() => setPaletteOpen(true)}
+          >
+            <Search size={15} />
+            <span>Поиск и команды</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+          <div className="kh-top-actions">
+            <Menu position="bottom-end" width={290}>
+              <Menu.Target>
+                <ActionIcon variant="subtle" color="gray" className="kh-icon" aria-label="Уведомления">
+                  <Bell size={17} />
+                  {alertCount > 0 ? <i className="kh-notify-dot" /> : null}
+                </ActionIcon>
+              </Menu.Target>
+              <Menu.Dropdown className="kh-menu">
+                <Menu.Label>Требует внимания</Menu.Label>
+                {reviewTasks.slice(0, 4).map((task) => (
+                  <Menu.Item key={task.id} onClick={() => openTaskCanvas(task.id, tasksOpen ? "tasks" : "home")}>
+                    <span className="kh-menu-row">
+                      <span className="kh-dot is-review" />
+                      {task.title}
+                    </span>
+                  </Menu.Item>
+                ))}
+                {blockedTasks.slice(0, 4).map((task) => (
+                  <Menu.Item key={task.id} onClick={() => openTaskCanvas(task.id, tasksOpen ? "tasks" : "home")}>
+                    <span className="kh-menu-row">
+                      <span className="kh-dot is-blocked" />
+                      {task.title}
+                    </span>
+                  </Menu.Item>
+                ))}
+                {alertCount === 0 ? <Menu.Item disabled>Всё спокойно</Menu.Item> : null}
+              </Menu.Dropdown>
+            </Menu>
+            <Tooltip label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                className="kh-icon"
+                onClick={() => setTheme((value) => (value === "dark" ? "light" : "dark"))}
+                aria-label={theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
+              >
+                {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              </ActionIcon>
+            </Tooltip>
+            <Tooltip label="Настройки">
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                className="kh-icon"
+                onClick={() => openExtraPage("settings")}
+                aria-label="Настройки"
+              >
+                <Settings size={17} />
+              </ActionIcon>
+            </Tooltip>
+
+            <Tooltip label={panelOpen ? "Скрыть панель" : "Показать панель"}>
+              <ActionIcon
+                variant="subtle"
+                color="kova"
+                className="kh-icon"
+                onClick={() => setPanelOpen((value) => !value)}
+                aria-label={panelOpen ? "Скрыть боковую панель" : "Показать боковую панель"}
+              >
+                {panelOpen ? <PanelRightClose size={17} /> : <PanelRightOpen size={17} />}
+              </ActionIcon>
+            </Tooltip>
+          </div>
+        </header>
+
+        {error ? (
+          <div className="kh-error">
+            <AlertCircle size={15} />
+            <span>{error}</span>
+            <button type="button" className="kh-retry" onClick={() => void load()}>
+              Повторить
+            </button>
+            <button type="button" onClick={() => setError("")}>
+              <X size={13} />
+            </button>
+          </div>
+        ) : null}
+
+        {loading && !project ? (
+          <div className="kh-loading">
+            <Loader color="kova" size="sm" />
+            <span>Загружаю проект…</span>
+          </div>
+        ) : !project ? (
+          <ScrollArea className="kh-content" type="never">
+            <div className="kh-welcome">
+              <span className="kh-eyebrow">
+                <Sparkles size={13} />
+                ЛОКАЛЬНЫЙ WORKSPACE
+              </span>
+              <h1>Начнём с проекта</h1>
+              <p>
+                Создай новый проект или открой существующий. Kova держит рядом задачи,
+                ассеты, Review и AI — без облака и лишних сервисов.
+              </p>
+              <div className="kh-welcome-actions">
+                <Button color="kova" leftSection={<Plus size={15} />} onClick={() => setNewProjectOpen(true)}>
+                  Создать проект
+                </Button>
+                <Button variant="default" leftSection={<FolderKanban size={15} />} onClick={() => openExtraPage("projects")}>
+                  Все проекты
+                </Button>
+              </div>
+            </div>
+          </ScrollArea>
+        ) : (
+          <div className="kh-stage">
+            <div className={`kh-home-view${chatMode || canvasTaskId ? " is-hidden" : ""}`}>
+              <ScrollArea className="kh-content" type="never">
+                <div className="kh-content-inner">
+              {filesOpen ? (
+                <FilesScreen key={filesInitialPath || "root"} project={project} initialPath={filesInitialPath} />
+              ) : memoryOpen ? (
+                <MemoryScreen
+                  project={project}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "memory")}
+                  onOpenFile={(path) => openFiles(path)}
+                />
+              ) : agentsOpen ? (
+                <AgentsPreview
+                  providers={providers}
+                  defaultProvider={defaultProvider}
+                  onRefresh={() => void load()}
+                />
+              ) : assetsOpen ? (
+                <AssetsScreen
+                  project={project}
+                  assets={assets}
+                  tasks={tasks}
+                  onChanged={() => void load()}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "assets")}
+                  onOpenFile={(path) => openFiles(path)}
+                />
+              ) : reviewOpen ? (
+                <ReviewScreen
+                  tasks={tasks}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "review")}
+                  onChanged={() => void load()}
+                />
+              ) : snapshotsOpen ? (
+                <SnapshotsScreen project={project} onChanged={() => void load()} />
+              ) : teamOpen ? (
+                <TeamScreen onChanged={() => void load()} />
+              ) : safetyOpen ? (
+                <SafetyScreen
+                  project={project}
+                  onChanged={() => void load()}
+                  onOpenSnapshots={openSnapshots}
+                />
+              ) : extraPage === "skills" ? (
+                <SkillsPage tasks={tasks} onOpenTask={(taskId) => openTaskCanvas(taskId, "home")} />
+              ) : extraPage === "packages" ? (
+                <PackagesPage />
+              ) : extraPage === "diary" ? (
+                <DiaryPage />
+              ) : extraPage === "editor" ? (
+                <EditorPage projectPath={project.path} />
+              ) : extraPage === "night" ? (
+                <NightShiftPage
+                  tasks={tasks}
+                  providers={providers}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "night")}
+                />
+              ) : extraPage === "doctor" ? (
+                <DoctorPage />
+              ) : extraPage === "projects" ? (
+                <ProjectsPage
+                  onOpened={() => {
+                    goHome();
+                    void load();
+                  }}
+                />
+              ) : extraPage === "docs" ? (
+                <DocsScreen onStartOnboarding={restartOnboarding} />
+              ) : extraPage === "settings" ? (
+                <SettingsPage
+                  onChatPreferences={setChatPreferences}
+                  onOpenSnapshots={openSnapshots}
+                  onOpenHelp={() => openExtraPage("docs")}
+                />
+              ) : tasksOpen ? (
+                <TasksScreen
+                  project={project}
+                  tasks={tasks}
+                  autoCreate={autoCreateTask}
+                  onAutoCreateHandled={() => setAutoCreateTask(false)}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "tasks")}
+                  onOpenWorkflows={openWorkflows}
+                  onChanged={() => void load()}
+                />
+              ) : workflowsOpen ? (
+                <WorkflowsScreen
+                  project={project}
+                  onOpenTask={(taskId) => openTaskCanvas(taskId, "workflows")}
+                  onChanged={() => void load()}
+                />
+              ) : (
+                <>
+              <section className="kh-hero">
+                <span className="kh-eyebrow">
+                  <span className="kh-live-dot" />
+                  {project.project.name} · {ENGINE_LABELS[project.project.engine]}
+                </span>
+                <h1>Что делаем сегодня?</h1>
+                <p>
+                  Опиши идею, задачу или изменение. Kova уже знает проект и подключит нужные
+                  инструменты.
+                </p>
+
+                <div className="kh-composer">
+                  <Textarea
+                    value={composer}
+                    onChange={(event) => setComposer(event.currentTarget.value)}
+                    onKeyDown={onComposerKey}
+                    onPaste={(event) => void onHomePaste(event)}
+                    autosize
+                    minRows={2}
+                    maxRows={6}
+                    variant="unstyled"
+                    placeholder="Например: проверь ассет, разбери задачу или предложи план на неделю…"
+                    classNames={{ input: "kh-composer-input" }}
+                  />
+                  {homePending.length ? (
+                    <div className="kh-home-attachments">
+                      {homePending.map((item, index) => (
+                        <div
+                          className={`kh-home-attachment${
+                            item.lines > 100 ? " is-large" : ""
+                          }`}
+                          key={`${item.name}-${index}`}
+                        >
+                          <button
+                            type="button"
+                            className="kh-home-attachment-main"
+                            title="Открыть и прочитать"
+                            onClick={() =>
+                              setHomePreview({
+                                name: item.name,
+                                mime: item.mime,
+                                size: item.size,
+                                kind: item.kind,
+                                text: item.text,
+                                lines: item.lines,
+                                truncated: item.truncated,
+                                dataUrl: item.dataUrl,
+                              })
+                            }
+                          >
+                            {item.kind === "image" ? (
+                              <img src={item.dataUrl} alt={item.name} />
+                            ) : (
+                              <span className="kh-home-attachment-doc">
+                                <FileText size={item.lines > 100 ? 20 : 15} />
+                              </span>
+                            )}
+                            <span>
+                              <b>{item.name}</b>
+                              <small>
+                                {item.lines
+                                  ? `${item.lines} строк`
+                                  : `${Math.max(1, Math.round(item.size / 1024))} КБ`}
+                              </small>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="kh-home-attachment-remove"
+                            title="Убрать файл"
+                            onClick={() =>
+                              setHomePending((current) =>
+                                current.filter((_, itemIndex) => itemIndex !== index),
+                              )
+                            }
+                          >
+                            <X size={12} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="kh-composer-bottom">
+                    <div className="kh-composer-tools">
+                      <Tooltip label="Прикрепить файлы (до 20)">
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          size="sm"
+                          aria-label="Вложения"
+                          onClick={() => void attachHomeFiles()}
+                        >
+                          <Paperclip size={15} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <Tooltip
+                        label={
+                          homeSpeech.listening
+                            ? "Остановить голосовой ввод"
+                            : "Голосовой ввод"
+                        }
+                      >
+                        <ActionIcon
+                          variant="subtle"
+                          color={homeSpeech.listening ? "kova" : "gray"}
+                          size="sm"
+                          aria-label="Голосовой ввод"
+                          disabled={!homeSpeech.supported || chatComposerBusy}
+                          onClick={toggleHomeVoice}
+                          className={homeSpeech.listening ? "kh-mic-active" : ""}
+                        >
+                          <Mic size={15} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <span className="kh-context-chip">
+                        <span />
+                        Контекст проекта
+                      </span>
+                    </div>
+                    <div className="kh-composer-end">
+                      <Popover
+                        opened={homeModelOpen}
+                        onChange={setHomeModelOpen}
+                        position="top-end"
+                        width={340}
+                        shadow="md"
+                        closeOnClickOutside={false}
+                        closeOnEscape
+                      >
+                        <Popover.Target>
+                          <button
+                            type="button"
+                            className="kh-home-model-pill"
+                            disabled={!homeProvider}
+                            onClick={() => setHomeModelOpen((value) => !value)}
+                            title="Провайдер, модель и effort для нового чата"
+                          >
+                            <b>{homeProvider?.name ?? "Модель"}</b>
+                            <small>
+                              {shortModelName(homeModel) || "По умолчанию"} ·{" "}
+                              {homeEffort === "auto" ? "Auto" : homeEffort}
+                            </small>
+                            <ChevronDown size={12} />
+                          </button>
+                        </Popover.Target>
+                        <Popover.Dropdown className="kh-home-model-popover">
+                          <div className="kh-home-model-form">
+                            <label>
+                              <span>Провайдер</span>
+                              <Select
+                                data={availableProviders.map((provider) => ({
+                                  value: provider.id,
+                                  label: `${provider.name} · ${
+                                    provider.kind === "api" ? "API" : "CLI"
+                                  }`,
+                                }))}
+                                value={homeProvider?.id ?? null}
+                                allowDeselect={false}
+                                onChange={(value) =>
+                                  value && changeHomeProvider(value)
+                                }
+                                classNames={{
+                                  dropdown: "kh-select-dropdown",
+                                  option: "kh-select-option",
+                                }}
+                              />
+                            </label>
+                            <label>
+                              <span>Модель</span>
+                              <Select
+                                data={homeModelOptions}
+                                value={homeModel || null}
+                                searchable
+                                limit={50}
+                                disabled={!homeModelOptions.length}
+                                placeholder={
+                                  homeModelOptions.length
+                                    ? "Выбери модель"
+                                    : "Нет доступных моделей"
+                                }
+                                onChange={(value) =>
+                                  updateHomeProfile({ model: value ?? "" })
+                                }
+                                comboboxProps={{ withinPortal: true }}
+                                classNames={{
+                                  dropdown: "kh-select-dropdown",
+                                  option: "kh-select-option",
+                                }}
+                              />
+                            </label>
+                            <label>
+                              <span>Effort</span>
+                              <Select
+                                data={homeEffortOptions.map((item) => ({
+                                  value: item,
+                                  label: item === "auto" ? "Auto" : item,
+                                }))}
+                                value={homeEffort}
+                                allowDeselect={false}
+                                onChange={(value) =>
+                                  value && updateHomeProfile({ effort: value })
+                                }
+                                classNames={{
+                                  dropdown: "kh-select-dropdown",
+                                  option: "kh-select-option",
+                                }}
+                              />
+                            </label>
+                            <div className="kh-home-model-actions">
+                              <span>Профиль применяется к новому чату</span>
+                              <Button
+                                variant="subtle"
+                                size="xs"
+                                onClick={() => setHomeModelOpen(false)}
+                              >
+                                Готово
+                              </Button>
+                            </div>
+                          </div>
+                        </Popover.Dropdown>
+                      </Popover>
+                      <Tooltip label="Спросить Kova">
+                        <ActionIcon
+                          type="button"
+                          color="kova"
+                          variant="filled"
+                          size="lg"
+                          className="kh-composer-send"
+                          aria-label="Спросить Kova"
+                          onClick={() => ask()}
+                          disabled={
+                            (!composer.trim() && homePending.length === 0) ||
+                            chatComposerBusy
+                          }
+                        >
+                          {chatComposerBusy ? (
+                            <Loader size={14} color="dark" />
+                          ) : (
+                            <ArrowUp size={16} />
+                          )}
+                        </ActionIcon>
+                      </Tooltip>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="kh-quick">
+                  <button type="button" onClick={() => ask("Напомни проект: что это, что сделано и что дальше.")}>
+                    <Wand2 size={13} />
+                    Напомни проект
+                  </button>
+                  <button type="button" onClick={() => ask("Что делать дальше? Предложи следующий шаг с критериями.")}>
+                    <ArrowUp size={13} />
+                    Что дальше?
+                  </button>
+                  <button type="button" onClick={() => ask("Предложи план задач на ближайший этап.")}>
+                    <ListChecks size={13} />
+                    Предложи план
+                  </button>
+                </div>
+              </section>
+
+              <section className="kh-tools-section">
+                <div className="kh-tools-head">
+                  <div>
+                    <h2>Инструменты</h2>
+                    <span>
+                      {activeTasks.length} в работе · {reviewTasks.length} на ревью ·{" "}
+                      {assets.length}{" "}
+                      {tp(assets.length, ["ассет", "ассета", "ассетов"], "asset", "assets")}
+                    </span>
+                  </div>
+                  <div className="kh-tools-actions">
+                    {customizing ? (
+                      <>
+                        <Tooltip label="Отмена">
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            size="md"
+                            onClick={() => setCustomizing(false)}
+                            aria-label="Отмена"
+                          >
+                            <X size={17} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label="Сохранить вид">
+                          <ActionIcon
+                            variant="subtle"
+                            color="kova"
+                            size="md"
+                            onClick={() => setCustomizing(false)}
+                            aria-label="Сохранить вид"
+                          >
+                            <Check size={17} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </>
+                    ) : (
+                      <Tooltip label="Настроить вид">
+                        <ActionIcon
+                          variant="subtle"
+                          color="kova"
+                          size="md"
+                          onClick={() => setCustomizing(true)}
+                          aria-label="Настроить вид"
+                        >
+                          <SlidersHorizontal size={17} />
+                        </ActionIcon>
+                      </Tooltip>
+                    )}
+                    <Tooltip label="Все инструменты">
+                      <ActionIcon
+                        variant="subtle"
+                        color="kova"
+                        size="md"
+                        onClick={() => setCustomizeModal(true)}
+                        aria-label="Все инструменты"
+                      >
+                        <Boxes size={17} />
+                      </ActionIcon>
+                    </Tooltip>
+                  </div>
+                </div>
+
+                {customizing ? (
+                  <div className="kh-presets">
+                    <span>Готовые наборы:</span>
+                    {PRESETS.map((preset) => (
+                      <button
+                        type="button"
+                        key={preset.id}
+                        className={activePreset === preset.id ? "is-active" : ""}
+                        onClick={() => applyPreset(preset.id)}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={activePreset === "custom" ? "is-active" : ""}
+                      onClick={() => setActivePreset("custom")}
+                    >
+                      Свой вид
+                    </button>
+                  </div>
+                ) : null}
+
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                  <SortableContext items={toolIds} strategy={rectSortingStrategy}>
+                    <div className={`kh-tools-grid${customizing ? " is-editing" : ""}`}>
+                      {toolIds.map((id) => renderTool(id))}
+                      {customizing ? (
+                        <button
+                          type="button"
+                          className="kh-tool kh-tool-add"
+                          onClick={() => setCustomizeModal(true)}
+                        >
+                          <Plus size={17} />
+                          <span>Добавить инструмент</span>
+                        </button>
+                      ) : null}
+                    </div>
+                  </SortableContext>
+                </DndContext>
+
+                <div className="kh-pulse">
+                  <div>
+                    <span>В работе</span>
+                    <b>{activeTasks.length}</b>
+                  </div>
+                  <div>
+                    <span>На ревью</span>
+                    <b>{reviewTasks.length}</b>
+                  </div>
+                  <div>
+                    <span>Готово</span>
+                    <b>{completedTasks.length}</b>
+                  </div>
+                  <div>
+                    <span>Ассеты</span>
+                    <b>{assets.length}</b>
+                  </div>
+                  <button type="button" onClick={openReview}>
+                    Открыть Review
+                    <ArrowUp size={13} className="kh-rotate-45" />
+                  </button>
+                </div>
+              </section>
+                </>
+              )}
+                </div>
+              </ScrollArea>
+            </div>
+            {!canvasTaskId ? (
+              <div className={`kh-chat-canvas${chatMode ? "" : " is-hidden"}`}>
+                {renderChat(project, chatMode)}
+              </div>
+            ) : null}
+            {canvasTaskId ? (
+              <div className="kh-task-canvas">
+                <TaskCanvas
+                  key={canvasTaskId}
+                  taskId={canvasTaskId}
+                  project={project}
+                  tasks={tasks}
+                  assets={assets}
+                  providers={providers}
+                  defaultProvider={defaultProvider}
+                  onClose={closeTaskCanvas}
+                  onChanged={() => void load()}
+                  onOpenFile={(path) => {
+                    setCanvasTaskId(null);
+                    openFiles(path);
+                  }}
+                  onFollowUpCreated={(taskId) => openTaskCanvas(taskId, canvasReturnView)}
+                  onOpenSection={(section) => go(section)}
+                />
+              </div>
+            ) : null}
+          </div>
+        )}
+      </main>
+
+      {panelOpen && project ? (
+        <aside className="kh-dock">
+          <div
+            className="kh-dock-resizer"
+            onPointerDown={startResize}
+            onDoubleClick={() => setDockWidth(Math.min(320, dockMaxWidth()))}
+            title="Потяни, чтобы изменить ширину панели. Двойной клик — сброс."
+          />
+          {canvasTaskId ? (
+            <div className="kh-task-chat">{renderChat(project, true)}</div>
+          ) : chatMode ? (
+            <ChatSessions
+              project={project!}
+              chats={chats}
+              activeChatId={activeChatId}
+              onNewChat={() => void beginChat()}
+              onOpenChat={openChatSession}
+              onDeleted={(id) => {
+                if (activeChatId === id) {
+                  setActiveChatId("");
+                  setChatSelection(null);
+                  goHome();
+                }
+                void refreshChats();
+              }}
+              onOpenHistory={() => setChatHistoryOpen(true)}
+              onHome={goHome}
+            />
+          ) : (
+            <ProjectPulse
+              project={project!}
+              tasks={tasks}
+              assets={assets}
+              chats={chats}
+              onNewChat={() => void beginChat()}
+              onOpenChat={openChatSession}
+              onOpenTask={(taskId) => openTaskCanvas(taskId, "home")}
+              onOpenTasks={openTasks}
+              onOpenSection={(section) => openSection(section)}
+              onRefresh={() => load()}
+            />
+          )}
+        </aside>
+      ) : null}
+
+      <Modal
+        opened={customizeModal}
+        onClose={() => setCustomizeModal(false)}
+        title="Инструменты на главной"
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <Text className="kh-modal-hint">
+          Добавь то, чем пользуешься каждый день. Порядок меняется перетаскиванием.
+        </Text>
+        <div className="kh-tool-picker">
+          {TOOLS.map((tool) => {
+            const Icon = tool.icon;
+            const added = toolIds.includes(tool.id);
+            return (
+              <button
+                type="button"
+                key={tool.id}
+                className={`kh-tool-pick${added ? " is-added" : ""}`}
+                onClick={() => (added ? removeTool(tool.id) : addTool(tool.id))}
+              >
+                <span className="kh-tool-pick-icon">
+                  <Icon size={15} />
+                </span>
+                <span>
+                  <b>{tool.label}</b>
+                  <small>{tool.hint}</small>
+                </span>
+                {added ? <Check size={15} /> : <Plus size={15} />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="kh-modal-actions kh-tool-picker-foot">
+          <span>{toolIds.length} выбрано</span>
+          <Button color="kova" onClick={() => setCustomizeModal(false)}>
+            Готово
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        opened={newProjectOpen}
+        onClose={() => setNewProjectOpen(false)}
+        title="Новый проект"
+        centered
+        size="md"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <Stack gap="sm">
+          <TextInput
+            label="Название"
+            placeholder="Например: Blade Evolve"
+            value={newProjectName}
+            onChange={(event) => setNewProjectName(event.currentTarget.value)}
+            data-autofocus
+          />
+          <Select
+            label="Движок"
+            data={ENGINES}
+            value={newProjectEngine}
+            onChange={(value) => value && setNewProjectEngine(value as Engine)}
+            allowDeselect={false}
+            classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+          />
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setNewProjectOpen(false)}>
+              Отмена
+            </Button>
+            <Button
+              color="kova"
+              onClick={() => void createNewProject()}
+              loading={creating}
+              disabled={!newProjectName.trim()}
+            >
+              Создать и открыть
+            </Button>
+          </div>
+        </Stack>
+      </Modal>
+
+      <Modal
+        opened={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        withCloseButton={false}
+        centered
+        size="lg"
+        padding={0}
+        classNames={{ content: "kh-palette" }}
+      >
+        <div className="kh-palette-input">
+          <Command size={17} />
+          <input
+            autoFocus
+            value={paletteQuery}
+            onChange={(event) => setPaletteQuery(event.currentTarget.value)}
+            placeholder="Куда перейти или что сделать…"
+          />
+          <button type="button" onClick={() => setPaletteOpen(false)}>
+            <X size={15} />
+          </button>
+        </div>
+        <div className="kh-palette-list">
+          {paletteActions.length === 0 ? (
+            <div className="kh-palette-empty">Ничего не найдено</div>
+          ) : (
+            paletteActions.map((action) => (
+              <button type="button" key={action.id} onClick={action.run}>
+                <span>
+                  <b>{action.label}</b>
+                  <small>{action.hint}</small>
+                </span>
+                <ArrowUp size={14} className="kh-rotate-45" />
+              </button>
+            ))
+          )}
+        </div>
+      </Modal>
+
+      <ChatHistoryModal
+        opened={chatHistoryOpen}
+        onClose={() => setChatHistoryOpen(false)}
+        chats={chats}
+        activeChatId={activeChatId}
+        onOpenChat={openChatSession}
+        onNewChat={() => void beginChat()}
+      />
+
+      {onboardingOpen ? (
+        <div className="kh-classic-page">
+          <OnboardingModal
+            open={onboardingOpen}
+            projects={projects}
+            providers={providers}
+            doctor={onboardingDoctor}
+            blender={onboardingBlender}
+            roblox={onboardingRoblox}
+            onClose={finishOnboarding}
+            onOpenProjects={() => {
+              finishOnboarding();
+              openExtraPage("projects");
+            }}
+            onOpenAgents={() => {
+              finishOnboarding();
+              openAgents();
+            }}
+            onOpenDoctor={() => {
+              finishOnboarding();
+              openExtraPage("doctor");
+            }}
+            onOpenRoblox={finishOnboarding}
+          />
+        </div>
+      ) : null}
+
+      <AttachmentPreviewModal
+        attachment={homePreview}
+        onClose={() => setHomePreview(null)}
+      />
+    </div>
+  );
+}
+
+function SortableTool({
+  tool,
+  customizing,
+  onOpen,
+  onRemove,
+  count,
+}: {
+  tool: ToolDef;
+  customizing: boolean;
+  onOpen: () => void;
+  onRemove: () => void;
+  count?: number;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: tool.id,
+  });
+  const Icon = tool.icon;
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.55 : 1,
+  };
+  return (
+    <div ref={setNodeRef} style={style} className={`kh-tool${customizing ? " is-editing" : ""}`}>
+      {customizing ? (
+        <button
+          type="button"
+          className="kh-drag"
+          {...attributes}
+          {...listeners}
+          aria-label="Перетащить"
+        >
+          <GripVertical size={14} />
+        </button>
+      ) : null}
+      <button type="button" className="kh-tool-main" onClick={onOpen} disabled={customizing}>
+        <span className="kh-tool-icon">
+          <Icon size={17} />
+        </span>
+        <span className="kh-tool-copy">
+          <b>{tool.label}</b>
+          <small>{tool.hint}</small>
+        </span>
+        {tool.agent ? <Badge size="xs" variant="light" color="kova">AI</Badge> : null}
+        {count ? <span className="kh-tool-count">{count}</span> : null}
+      </button>
+      {customizing ? (
+        <button
+          type="button"
+          className="kh-tool-remove"
+          onClick={onRemove}
+          aria-label="Убрать инструмент"
+        >
+          <Trash2 size={13} />
+        </button>
+      ) : null}
+    </div>
+  );
+}

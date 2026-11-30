@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   DatabaseBackup,
   GraduationCap,
@@ -6,6 +7,7 @@ import {
   RotateCcw,
   ShieldCheck,
   SlidersHorizontal,
+  Type,
   UserRound,
 } from "lucide-react";
 import {
@@ -15,6 +17,11 @@ import {
   type ChatPreferences,
 } from "../../lib/chatPreferences";
 import type { AppPreferences } from "../../lib/appPreferences";
+import {
+  HOME_FONT_OPTIONS,
+  loadHomeFontSize,
+  saveHomeFontSize,
+} from "../../lib/homePreferences";
 import { formatDate } from "../../lib/format";
 import { t } from "../../lib/i18n";
 import type { Snapshot } from "../../lib/types";
@@ -52,6 +59,7 @@ export default function SettingsScreen({
   onCreateSnapshot,
   onOpenSnapshots,
 }: Props) {
+  const [homeFontSize, setHomeFontSize] = useState(loadHomeFontSize);
   const latestSnapshot = [...snapshots].sort((left, right) =>
     (right.created_at || "").localeCompare(left.created_at || ""),
   )[0];
@@ -68,12 +76,46 @@ export default function SettingsScreen({
         <div className="header-actions">
           <button type="button" className="btn btn-secondary" onClick={onOnboarding}>
             <GraduationCap size={15} />
-            {t("Обучение")}
+            {t("Документация")}
           </button>
         </div>
       </div>
 
       <div className="settings-grid">
+        <article className="settings-card is-wide">
+          <div className="settings-card-head">
+            <span className="settings-icon">
+              <Type size={16} />
+            </span>
+            <div>
+              <b>{t("Главная")}</b>
+              <small>{t("Размер текста рабочего пространства")}</small>
+            </div>
+          </div>
+          <div className="settings-rows">
+            <label className="settings-row">
+              <span>
+                <b>{t("Размер текста")}</b>
+                <small>{t("Home, инструменты и правая панель")}</small>
+              </span>
+              <select
+                value={homeFontSize}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  setHomeFontSize(value);
+                  saveHomeFontSize(value);
+                }}
+              >
+                {HOME_FONT_OPTIONS.map((value) => (
+                  <option value={value} key={value}>
+                    {value} px
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </article>
+
         <article className="settings-card is-wide">
           <div className="settings-card-head">
             <span className="settings-icon">

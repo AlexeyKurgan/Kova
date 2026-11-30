@@ -1,0 +1,338 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button } from "@mantine/core";
+import {
+  ChevronRight,
+  Clipboard,
+  ExternalLink,
+  File as FileIcon,
+  FileText,
+  Folder,
+  FolderOpen,
+  Image as ImageIcon,
+  Loader2,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import {
+  listProjectFiles,
+  projectFileUrl,
+  readProjectFile,
+} from "../lib/coreClient";
+import { formatDate } from "../lib/format";
+import { renderMarkdown } from "../lib/markdown";
+import type {
+  ProjectFileContent,
+  ProjectFileEntry,
+  ProjectFileTree,
+  ProjectResponse,
+} from "../lib/types";
+
+type Props = {
+  project: ProjectResponse;
+  initialPath?: string;
+};
+
+function dirname(path: string): string {
+  const index = path.lastIndexOf("/");
+  return index < 0 ? "" : path.slice(0, index);
+}
+
+function basename(path: string): string {
+  const index = path.lastIndexOf("/");
+  return index < 0 ? path : path.slice(index + 1);
+}
+
+function formatBytes(value: number): string {
+  if (value < 1024) return `${value} Б`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} КБ`;
+  return `${(value / 1024 / 1024).toFixed(1)} МБ`;
+}
+
+function joinPath(root: string, relative: string): string {
+  const cleanRoot = root.replace(/[\\/]+$/, "");
+  const cleanRelative = relative.replace(/^[\\/]+/, "");
+  if (!cleanRelative) return cleanRoot;
+  return `${cleanRoot}\\${cleanRelative.replace(/\//g, "\\")}`;
+}
+
+export default function FilesScreen({ project, initialPath = "" }: Props) {
+  const [dir, setDir] = useState(() => dirname(initialPath));
+  const [selected, setSelected] = useState(initialPath);
+  const [tree, setTree] = useState<ProjectFileTree | null>(null);
+  const [content, setContent] = useState<ProjectFileContent | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [fileLoading, setFileLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [query, setQuery] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!initialPath) return;
+    setDir(dirname(initialPath));
+    setSelected(initialPath);
+  }, [initialPath]);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError("");
+    void listProjectFiles(dir)
+      .then((next) => {
+        if (!alive) return;
+        setTree(next);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : "Не удалось открыть папку");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [dir, refreshKey]);
+
+  useEffect(() => {
+    if (!selected) {
+      setContent(null);
+      return;
+    }
+    let alive = true;
+    setFileLoading(true);
+    setError("");
+    void readProjectFile(selected)
+      .then((next) => {
+        if (alive) setContent(next);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setContent(null);
+        setError(err instanceof Error ? err.message : "Не удалось прочитать файл");
+      })
+      .finally(() => {
+        if (alive) setFileLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [selected, refreshKey]);
+
+  const filtered = useMemo(() => {
+    const value = query.trim().toLowerCase();
+    const rows = tree?.entries ?? [];
+    if (!value) return rows;
+    return rows.filter((entry) => entry.name.toLowerCase().includes(value));
+  }, [query, tree]);
+
+  const openFolder = (entry: ProjectFileEntry) => {
+    setDir(entry.path);
+    setSelected("");
+    setContent(null);
+    setQuery("");
+  };
+
+  const openFile = (entry: ProjectFileEntry) => {
+    setSelected(entry.path);
+    setQuery("");
+  };
+
+  const openExternal = async () => {
+    if (!selected) return;
+    try {
+      const { open } = await import("@tauri-apps/plugin-shell");
+      await open(joinPath(project.path, selected));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось открыть файл");
+    }
+  };
+
+  const copyPath = async () => {
+    if (!selected) return;
+    try {
+      await navigator.clipboard.writeText(joinPath(project.path, selected));
+    } catch {
+      // clipboard may be unavailable
+    }
+  };
+
+  const segments = dir ? dir.split("/") : [];
+  const title = selected ? basename(selected) : dir ? basename(dir) : project.project.name;
+
+  return (
+    <section className="kh-files">
+      <header className="kh-files-head">
+        <div>
+          <span className="kh-eyebrow">
+            <FolderOpen size={13} />
+            ПРОЕКТ
+          </span>
+          <h1>Файлы проекта</h1>
+          <p>
+            Документы, сцены и всё, что Kova создаёт в папке проекта. Ассеты и
+            скиллы остаются в своих разделах.
+          </p>
+        </div>
+        <div className="kh-files-head-actions">
+          <Button
+            variant="default"
+            leftSection={<RefreshCw size={14} />}
+            onClick={() => setRefreshKey((value) => value + 1)}
+          >
+            Обновить
+          </Button>
+          {selected ? (
+            <>
+              <Button
+                variant="default"
+                leftSection={<Clipboard size={14} />}
+                onClick={() => void copyPath()}
+              >
+                Путь
+              </Button>
+              <Button
+                variant="default"
+                leftSection={<ExternalLink size={14} />}
+                onClick={() => void openExternal()}
+              >
+                В системе
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </header>
+
+      <div className="kh-files-toolbar">
+        <div className="kh-files-crumbs">
+          <button type="button" onClick={() => { setDir(""); setSelected(""); }}>
+            {project.project.name}
+          </button>
+          {segments.map((segment, index) => {
+            const path = segments.slice(0, index + 1).join("/");
+            return (
+              <span key={path}>
+                <ChevronRight size={12} />
+                <button type="button" onClick={() => { setDir(path); setSelected(""); }}>
+                  {segment}
+                </button>
+              </span>
+            );
+          })}
+          {selected ? (
+            <span>
+              <ChevronRight size={12} />
+              <b>{basename(selected)}</b>
+            </span>
+          ) : null}
+        </div>
+        <label className="kh-files-search">
+          <Search size={14} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            placeholder="Поиск в папке…"
+          />
+        </label>
+      </div>
+
+      {error ? <div className="kh-files-error">{error}</div> : null}
+
+      <div className="kh-files-grid">
+        <aside className="kh-files-list">
+          {loading ? (
+            <div className="kh-files-state">
+              <Loader2 size={16} className="kh-spin" />
+              Загружаю…
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="kh-files-state">
+              <FolderOpen size={18} />
+              {tree?.entries.length ? "Ничего не найдено" : "Папка пуста"}
+            </div>
+          ) : (
+            filtered.map((entry) => (
+              <button
+                type="button"
+                key={entry.path}
+                className={`kh-file-row${selected === entry.path ? " is-active" : ""}${
+                  entry.kind === "dir" ? " is-dir" : ""
+                }`}
+                onClick={() => (entry.kind === "dir" ? openFolder(entry) : openFile(entry))}
+              >
+                <span className="kh-file-icon">
+                  {entry.kind === "dir" ? <Folder size={15} /> : <FileIcon size={15} />}
+                </span>
+                <span className="kh-file-copy">
+                  <b>{entry.name}</b>
+                  <small>
+                    {entry.kind === "dir"
+                      ? "Папка"
+                      : `${formatBytes(entry.size)}${entry.modified_at ? ` · ${formatDate(entry.modified_at)}` : ""}`}
+                  </small>
+                </span>
+                {entry.kind === "dir" ? (
+                  <ChevronRight size={13} className="kh-file-arrow" />
+                ) : null}
+              </button>
+            ))
+          )}
+        </aside>
+
+        <article className="kh-file-viewer">
+          {!selected ? (
+            <div className="kh-files-state is-large">
+              <FolderOpen size={28} />
+              <b>{title}</b>
+              <span>Выбери файл слева, чтобы открыть его здесь.</span>
+            </div>
+          ) : fileLoading ? (
+            <div className="kh-files-state is-large">
+              <Loader2 size={22} className="kh-spin" />
+              Читаю файл…
+            </div>
+          ) : content ? (
+            <>
+              <header className="kh-file-viewer-head">
+                <span className="kh-file-viewer-icon">
+                  {content.kind === "image" ? (
+                    <ImageIcon size={16} />
+                  ) : (
+                    <FileText size={16} />
+                  )}
+                </span>
+                <div>
+                  <b>{content.name}</b>
+                  <small>
+                    {content.path} · {formatBytes(content.size)}
+                    {content.modified_at ? ` · ${formatDate(content.modified_at)}` : ""}
+                  </small>
+                </div>
+              </header>
+              {content.kind === "markdown" ? (
+                <div
+                  className="kh-file-markdown"
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(content.text) }}
+                />
+              ) : content.kind === "text" ? (
+                <pre className="kh-file-text">{content.text}</pre>
+              ) : content.kind === "image" ? (
+                <div className="kh-file-image">
+                  <img
+                    src={projectFileUrl(selected, content.modified_at)}
+                    alt={content.name}
+                  />
+                </div>
+              ) : (
+                <div className="kh-files-state is-large">
+                  <FileIcon size={24} />
+                  <b>Бинарный файл</b>
+                  <span>Его нельзя показать как текст. Открой в системе.</span>
+                </div>
+              )}
+            </>
+          ) : null}
+        </article>
+      </div>
+    </section>
+  );
+}

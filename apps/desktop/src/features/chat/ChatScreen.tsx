@@ -15,10 +15,12 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   MessageSquare,
+  Mic,
+  Paperclip,
   Play,
   Plus,
   Search,
-  Send,
+  ArrowUp,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -30,7 +32,9 @@ import {
 import BrandIcon from "../../components/BrandIcon";
 import ChatActivityPanel from "../../components/ChatActivityPanel";
 import KovaAvatar from "../../components/KovaAvatar";
+import AttachmentPreviewModal, { type PreviewAttachment } from "../../components/AttachmentPreviewModal";
 import { useConfirm } from "../../components/ConfirmProvider";
+import { renderMarkdown } from "../../lib/markdown";
 import { engineBrand } from "../../lib/brands";
 import type { ChatAttachmentInput } from "../../lib/coreClient";
 import {
@@ -43,12 +47,22 @@ import {
   deleteChat,
   getChat,
   getModelCatalog,
+  getProject,
   listChats,
   sendChatMessage,
   updateChat,
 } from "../../lib/coreClient";
+import {
+  fileToLocalAttachment,
+  pastedTextAttachment,
+  pickLocalAttachments,
+  shouldAttachPastedText,
+  type LocalAttachment,
+} from "../../lib/chatAttachments";
+import { useSpeechRecognition } from "../../lib/useSpeechRecognition";
 import { formatBytes, formatDate } from "../../lib/format";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
+import { taskModule } from "../../lib/taskMeta";
 import { t, tp } from "../../lib/i18n";
 import type { KovaAvatarState } from "../../components/KovaAvatar";
 import type { ChatPreferences } from "../../lib/chatPreferences";
@@ -117,187 +131,16 @@ function fallbackEfforts(providerId?: string): string[] {
   return [];
 }
 
-type PendingAttachment = {
-  name: string;
-  mime: string;
-  size: number;
-  kind: "image" | "video" | "text" | "file";
-  dataUrl: string;
-  data: string;
-};
+function taskGroupTitle(task: Task): string {
+  return taskModule(task) || "Без направления";
+}
 
 type ConsentRequest = {
   provider: ProviderInfo;
   message: string;
   attachments: ChatAttachmentInput[];
-  pending: PendingAttachment[];
+  pending: LocalAttachment[];
 };
-
-function attachmentKind(mime: string): PendingAttachment["kind"] {
-  if (mime.startsWith("image/")) return "image";
-  if (mime.startsWith("video/")) return "video";
-  if (mime.startsWith("text/") || mime === "application/json") return "text";
-  return "file";
-}
-
-function renderMarkdown(value: string): string {
-  const NL = String.fromCharCode(10);
-  const TICK = String.fromCharCode(96);
-  const escape = (line: string) =>
-    line
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  const inline = (line: string): string => {
-    let html = escape(line);
-    html = html
-      .split(TICK)
-      .map((part, index) =>
-        index % 2 === 1 ? `<code class="chat-inline">${part}</code>` : part,
-      )
-      .join("");
-    html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    html = html.replace(
-      /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
-      '<a href="$2" target="_blank" rel="noreferrer">$1</a>',
-    );
-    return html;
-  };
-  const isSeparator = (line: string): boolean =>
-    line.includes("-") && /^\s*\|?[\s:|-]+\|?\s*$/.test(line);
-  const cells = (line: string): string[] =>
-    line
-      .trim()
-      .replace(/^\|/, "")
-      .replace(/\|$/, "")
-      .split("|")
-      .map((cell) => cell.trim());
-
-  const lines = value.split(NL);
-  const out: string[] = [];
-  let paragraph: string[] = [];
-  let code: string[] = [];
-  let inCode = false;
-  let index = 0;
-
-  const flushParagraph = () => {
-    if (!paragraph.length) return;
-    out.push(`<p>${paragraph.join("<br/>")}</p>`);
-    paragraph = [];
-  };
-
-  while (index < lines.length) {
-    const raw = lines[index];
-    const line = raw.trimEnd();
-    if (line.trimStart().startsWith(TICK.repeat(3))) {
-      flushParagraph();
-      if (inCode) {
-        out.push(`<pre class="chat-code"><code>${escape(code.join(NL))}</code></pre>`);
-        code = [];
-        inCode = false;
-      } else {
-        inCode = true;
-      }
-      index += 1;
-      continue;
-    }
-    if (inCode) {
-      code.push(raw);
-      index += 1;
-      continue;
-    }
-    if (!line.trim()) {
-      flushParagraph();
-      index += 1;
-      continue;
-    }
-    if (/^\s*(---+|\*\*\*+|___+)\s*$/.test(line)) {
-      flushParagraph();
-      out.push("<hr/>");
-      index += 1;
-      continue;
-    }
-    const heading = /^(#{1,3})\s+(.*)$/.exec(line);
-    if (heading) {
-      flushParagraph();
-      const level = heading[1].length;
-      out.push(`<h${level}>${inline(heading[2])}</h${level}>`);
-      index += 1;
-      continue;
-    }
-    if (
-      line.includes("|") &&
-      index + 1 < lines.length &&
-      isSeparator(lines[index + 1])
-    ) {
-      flushParagraph();
-      const header = cells(line);
-      const rows: string[][] = [];
-      index += 2;
-      while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
-        rows.push(cells(lines[index]));
-        index += 1;
-      }
-      out.push(
-        `<table class="chat-table"><thead><tr>${header
-          .map((cell) => `<th>${inline(cell)}</th>`)
-          .join("")}</tr></thead><tbody>${rows
-          .map(
-            (row) =>
-              `<tr>${row.map((cell) => `<td>${inline(cell)}</td>`).join("")}</tr>`,
-          )
-          .join("")}</tbody></table>`,
-      );
-      continue;
-    }
-    if (/^\s*>/.test(line)) {
-      flushParagraph();
-      const quote: string[] = [];
-      while (index < lines.length && /^\s*>/.test(lines[index])) {
-        quote.push(lines[index].replace(/^\s*>\s?/, ""));
-        index += 1;
-      }
-      const joined = quote.join("<br/>");
-      const lower = joined.toLowerCase();
-      const tone = /важно|внимание|warning|осторожно/.test(lower)
-        ? " is-warning"
-        : /нельзя|ошибка|опасн|запрещ|error/.test(lower)
-          ? " is-danger"
-          : "";
-      out.push(
-        `<blockquote class="chat-callout${tone}"><p>${inline(joined)}</p></blockquote>`,
-      );
-      continue;
-    }
-    const unordered = /^\s*[-*]\s+(.*)$/.exec(line);
-    const ordered = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-    if (unordered || ordered) {
-      flushParagraph();
-      const orderedList = Boolean(ordered);
-      const items: string[] = [];
-      while (index < lines.length) {
-        const match = orderedList
-          ? /^\s*\d+[.)]\s+(.*)$/.exec(lines[index])
-          : /^\s*[-*]\s+(.*)$/.exec(lines[index]);
-        if (!match) break;
-        items.push(`<li>${inline(match[1])}</li>`);
-        index += 1;
-      }
-      out.push(
-        orderedList ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`,
-      );
-      continue;
-    }
-    paragraph.push(inline(line));
-    index += 1;
-  }
-  flushParagraph();
-  if (inCode && code.length) {
-    out.push(`<pre class="chat-code"><code>${escape(code.join(NL))}</code></pre>`);
-  }
-  return out.join("");
-}
 
 function chatSafety(
   provider: ProviderInfo | null,
@@ -385,6 +228,7 @@ function TaskTypeIcon({ type }: { type: string }) {
   if (type === "level") return <LayoutGrid size={12} />;
   if (type === "effect") return <Sparkles size={12} />;
   if (type === "export") return <Upload size={12} />;
+  if (type === "design" || type === "document") return <FileText size={12} />;
   return <Code2 size={12} />;
 }
 
@@ -405,7 +249,15 @@ type Props = {
   chatPreferences: ChatPreferences;
   seed?: { text: string; key: number } | null;
   onOpenTask: (taskId: string) => void;
+  onTaskCreated?: (taskId: string) => void;
   onTasksChanged: () => void;
+  embedded?: boolean;
+  visible?: boolean;
+  selection?: { id: string; key: number } | null;
+  launch?: { text: string; key: number; chatId: string; attachments?: ChatAttachmentInput[] } | null;
+  onChatChange?: (chat: ChatSession | null) => void;
+  onChatsChanged?: (chats: ChatSummary[]) => void;
+  onLaunchHandled?: (key: number) => void;
 };
 
 export default function ChatScreen({
@@ -420,7 +272,15 @@ export default function ChatScreen({
   chatPreferences,
   seed,
   onOpenTask,
+  onTaskCreated,
   onTasksChanged,
+  embedded = false,
+  visible = true,
+  selection = null,
+  launch = null,
+  onChatChange,
+  onChatsChanged,
+  onLaunchHandled,
 }: Props) {
   const confirm = useConfirm();
   const available = useMemo(
@@ -441,13 +301,17 @@ export default function ChatScreen({
   const [error, setError] = useState<string | null>(null);
   const [createdTask, setCreatedTask] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
-  const [pending, setPending] = useState<PendingAttachment[]>([]);
+  const [pending, setPending] = useState<LocalAttachment[]>([]);
+  const [previewAttachment, setPreviewAttachment] = useState<PreviewAttachment | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
   const [catalog, setCatalog] = useState<ModelCatalogGroup[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [taskPickerOpen, setTaskPickerOpen] = useState(false);
+  const [collapsedTaskGroups, setCollapsedTaskGroups] = useState<Set<string>>(
+    new Set(),
+  );
   const [taskQuery, setTaskQuery] = useState("");
   const [taskSelection, setTaskSelection] = useState<string[]>([]);
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
@@ -455,8 +319,20 @@ export default function ChatScreen({
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const speech = useSpeechRecognition();
+  const selectionRef = useRef(0);
+  const launchRef = useRef(0);
+
+  const syncChats = async () => {
+    try {
+      const rows = await listChats();
+      setChats(rows);
+      onChatsChanged?.(rows);
+    } catch {
+      // keep the current session list
+    }
+  };
 
   useEffect(() => {
     if (!seed) return;
@@ -469,10 +345,28 @@ ${seed.text}` : seed.text));
   const task = tasks.find((item) => item.id === chat?.task_id) ?? null;
 
   useEffect(() => {
+    let alive = true;
     listChats()
-      .then(setChats)
-      .catch(() => setChats([]));
-  }, []);
+      .then(async (rows) => {
+        if (!alive) return;
+        setChats(rows);
+        onChatsChanged?.(rows);
+        if (embedded && rows.length > 0) {
+          try {
+            const first = await getChat(rows[0].id);
+            if (alive) setChat(first);
+          } catch {
+            // keep the empty state
+          }
+        }
+      })
+      .catch(() => {
+        if (alive) setChats([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [embedded]);
 
   useEffect(() => {
     let alive = true;
@@ -553,6 +447,12 @@ ${seed.text}` : seed.text));
   }, [chat?.messages.length, chat?.streaming_output]);
 
   useEffect(() => {
+    if (!visible) return;
+    const node = threadRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [visible]);
+
+  useEffect(() => {
     const node = composerRef.current;
     if (!node) return;
     node.style.height = "auto";
@@ -617,6 +517,22 @@ ${seed.text}` : seed.text));
     }
   };
 
+  useEffect(() => {
+    if (!selection) return;
+    if (selection.key === selectionRef.current) return;
+    selectionRef.current = selection.key;
+    if (chat?.id === selection.id) return;
+    void openChat(selection.id);
+    // The signal is intentionally the only trigger: chat updates must not re-open it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selection?.key]);
+
+  useEffect(() => {
+    onChatChange?.(chat);
+    // Only notify when the active chat changes, not on every streamed token.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.id, onChatChange]);
+
   const newChat = async () => {
     if (available.length === 0) {
       setError(t("Нет доступных провайдеров. Настрой CLI или API-провайдера в разделе «Агенты»."));
@@ -636,7 +552,7 @@ ${seed.text}` : seed.text));
         effort: first.default_effort || "auto",
       });
       setChat(created);
-      setChats(await listChats());
+      await syncChats();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось создать чат"));
     } finally {
@@ -655,7 +571,7 @@ ${seed.text}` : seed.text));
     if (!ok) return;
     await deleteChat(item.id);
     if (chat?.id === item.id) setChat(null);
-    setChats(await listChats());
+    await syncChats();
   };
 
   const updateSettings = async (input: {
@@ -671,7 +587,7 @@ ${seed.text}` : seed.text));
     try {
       const next = await updateChat(chat.id, input);
       setChat(next);
-      setChats(await listChats());
+      await syncChats();
       return next;
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось сохранить настройки чата"));
@@ -746,6 +662,41 @@ ${seed.text}` : seed.text));
     };
   }, [taskPickerOpen]);
 
+  const groupedTasks = useMemo(() => {
+    const value = taskQuery.trim().toLowerCase();
+    const map = new Map<string, Task[]>();
+    for (const task of tasks) {
+      if (
+        value &&
+        `${task.title} ${task.goal} ${taskGroupTitle(task)}`
+          .toLowerCase()
+          .includes(value) === false
+      ) {
+        continue;
+      }
+      const key = taskGroupTitle(task);
+      const rows = map.get(key) ?? [];
+      rows.push(task);
+      map.set(key, rows);
+    }
+    return [...map.entries()]
+      .sort((left, right) => {
+        if (left[0] === "Без направления") return 1;
+        if (right[0] === "Без направления") return -1;
+        return left[0].localeCompare(right[0], "ru");
+      })
+      .map(([title, rows]) => ({ title, rows }));
+  }, [tasks, taskQuery]);
+
+  const toggleTaskGroup = (title: string) => {
+    setCollapsedTaskGroups((current) => {
+      const next = new Set(current);
+      if (next.has(title)) next.delete(title);
+      else next.add(title);
+      return next;
+    });
+  };
+
   const providerHost = (provider: ProviderInfo): string => {
     if (provider.kind !== "api") return t("внешний CLI-провайдер");
     if (provider.api_url) {
@@ -774,7 +725,7 @@ ${seed.text}` : seed.text));
       const next = await sendChatMessage(chat.id, message, attachments);
       setChat(next);
       setPending([]);
-      setChats(await listChats());
+      await syncChats();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось отправить сообщение"));
       setText(message);
@@ -782,6 +733,20 @@ ${seed.text}` : seed.text));
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (!launch || launch.key === launchRef.current) return;
+    if (!chat || chat.id !== launch.chatId) return;
+    if (chat.status === "running") return;
+    launchRef.current = launch.key;
+    onLaunchHandled?.(launch.key);
+    if (chat.messages.length > 0) {
+      setText(launch.text);
+      return;
+    }
+    void dispatchMessage(launch.text, launch.attachments ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [launch?.key, chat?.id, chat?.status, chat?.messages.length]);
 
   const send = async () => {
     if (!chat || chat.status === "running") return;
@@ -800,14 +765,18 @@ ${seed.text}` : seed.text));
       );
       return;
     }
-    if (
-      provider &&
-      !localOnly &&
-      providerIsRemote(provider) &&
-      !remoteConsents.includes(provider.id)
-    ) {
-      setConsentRequest({ provider, message, attachments, pending });
-      return;
+    if (provider && !localOnly && providerIsRemote(provider)) {
+      let consents = remoteConsents;
+      try {
+        const fresh = await getProject();
+        consents = fresh?.project.remote_consents ?? consents;
+      } catch {
+        // fall back to the project state already loaded by the screen
+      }
+      if (!consents.includes(provider.id)) {
+        setConsentRequest({ provider, message, attachments, pending });
+        return;
+      }
     }
     await dispatchMessage(message, attachments);
   };
@@ -828,37 +797,70 @@ ${seed.text}` : seed.text));
     await dispatchMessage(request.message, request.attachments);
   };
 
-  const handleFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    const room = 4 - pending.length;
-    if (room <= 0) {
-      setError(t("Можно прикрепить не больше 4 файлов к одному сообщению."));
+  const appendPending = (rows: LocalAttachment[]) => {
+    const room = Math.max(0, 20 - pending.length);
+    if (room === 0) {
+      setError(t("Можно прикрепить не больше 20 файлов к одному сообщению."));
       return;
     }
-    const rows: PendingAttachment[] = [];
+    let total = pending.reduce((sum, item) => sum + item.size, 0);
+    const accepted: LocalAttachment[] = [];
+    for (const row of rows.slice(0, room)) {
+      if (total + row.size > 60_000_000) continue;
+      total += row.size;
+      accepted.push(row);
+    }
+    if (accepted.length < rows.slice(0, room).length) {
+      setError(t("Общий размер вложений — не больше 60 МБ."));
+    } else {
+      setError(null);
+    }
+    if (accepted.length) setPending((current) => [...current, ...accepted].slice(0, 20));
+  };
+
+  const handleFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const room = 20 - pending.length;
+    if (room <= 0) {
+      setError(t("Можно прикрепить не больше 20 файлов к одному сообщению."));
+      return;
+    }
+    const rows: LocalAttachment[] = [];
     for (const file of Array.from(files).slice(0, room)) {
       if (file.size > 12_000_000) {
         setError(t("{file}: файл больше 12 МБ.", { file: file.name }));
         continue;
       }
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ""));
-        reader.onerror = () => resolve("");
-        reader.readAsDataURL(file);
-      });
-      if (!dataUrl) continue;
-      rows.push({
-        name: file.name,
-        mime: file.type || "application/octet-stream",
-        size: file.size,
-        kind: attachmentKind(file.type),
-        dataUrl,
-        data: dataUrl.split(",")[1] || "",
-      });
+      rows.push(await fileToLocalAttachment(file));
     }
-    if (rows.length) setPending((prev) => [...prev, ...rows].slice(0, 4));
+    appendPending(rows);
+  };
+
+  const pickAttachments = async () => {
+    setAttachOpen(false);
     setError(null);
+    try {
+      const result = await pickLocalAttachments(20 - pending.length);
+      if (result.errors.length) setError(result.errors.join(" "));
+      appendPending(result.items);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось прикрепить файлы"));
+    }
+  };
+
+  useEffect(() => {
+    if (speech.error) setError(speech.error);
+  }, [speech.error]);
+
+  const toggleVoice = () => {
+    if (speech.listening) {
+      speech.stop();
+      return;
+    }
+    void speech.start((chunk) => {
+      setText((current) => (current.trim() ? `${current} ${chunk}` : chunk));
+      window.setTimeout(() => composerRef.current?.focus(), 0);
+    });
   };
 
   useEffect(() => {
@@ -873,16 +875,26 @@ ${seed.text}` : seed.text));
   }, []);
 
   useEffect(() => {
+    if (!visible) return;
     const onPaste = (event: ClipboardEvent) => {
       const files = event.clipboardData?.files;
       if (files?.length) {
         event.preventDefault();
         void handleFiles(files);
+        return;
+      }
+      const text = event.clipboardData?.getData("text/plain") ?? "";
+      if (
+        event.target === composerRef.current &&
+        shouldAttachPastedText(text)
+      ) {
+        event.preventDefault();
+        appendPending([pastedTextAttachment(text)]);
       }
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [pending]);
+  }, [pending, visible]);
 
   const handleAction = async (action: ChatAction, decision: "approve" | "reject") => {
     if (!chat) return;
@@ -895,7 +907,7 @@ ${seed.text}` : seed.text));
         onTasksChanged();
         if (action.type === "update_project_settings") onProjectChanged();
       }
-      setChats(await listChats());
+      await syncChats();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось выполнить действие"));
     } finally {
@@ -930,6 +942,7 @@ ${seed.text}` : seed.text));
       });
       setCreatedTask(task.id);
       onTasksChanged();
+      onTaskCreated?.(task.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
     } finally {
@@ -1197,6 +1210,41 @@ ${seed.text}` : seed.text));
                               />
                             );
                           }
+                          const lines = item.text
+                            ? item.text.split(String.fromCharCode(10)).length
+                            : 0;
+                          if (item.kind === "text" && item.text) {
+                            return (
+                              <button
+                                type="button"
+                                className="chat-file-card is-document"
+                                key={item.id}
+                                onClick={() =>
+                                  setPreviewAttachment({
+                                    name: item.name,
+                                    mime: item.mime,
+                                    size: item.size,
+                                    kind: "text",
+                                    text: item.text,
+                                    lines,
+                                    url,
+                                  })
+                                }
+                                title={t("Открыть и прочитать")}
+                              >
+                                <span className="chat-file-card-icon">
+                                  <FileText size={16} />
+                                </span>
+                                <span>
+                                  <b>{item.name}</b>
+                                  <small>
+                                    {lines} строк · {formatBytes(item.size)}
+                                  </small>
+                                </span>
+                                <FileText size={14} />
+                              </button>
+                            );
+                          }
                           return (
                             <a
                               className="chat-file-card"
@@ -1230,7 +1278,7 @@ ${seed.text}` : seed.text));
                                   <small>{actionDetail(action)}</small>
                                 </span>
                               </div>
-                              {action.status === "pending" ? (
+                              {action.status === "pending" || action.status === "failed" ? (
                                 <div className="chat-action-buttons">
                                   <button
                                     type="button"
@@ -1239,7 +1287,11 @@ ${seed.text}` : seed.text));
                                     onClick={() => void handleAction(action, "approve")}
                                   >
                                     <Check size={11} />
-                                    {action.type === "start_agent_run" ? t("Запустить") : t("Подтвердить")}
+                                    {action.status === "failed"
+                                      ? t("Повторить")
+                                      : action.type === "start_agent_run"
+                                        ? t("Запустить")
+                                        : t("Подтвердить")}
                                   </button>
                                   <button
                                     type="button"
@@ -1338,23 +1390,55 @@ ${seed.text}` : seed.text));
             {pending.length ? (
               <div className="chat-pending">
                 {pending.map((item, index) => (
-                  <div className="chat-pending-item" key={`${item.name}-${index}`}>
-                    {item.kind === "image" ? (
-                      <img src={item.dataUrl} alt={item.name} />
-                    ) : item.kind === "video" ? (
-                      <video src={item.dataUrl} muted preload="metadata" />
-                    ) : (
-                      <FileText size={16} />
-                    )}
-                    <span>
-                      <b>{item.name}</b>
-                      <small>{formatBytes(item.size)}</small>
-                    </span>
+                  <div
+                    className={`chat-pending-item is-${item.kind}${
+                      item.lines > 100 ? " is-large" : ""
+                    }`}
+                    key={`${item.name}-${index}`}
+                  >
                     <button
                       type="button"
+                      className="chat-pending-main"
+                      title={t("Открыть и прочитать")}
+                      onClick={() =>
+                        setPreviewAttachment({
+                          name: item.name,
+                          mime: item.mime,
+                          size: item.size,
+                          kind: item.kind,
+                          text: item.text,
+                          lines: item.lines,
+                          truncated: item.truncated,
+                          dataUrl: item.dataUrl,
+                        })
+                      }
+                    >
+                      {item.kind === "image" ? (
+                        <img src={item.dataUrl} alt={item.name} />
+                      ) : item.kind === "video" ? (
+                        <video src={item.dataUrl} muted preload="metadata" />
+                      ) : (
+                        <span className="chat-pending-doc">
+                          <FileText size={item.lines > 100 ? 22 : 17} />
+                        </span>
+                      )}
+                      <span className="chat-pending-copy">
+                        <b>{item.name}</b>
+                        <small>
+                          {item.lines
+                            ? `${item.lines} строк`
+                            : formatBytes(item.size)}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-pending-remove"
                       title={t("Убрать файл")}
                       onClick={() =>
-                        setPending((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
+                        setPending((prev) =>
+                          prev.filter((_, itemIndex) => itemIndex !== index),
+                        )
                       }
                     >
                       <X size={13} />
@@ -1367,15 +1451,15 @@ ${seed.text}` : seed.text));
             <div className="chat-composer-wrap">
               {attachOpen ? (
                 <div className="chat-attach-menu">
-                  <button type="button" onClick={() => fileRef.current?.click()}>
+                  <button type="button" onClick={() => void pickAttachments()}>
                     <FileText size={15} />
-                    {t("Загрузить файлы")}
+                    {t("Файлы, код и документы")}
                   </button>
-                  <button type="button" onClick={() => fileRef.current?.click()}>
+                  <button type="button" onClick={() => void pickAttachments()}>
                     <ImageIcon size={15} />
-                    {t("Изображение или скриншот")}
+                    {t("Изображения и скриншоты")}
                   </button>
-                  <button type="button" onClick={() => fileRef.current?.click()}>
+                  <button type="button" onClick={() => void pickAttachments()}>
                     <Video size={15} />
                     {t("Видео")}
                   </button>
@@ -1505,7 +1589,12 @@ ${seed.text}` : seed.text));
               ) : null}
 
               {taskPickerOpen ? (
-                <div className="chat-task-menu">
+                <>
+                  <div
+                    className="chat-task-backdrop"
+                    onClick={() => setTaskPickerOpen(false)}
+                  />
+                  <div className="chat-task-menu">
                   <input
                     type="search"
                     value={taskQuery}
@@ -1525,77 +1614,93 @@ ${seed.text}` : seed.text));
                         <small>{t("Общий контекст проекта")}</small>
                       </span>
                     </button>
-                    {tasks
-                      .filter((item) =>
-                        `${item.title} ${item.goal}`
-                          .toLowerCase()
-                          .includes(taskQuery.trim().toLowerCase()),
-                      )
-                      .map((item) => {
-                        const active = taskSelection.includes(item.id);
+                    {groupedTasks.length === 0 ? (
+                      <small className="chat-task-empty">
+                        {tasks.length ? t("Задачи не найдены") : t("Задач пока нет")}
+                      </small>
+                    ) : (
+                      groupedTasks.map((group) => {
+                        const collapsed =
+                          !taskQuery.trim() &&
+                          collapsedTaskGroups.has(group.title);
                         return (
-                          <button
-                            type="button"
-                            className={`chat-task-option${active ? " is-active" : ""}`}
-                            key={item.id}
-                            onClick={() =>
-                              applyTaskSelection(
-                                active
-                                  ? taskSelection.filter((id) => id !== item.id)
-                                  : [...taskSelection, item.id],
-                              )
-                            }
-                          >
-                            <span className="chat-task-check">{active ? "✓" : ""}</span>
-                            <span className="chat-task-copy">
-                              <b>{item.title}</b>
-                              <small>
-                                <span className="chat-task-kind">
-                                  <TaskTypeIcon type={item.type} />
-                                  {TASK_TYPE_LABELS[item.type]}
-                                </span>
-                                <span className="chat-task-engine">
-                                  <EngineIcon engine={item.engine} />
-                                </span>
-                                <span>{TASK_STATUS_LABELS[item.status]}</span>
-                              </small>
-                            </span>
-                          </button>
+                          <div className="chat-task-group-wrap" key={group.title}>
+                            <button
+                              type="button"
+                              className={`chat-task-group${collapsed ? " is-collapsed" : ""}`}
+                              onClick={() => toggleTaskGroup(group.title)}
+                            >
+                              <ChevronDown size={13} />
+                              <span>{group.title}</span>
+                              <small>{group.rows.length}</small>
+                            </button>
+                            {!collapsed
+                              ? group.rows.map((item) => {
+                                  const active = taskSelection.includes(item.id);
+                                  const criteria = item.criteria ?? [];
+                                  const done = criteria.filter(
+                                    (criterion) => criterion.done,
+                                  ).length;
+                                  return (
+                                    <button
+                                      type="button"
+                                      className={`chat-task-option is-child${
+                                        active ? " is-active" : ""
+                                      }`}
+                                      key={item.id}
+                                      onClick={() =>
+                                        applyTaskSelection(
+                                          active
+                                            ? taskSelection.filter(
+                                                (id) => id !== item.id,
+                                              )
+                                            : [...taskSelection, item.id],
+                                        )
+                                      }
+                                    >
+                                      <span className="chat-task-check">
+                                        {active ? "✓" : ""}
+                                      </span>
+                                      <span className="chat-task-copy">
+                                        <b>{item.title}</b>
+                                        <span className="chat-task-goal">
+                                          {item.goal || t("Цель не задана")}
+                                        </span>
+                                        <small>
+                                          <span className="chat-task-kind">
+                                            <TaskTypeIcon type={item.type} />
+                                            {TASK_TYPE_LABELS[item.type]}
+                                          </span>
+                                          <span className="chat-task-engine">
+                                            <EngineIcon engine={item.engine} />
+                                          </span>
+                                          <span
+                                            className={`chat-task-status is-${item.status}`}
+                                          >
+                                            {TASK_STATUS_LABELS[item.status]}
+                                          </span>
+                                          {criteria.length ? (
+                                            <span className="chat-task-criteria">
+                                              {done}/{criteria.length}
+                                            </span>
+                                          ) : null}
+                                        </small>
+                                      </span>
+                                    </button>
+                                  );
+                                })
+                              : null}
+                          </div>
                         );
-                      })}
+                      })
+                    )}
                     {tasks.length === 0 ? <small className="chat-task-empty">{t("Задач пока нет")}</small> : null}
                   </div>
                 </div>
+                </>
               ) : null}
 
-              <div className="chat-context-row">
-                <button
-                  type="button"
-                  className="chat-context-trigger"
-                  onClick={() => {
-                    setTaskSelection(activeTaskIds);
-                    setTaskQuery("");
-                    setTaskPickerOpen((value) => !value);
-                  }}
-                >
-                  <span className="chat-context-check">{shownTasks.length ? "✓" : "▦"}</span>
-                  <span>{contextText}</span>
-                  <ChevronDown size={13} />
-                </button>
-              </div>
-
-              <div className="chat-composer-pill">
-                <button
-                  type="button"
-                  className="chat-plus"
-                  title={t("Добавить файл")}
-                  onClick={() => {
-                    setAttachOpen((value) => !value);
-                    setPickerOpen(false);
-                  }}
-                >
-                  <Plus size={17} />
-                </button>
+              <div className="chat-composer-box">
                 <textarea
                   ref={composerRef}
                   rows={1}
@@ -1614,62 +1719,103 @@ ${seed.text}` : seed.text));
                     }
                   }}
                 />
-                <button
-                  type="button"
-                  className="chat-model-pill"
-                  onClick={() => {
-                    setPickerOpen((value) => !value);
-                    setAttachOpen(false);
-                  }}
-                >
-                  <span>{currentProvider?.name ?? t("Модель")}</span>
-                  <small>
-                    {currentModelName} · {effortLabel(chat.effort)}
-                  </small>
-                  <ChevronDown size={14} />
-                </button>
-                {chat.status === "running" ? (
-                  <button
-                    type="button"
-                    className="chat-stop-button"
-                    title={t("Остановить ответ")}
-                    onClick={() => void stop()}
-                  >
-                    <CircleStop size={16} />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="chat-send-button"
-                    disabled={busy || (!text.trim() && pending.length === 0)}
-                    title={t("Отправить")}
-                    onClick={() => void send()}
-                  >
-                    <Send size={16} />
-                  </button>
-                )}
+                <div className="chat-composer-actions">
+                  <div className="chat-composer-left">
+                    <button
+                      type="button"
+                      className="chat-plus"
+                      title={t("Добавить файл")}
+                      onClick={() => {
+                        setAttachOpen((value) => !value);
+                        setPickerOpen(false);
+                      }}
+                    >
+                      <Paperclip size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className={`chat-mic-button${speech.listening ? " is-listening" : ""}`}
+                      title={
+                        speech.supported
+                          ? speech.listening
+                            ? t("Остановить голосовой ввод")
+                            : t("Голосовой ввод")
+                          : t("Голосовой ввод недоступен")
+                      }
+                      disabled={!speech.supported || chat.status === "running"}
+                      onClick={toggleVoice}
+                    >
+                      <Mic size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-context-trigger"
+                      onClick={() => {
+                        setTaskSelection(activeTaskIds);
+                        setTaskQuery("");
+                        setTaskPickerOpen((value) => !value);
+                      }}
+                    >
+                      <span className="chat-context-check">
+                        {shownTasks.length ? "✓" : "▦"}
+                      </span>
+                      <span>{contextText}</span>
+                      <ChevronDown size={13} />
+                    </button>
+                  </div>
+                  <div className="chat-composer-right">
+                    <button
+                      type="button"
+                      className="chat-model-pill"
+                      onClick={() => {
+                        setPickerOpen((value) => !value);
+                        setAttachOpen(false);
+                      }}
+                    >
+                      <span>{currentProvider?.name ?? t("Модель")}</span>
+                      <small>
+                        {currentModelName} · {effortLabel(chat.effort)}
+                      </small>
+                      <ChevronDown size={14} />
+                    </button>
+                    {chat.status === "running" ? (
+                      <button
+                        type="button"
+                        className="chat-stop-button"
+                        title={t("Остановить ответ")}
+                        onClick={() => void stop()}
+                      >
+                        <CircleStop size={16} />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="chat-send-button"
+                        disabled={busy || (!text.trim() && pending.length === 0)}
+                        title={t("Отправить")}
+                        onClick={() => void send()}
+                      >
+                        <ArrowUp size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
               <div className="chat-composer-hint">
-                {chatPreferences.enterToSend
-                  ? t("Enter — отправить · Shift+Enter — новая строка")
-                  : t("Ctrl+Enter — отправить · Enter — новая строка")}
+                {speech.listening
+                  ? t("Слушаю… Говори, текст появится в поле.")
+                  : chatPreferences.enterToSend
+                    ? t("Enter — отправить · Shift+Enter — новая строка")
+                    : t("Ctrl+Enter — отправить · Enter — новая строка")}
               </div>
-              <input
-                ref={fileRef}
-                type="file"
-                className="chat-file-input"
-                multiple
-                accept="image/*,video/*,.txt,.md,.json,.yaml,.yml,.toml,.ini,.cfg,.csv,.cs,.lua,.py,.ts,.tsx,.js,.jsx,.html,.css,.glsl,.hlsl,.shader,.xml"
-                onChange={(event) => {
-                  void handleFiles(event.target.files);
-                  event.target.value = "";
-                  setAttachOpen(false);
-                }}
-              />
             </div>
           </>
         )}
       </div>
+      <AttachmentPreviewModal
+        attachment={previewAttachment}
+        onClose={() => setPreviewAttachment(null)}
+      />
     </section>
   );
 }

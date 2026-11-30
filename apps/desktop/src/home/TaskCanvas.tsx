@@ -1,0 +1,2242 @@
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ActionIcon, Badge, Button, Loader, Menu, Modal } from "@mantine/core";
+import {
+  AlertTriangle,
+  Bot,
+  Camera,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Clipboard,
+  Circle,
+  Code2,
+  Eye,
+  FileMinus2,
+  FilePenLine,
+  FilePlus2,
+  FileText,
+  Folder,
+  GitBranch,
+  Image as ImageIcon,
+  ListChecks,
+  Loader2,
+  MessageSquare,
+  MoreHorizontal,
+  Play,
+  RotateCcw,
+  Send,
+  Settings2,
+  ShieldCheck,
+  Square,
+  Star,
+  Terminal,
+  ThumbsDown,
+  ThumbsUp,
+  Trash2,
+  Workflow,
+} from "lucide-react";
+import { useConfirm } from "../components/ConfirmProvider";
+import { renderMarkdown } from "../lib/markdown";
+import { formatRunLog, friendlyRunError } from "./runLog";
+import FollowUpModal from "./FollowUpModal";
+import TaskTypeIcon from "./TaskTypeIcon";
+import RunFlow from "./RunFlow";
+import {
+  acceptReview,
+  addReviewComment,
+  approveAiRun,
+  cancelAiRun,
+  createSnapshot,
+  deleteTask,
+  getModelCatalog,
+  getQualityReport,
+  getRunChangePatch,
+  getTaskPipeline,
+  listAiRuns,
+  listReview,
+  listReviewArchive,
+  listReviewComments,
+  listSnapshots,
+  listTasks,
+  mediaUrl,
+  readProjectFile,
+  restoreSnapshot,
+  reworkReview,
+  runQualityGates,
+  runEventsUrl,
+  startAiRun,
+  updateProject,
+  updateTask,
+} from "../lib/coreClient";
+import { formatDate } from "../lib/format";
+import {
+  ASSET_TYPE_LABELS,
+  ENGINE_LABELS,
+  TASK_STATUS_LABELS,
+  TASK_TYPE_LABELS,
+} from "../lib/labels";
+import { tp } from "../lib/i18n";
+import type {
+  AiRun,
+  AiRunStatus,
+  AssetPassport,
+  ProjectResponse,
+  ProviderInfo,
+  ReviewComment,
+  ReviewItem,
+  Section,
+  ModelCatalogGroup,
+  PipelineInfo,
+  QualityReport,
+  Snapshot,
+  Task,
+} from "../lib/types";
+
+const AssetViewer3D = lazy(() => import("../features/assets/AssetViewer3D"));
+
+function supports3d(path: string) {
+  return /\.(glb|gltf|blend|fbx|obj)$/i.test(path);
+}
+
+type Props = {
+  taskId: string;
+  project: ProjectResponse;
+  tasks: Task[];
+  assets: AssetPassport[];
+  providers: ProviderInfo[];
+  defaultProvider: string;
+  onClose: () => void;
+  onChanged: () => void;
+  onOpenFile?: (path: string) => void;
+  onFollowUpCreated?: (taskId: string) => void;
+  onOpenSection: (section: Section) => void;
+};
+
+type LoopState = "done" | "active" | "pending" | "failed";
+
+const ACTIVE_RUN_STATUSES: AiRunStatus[] = ["queued", "running", "waiting_approval"];
+
+const RUN_STATUS_LABELS: Record<AiRunStatus, string> = {
+  queued: "В очереди",
+  running: "Работает",
+  waiting_approval: "Ждёт разрешения",
+  succeeded: "Готово",
+  failed: "Ошибка",
+  cancelled: "Отменён",
+  interrupted: "Прерван",
+};
+
+const STEP_STATUS_LABELS: Record<string, string> = {
+  pending: "Ожидает",
+  active: "В работе",
+  done: "Готово",
+  failed: "Ошибка",
+  skipped: "Пропущен",
+};
+
+const QUALITY_STATUS_LABELS: Record<string, string> = {
+  passed: "Проверки пройдены",
+  warning: "Есть замечания",
+  failed: "Проверки не пройдены",
+};
+
+const QUALITY_GATE_LABELS: Record<string, string> = {
+  passed: "Пройдено",
+  warning: "Замечание",
+  failed: "Ошибка",
+  skipped: "Пропущено",
+};
+
+const REVIEW_STATUS_LABELS: Record<string, string> = {
+  pending: "Ждёт",
+  accepted: "Принято",
+  rework: "На доработке",
+  archived: "Архив",
+};
+
+function previewVersion(asset: AssetPassport) {
+  return (
+    asset.versions.find((item) => item.id === asset.current_version_id) ??
+    asset.versions[asset.versions.length - 1] ??
+    null
+  );
+}
+
+function assetPreviewUrl(asset: AssetPassport): string {
+  const version = previewVersion(asset);
+  const preview = version?.preview || asset.preview;
+  if (!preview) return "";
+  return mediaUrl(`/assets/${asset.id}/preview`, {
+    version_id: version?.id,
+    v: preview,
+  });
+}
+
+function assetViewerUrl(asset: AssetPassport): string {
+  const version = previewVersion(asset);
+  return mediaUrl(`/assets/${asset.id}/viewer`, {
+    version_id: version?.id,
+    v: version?.file_hash || asset.updated_at,
+  });
+}
+
+function assetIs3d(asset: AssetPassport): boolean {
+  const version = previewVersion(asset);
+  return (
+    (asset.type === "model" || asset.type === "scene") &&
+    supports3d(version?.path || asset.path)
+  );
+}
+
+function diffLineClass(line: string): string {
+  if (line.startsWith("+++") || line.startsWith("---")) return "is-meta";
+  if (line.startsWith("+")) return "is-add";
+  if (line.startsWith("-")) return "is-del";
+  if (line.startsWith("@@")) return "is-hunk";
+  return "";
+}
+
+function runState(value?: string): LoopState {
+  if (!value) return "pending";
+  if (["succeeded"].includes(value)) return "done";
+  if (["queued", "running", "waiting_approval"].includes(value)) return "active";
+  if (["failed", "cancelled", "interrupted"].includes(value)) return "failed";
+  return "pending";
+}
+
+function LoopIcon({ state }: { state: LoopState }) {
+  if (state === "done") return <Check size={11} strokeWidth={2.4} />;
+  if (state === "active") return <Loader2 size={11} className="kh-spin" />;
+  if (state === "failed") return <AlertTriangle size={11} />;
+  return <Circle size={8} />;
+}
+
+function QualityGateIcon({ status }: { status: string }) {
+  if (status === "passed") return <Check size={11} strokeWidth={2.6} />;
+  if (status === "warning") return <AlertTriangle size={11} />;
+  if (status === "failed") return <AlertTriangle size={11} />;
+  return <Circle size={8} />;
+}
+
+function ChangeIcon({ status }: { status: string }) {
+  if (status === "added") return <FilePlus2 size={13} />;
+  if (status === "deleted") return <FileMinus2 size={13} />;
+  return <FilePenLine size={13} />;
+}
+
+function formatRunTime(run: AiRun | null): string {
+  if (!run) return "";
+  const value = run.finished_at || run.started_at || run.created_at;
+  return value ? formatDate(value) : "";
+}
+
+function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return minutes ? `${minutes} мин ${seconds} с` : `${seconds} с`;
+}
+
+function runUsage(run: AiRun | null): string {
+  const value = run?.usage as Record<string, unknown> | null | undefined;
+  if (!value) return "";
+  const input = Number(value.input_tokens ?? value.input ?? 0);
+  const output = Number(value.output_tokens ?? value.output ?? 0);
+  const reasoning = Number(value.reasoning_tokens ?? value.reasoning ?? 0);
+  const total = Number(value.total_tokens ?? value.total ?? input + output + reasoning);
+  if (!Number.isFinite(total) || total <= 0) return "";
+  return `токены ${Math.round(total).toLocaleString("ru-RU")}`;
+}
+
+function mergeRunRows(current: AiRun[], incoming: AiRun[]): AiRun[] {
+  const previous = new Map(current.map((run) => [run.id, run]));
+  const rows = incoming.map((next) => {
+    const before = previous.get(next.id);
+    if (!before) return next;
+    // Polling and SSE can race. The runner increments revision on every
+    // update, so an older snapshot can never roll the canvas back.
+    if ((before.revision ?? 0) > (next.revision ?? 0)) return before;
+    if (
+      (before.revision ?? 0) === (next.revision ?? 0) &&
+      before.status === next.status &&
+      before.output.length > next.output.length
+    ) {
+      return { ...next, output: before.output };
+    }
+    return next;
+  });
+  const known = new Set(incoming.map((run) => run.id));
+  // A poll can briefly return an empty list. Do not drop an active run we
+  // already see; SSE keeps it current until the poll catches up.
+  for (const run of current) {
+    if (!known.has(run.id) && ACTIVE_RUN_STATUSES.includes(run.status)) {
+      rows.push(run);
+    }
+  }
+  rows.sort((left, right) =>
+    (right.created_at || "").localeCompare(left.created_at || ""),
+  );
+  return rows;
+}
+
+export default function TaskCanvas({
+  taskId,
+  project,
+  tasks,
+  assets,
+  providers,
+  defaultProvider,
+  onClose,
+  onChanged,
+  onOpenFile,
+  onFollowUpCreated,
+  onOpenSection,
+}: Props) {
+  const confirm = useConfirm();
+  const [task, setTask] = useState<Task | null>(
+    () => tasks.find((item) => item.id === taskId) ?? null,
+  );
+  const [runs, setRuns] = useState<AiRun[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState<
+    "" | "start" | "cancel" | "snapshot" | "approval" | "restore"
+  >("");
+  const [manualSnapshot, setManualSnapshot] = useState("");
+  const [live, setLive] = useState(false);
+  const [review, setReview] = useState<ReviewItem | null>(null);
+  const [reviewComments, setReviewComments] = useState<ReviewComment[]>([]);
+  const [reviewCommentText, setReviewCommentText] = useState("");
+  const [reviewBusy, setReviewBusy] = useState<"" | "accept" | "rework" | "comment">("");
+  const [runView, setRunView] = useState<"flow" | "log">("flow");
+  const [criterionBusy, setCriterionBusy] = useState("");
+  const [flowExpanded, setFlowExpanded] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [showRunDetails, setShowRunDetails] = useState(false);
+  const [pipelineOpen, setPipelineOpen] = useState(false);
+  const [pipeline, setPipeline] = useState<PipelineInfo | null>(null);
+  const [quality, setQuality] = useState<QualityReport | null>(null);
+  const [qualityBusy, setQualityBusy] = useState(false);
+  const [runProviderId, setRunProviderId] = useState("");
+  const [runModel, setRunModel] = useState("");
+  const [runEffort, setRunEffort] = useState("auto");
+  const [runTimeout, setRunTimeout] = useState(0);
+  const [runTokenBudget, setRunTokenBudget] = useState(0);
+  const [modelCatalog, setModelCatalog] = useState<ModelCatalogGroup[]>([]);
+  const [clock, setClock] = useState(() => Date.now());
+  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+  const [selectedAssetId, setSelectedAssetId] = useState("");
+  const [previewMode, setPreviewMode] = useState<"asset" | "code" | "doc">("asset");
+  const [docText, setDocText] = useState("");
+  const [docLoading, setDocLoading] = useState(false);
+  const [asset3dMode, setAsset3dMode] = useState(false);
+  const [diffIndex, setDiffIndex] = useState<number | null>(null);
+  const [diffText, setDiffText] = useState("");
+  const [diffBusy, setDiffBusy] = useState(false);
+  const taskAssets = useMemo(
+    () =>
+      assets
+        .filter(
+          (asset) => asset.task_id === taskId || asset.task_ids.includes(taskId),
+        )
+        .sort((left, right) => right.updated_at.localeCompare(left.updated_at)),
+    [assets, taskId],
+  );
+  const selectedAsset =
+    taskAssets.find((asset) => asset.id === selectedAssetId) ?? taskAssets[0] ?? null;
+  const selectedVersion = selectedAsset ? previewVersion(selectedAsset) : null;
+  const polling = useRef(false);
+  const outputRef = useRef<HTMLPreElement | null>(null);
+
+  const load = useCallback(
+    async (showError = false) => {
+      if (polling.current) return;
+      polling.current = true;
+      try {
+        const [taskRows, runRows] = await Promise.all([listTasks(), listAiRuns(taskId)]);
+        setTask(taskRows.find((item) => item.id === taskId) ?? null);
+        setRuns((current) => mergeRunRows(current, runRows));
+        if (showError) setError("");
+      } catch (err) {
+        if (showError) {
+          setError(err instanceof Error ? err.message : "Не удалось загрузить задачу");
+        }
+      } finally {
+        polling.current = false;
+        setLoading(false);
+      }
+    },
+    [taskId],
+  );
+
+  useEffect(() => {
+    setLoading(true);
+    void load(true);
+    const timer = window.setInterval(() => void load(false), 4000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const loadReview = useCallback(async () => {
+    try {
+      const [pending, archive] = await Promise.all([listReview(), listReviewArchive()]);
+      const item =
+        [...pending, ...archive]
+          .filter((row) => row.task_id === taskId)
+          .sort((left, right) => right.updated_at.localeCompare(left.updated_at))[0] ??
+        null;
+      setReview(item);
+      if (item) {
+        setReviewComments(await listReviewComments(item.id));
+      } else {
+        setReviewComments([]);
+      }
+    } catch {
+      // keep the current review state
+    }
+  }, [taskId]);
+
+  const loadSnapshots = useCallback(async () => {
+    try {
+      const rows = await listSnapshots();
+      setSnapshots(
+        [...rows].sort((left, right) =>
+          right.created_at.localeCompare(left.created_at),
+        ),
+      );
+    } catch {
+      // keep the current snapshot list
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadReview();
+    const timer = window.setInterval(() => void loadReview(), 5000);
+    return () => window.clearInterval(timer);
+  }, [loadReview]);
+
+  useEffect(() => {
+    void loadSnapshots();
+  }, [loadSnapshots]);
+
+  const loadQuality = useCallback(
+    async (refresh = false) => {
+      try {
+        setQuality(await getQualityReport(taskId, refresh));
+      } catch {
+        // quality is auxiliary: keep the last report
+      }
+    },
+    [taskId],
+  );
+
+  useEffect(() => {
+    void loadQuality(false);
+  }, [loadQuality]);
+
+  const refreshQuality = async () => {
+    if (qualityBusy) return;
+    setQualityBusy(true);
+    try {
+      setQuality(await runQualityGates(taskId));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось выполнить проверки");
+    } finally {
+      setQualityBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedAssetId && taskAssets.some((asset) => asset.id === selectedAssetId)) {
+      return;
+    }
+    setSelectedAssetId(taskAssets[0]?.id ?? "");
+  }, [selectedAssetId, taskAssets]);
+
+  useEffect(() => {
+    if (!selectedAsset) {
+      setAsset3dMode(false);
+      return;
+    }
+    setAsset3dMode(assetIs3d(selectedAsset) && !assetPreviewUrl(selectedAsset));
+  }, [selectedAsset?.id]);
+
+  useEffect(() => {
+    if (!outputRef.current) return;
+    outputRef.current.scrollTop = outputRef.current.scrollHeight;
+  }, [runs[0]?.output, runs[0]?.status]);
+
+  const activeRun = runs.find((run) => ACTIVE_RUN_STATUSES.includes(run.status)) ?? null;
+  const run = activeRun ?? runs[0] ?? null;
+  const running = run?.status === "running" || run?.status === "queued";
+  const elapsed =
+    running && run?.started_at
+      ? formatElapsed(clock - new Date(run.started_at).getTime())
+      : "";
+
+  useEffect(() => {
+    if (!run || running) return;
+    void loadQuality(true);
+  }, [run?.id, run?.status, running, loadQuality]);
+
+  useEffect(() => {
+    if (!running) return;
+    setClock(Date.now());
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 6500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    setShowRunDetails(Boolean(running));
+  }, [run?.id, running]);
+
+  useEffect(() => {
+    if (!run || !ACTIVE_RUN_STATUSES.includes(run.status)) {
+      setLive(false);
+      return;
+    }
+    let alive = true;
+    let source: EventSource | null = null;
+    setLive(false);
+    void runEventsUrl(run.id).then((url) => {
+      if (!alive) return;
+      source = new EventSource(url);
+      source.onopen = () => {
+        if (alive) setLive(true);
+      };
+      source.onerror = () => {
+        if (alive) setLive(false);
+      };
+      source.onmessage = (event) => {
+        try {
+          const payload = JSON.parse(event.data) as { type?: string; run?: AiRun };
+          if (payload.type !== "run" || !payload.run) return;
+          const next = payload.run;
+          setRuns((current) =>
+            current.map((item) => (item.id === next.id ? next : item)),
+          );
+          if (!ACTIVE_RUN_STATUSES.includes(next.status)) {
+            source?.close();
+            setLive(false);
+            void load(false);
+            void loadReview();
+            void loadSnapshots();
+            onChanged();
+          }
+        } catch {
+          // ignore malformed events
+        }
+      };
+    });
+    return () => {
+      alive = false;
+      source?.close();
+      setLive(false);
+    };
+    // The run id is the stream identity; status changes reconnect only when needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [run?.id, run?.status, load]);
+  const formattedLog = useMemo(() => formatRunLog(run?.output ?? ""), [run?.output]);
+  const outputTail = useMemo(() => {
+    if (!formattedLog) return "";
+    return formattedLog.split(/\r?\n/).slice(-80).join("\n");
+  }, [formattedLog]);
+  const displayError = run ? friendlyRunError(run.error, run.output) : "";
+
+  const changes = run?.changes ?? [];
+  const docChange =
+    [...changes]
+      .reverse()
+      .find((change) => /\.(md|markdown)$/i.test(change.path)) ?? null;
+  const docPath =
+    docChange?.path ||
+    (task?.type === "document" || task?.type === "design" ? "docs/GDD.md" : "");
+  const sourcePath =
+    docPath ||
+    changes[0]?.path ||
+    task?.artifacts[task.artifacts.length - 1]?.path ||
+    "";
+  const taskSnapshot =
+    snapshots.find((item) => task && item.reason.includes(task.id)) ?? null;
+  const latestSnapshotId =
+    manualSnapshot || run?.snapshot_id || taskSnapshot?.id || "";
+  const latestSnapshot =
+    snapshots.find((item) => item.id === latestSnapshotId) ?? null;
+
+  const openDiff = async (index: number) => {
+    if (!run) return;
+    const change = run.changes[index];
+    if (!change) return;
+    setPreviewMode("code");
+    setDiffIndex(index);
+    setDiffText("");
+    if (change.binary || !change.patch_path) {
+      setDiffText(
+        change.binary
+          ? "Бинарный файл: текстовый патч недоступен."
+          : "Патч для этого файла недоступен.",
+      );
+      return;
+    }
+    setDiffBusy(true);
+    try {
+      setDiffText(await getRunChangePatch(run.id, index));
+    } catch {
+      setDiffText("Не удалось загрузить патч.");
+    } finally {
+      setDiffBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    setDiffIndex(null);
+    setDiffText("");
+  }, [run?.id]);
+
+  useEffect(() => {
+    if (!docPath) {
+      setDocText("");
+      return;
+    }
+    let alive = true;
+    setDocLoading(true);
+    void readProjectFile(docPath)
+      .then((file) => {
+        if (alive) setDocText(file.text);
+      })
+      .catch(() => {
+        if (alive) setDocText("");
+      })
+      .finally(() => {
+        if (alive) setDocLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [docPath, run?.id]);
+
+  useEffect(() => {
+    if (docPath && (task?.type === "document" || task?.type === "design")) {
+      setPreviewMode("doc");
+    } else if (!selectedAsset && changes.length > 0) {
+      setPreviewMode("code");
+    } else if (selectedAsset) {
+      setPreviewMode("asset");
+    }
+  }, [selectedAsset?.id, changes.length > 0, docPath, task?.type]);
+
+  useEffect(() => {
+    if (previewMode !== "code" || !run || changes.length === 0) return;
+    if (diffIndex === null) void openDiff(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewMode, run?.id, changes.length, diffIndex]);
+
+  const planDone = Boolean(
+    task && (task.goal.trim() || task.workflow.length || task.criteria.length),
+  );
+  const workState: LoopState = activeRun
+    ? "active"
+    : run?.status === "succeeded" || task?.status === "review" || task?.status === "done"
+      ? "done"
+      : run
+        ? runState(run.status)
+        : "pending";
+  const checkState: LoopState =
+    task?.status === "checking"
+      ? "active"
+      : task?.status === "review" || task?.status === "done"
+        ? "done"
+        : run?.status === "succeeded"
+          ? "active"
+          : "pending";
+  const reviewState: LoopState =
+    task?.status === "review"
+      ? "active"
+      : task?.status === "done"
+        ? "done"
+        : run?.review_id
+          ? "active"
+          : "pending";
+  const snapshotState: LoopState = latestSnapshotId ? "done" : "pending";
+
+  const loop: { label: string; state: LoopState }[] = [
+    { label: "План", state: planDone ? "done" : "pending" },
+    { label: "Работа", state: workState },
+    { label: "Проверка", state: checkState },
+    { label: "Review", state: reviewState },
+    { label: "Snapshot", state: snapshotState },
+  ];
+
+  const availableProviders = useMemo(
+    () =>
+      providers.filter(
+        (provider) =>
+          provider.installed &&
+          provider.enabled &&
+          (!project.project.local_only ||
+            (provider.kind === "api" && provider.local_api)),
+      ),
+    [providers, project.project.local_only],
+  );
+  const provider =
+    availableProviders.find((item) => item.id === runProviderId) ??
+    availableProviders.find((item) => item.id === defaultProvider) ??
+    availableProviders[0] ??
+    null;
+  const providerIsRemote = provider
+    ? provider.kind === "api"
+      ? !provider.local_api
+      : true
+    : false;
+
+  useEffect(() => {
+    if (!task) return;
+    const chosen =
+      availableProviders.find((item) => item.id === task.run_provider) ??
+      availableProviders.find((item) => item.id === defaultProvider) ??
+      availableProviders[0] ??
+      null;
+    if (!chosen) return;
+    const hasProfile = Boolean(task.run_provider);
+    setRunProviderId(chosen.id);
+    setRunModel(
+      (hasProfile ? task.run_model : "") ||
+        chosen.default_model ||
+        chosen.models[0] ||
+        "",
+    );
+    setRunEffort(
+      (hasProfile ? task.run_effort : "") ||
+        chosen.default_effort ||
+        "auto",
+    );
+    setRunTimeout(hasProfile ? Number(task.run_timeout || 0) : 0);
+    setRunTokenBudget(hasProfile ? Number(task.run_token_budget || 0) : 0);
+  }, [task?.id, availableProviders, defaultProvider]);
+
+  useEffect(() => {
+    if (!runProviderId) {
+      setModelCatalog([]);
+      return;
+    }
+    let alive = true;
+    void getModelCatalog(runProviderId)
+      .then((groups) => {
+        if (alive) setModelCatalog(groups);
+      })
+      .catch(() => {
+        if (alive) setModelCatalog([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [runProviderId]);
+
+  useEffect(() => {
+    if (!task) return;
+    let alive = true;
+    void getTaskPipeline(task.id)
+      .then((info) => {
+        if (alive) setPipeline(info);
+      })
+      .catch(() => {
+        if (alive) setPipeline(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [task?.id]);
+
+  const effortOptions = useMemo(() => {
+    const model = modelCatalog
+      .flatMap((group) => group.models)
+      .find((item) => item.id === runModel);
+    const values = model?.efforts?.length
+      ? model.efforts
+      : runProviderId === "codex"
+        ? ["low", "medium", "high", "xhigh"]
+        : runProviderId === "claude"
+          ? ["low", "medium", "high", "xhigh", "max"]
+          : [];
+    return ["auto", ...values];
+  }, [modelCatalog, runModel, runProviderId]);
+
+  const persistProfile = (next: {
+    run_provider: string;
+    run_model: string;
+    run_effort: string;
+    run_timeout: number;
+    run_token_budget: number;
+  }) => {
+    if (!task) return;
+    setTask((current) => (current ? { ...current, ...next } : current));
+    void updateTask(task.id, next).catch((err) => {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить профиль запуска");
+    });
+  };
+
+  const changeProvider = (id: string) => {
+    const next = availableProviders.find((item) => item.id === id);
+    if (!next) return;
+    const model = next.default_model || next.models[0] || "";
+    const effort = next.default_effort || "auto";
+    setRunProviderId(id);
+    setRunModel(model);
+    setRunEffort(effort);
+    persistProfile({
+      run_provider: id,
+      run_model: model,
+      run_effort: effort,
+      run_timeout: runTimeout,
+      run_token_budget: runTokenBudget,
+    });
+  };
+
+  const changeModel = (model: string) => {
+    const found = modelCatalog
+      .flatMap((group) => group.models)
+      .find((item) => item.id === model);
+    const values = found?.efforts?.length ? found.efforts : [];
+    const effort =
+      runEffort === "auto" || values.includes(runEffort) ? runEffort : "auto";
+    setRunModel(model);
+    setRunEffort(effort);
+    persistProfile({
+      run_provider: runProviderId,
+      run_model: model,
+      run_effort: effort,
+      run_timeout: runTimeout,
+      run_token_budget: runTokenBudget,
+    });
+  };
+
+  const changeEffort = (effort: string) => {
+    setRunEffort(effort);
+    persistProfile({
+      run_provider: runProviderId,
+      run_model: runModel,
+      run_effort: effort,
+      run_timeout: runTimeout,
+      run_token_budget: runTokenBudget,
+    });
+  };
+
+  const changeTimeout = (minutes: number) => {
+    const seconds = Math.max(0, Math.min(24 * 60, Math.round(minutes))) * 60;
+    setRunTimeout(seconds);
+    persistProfile({
+      run_provider: runProviderId,
+      run_model: runModel,
+      run_effort: runEffort,
+      run_timeout: seconds,
+      run_token_budget: runTokenBudget,
+    });
+  };
+
+  const changeTokenBudget = (tokens: number) => {
+    const value = Math.max(0, Math.round(tokens));
+    setRunTokenBudget(value);
+    persistProfile({
+      run_provider: runProviderId,
+      run_model: runModel,
+      run_effort: runEffort,
+      run_timeout: runTimeout,
+      run_token_budget: value,
+    });
+  };
+
+  const start = async () => {
+    if (!task || busy) return;
+    if (!provider) {
+      setError("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты».");
+      return;
+    }
+    if (providerIsRemote && !project.project.remote_consents.includes(provider.id)) {
+      const allowed = await confirm({
+        title: "Запустить Kova у внешнего провайдера?",
+        message: `${provider.name} получит текст задачи, критерии и файлы проекта, которые прочитает агент.`,
+        details: [
+          "Согласие запоминается для проекта и провайдера.",
+          "Локальные файлы останутся в проекте.",
+        ],
+        confirmLabel: "Разрешить и запустить",
+      });
+      if (!allowed) return;
+      try {
+        await updateProject({
+          remote_consents: Array.from(
+            new Set([...project.project.remote_consents, provider.id]),
+          ),
+        });
+        onChanged();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Не удалось сохранить согласие");
+        return;
+      }
+    }
+    setBusy("start");
+    setError("");
+    setNotice("");
+    try {
+      const model = runModel || provider.default_model || provider.models[0] || "";
+      const created = await startAiRun({
+        task_id: task.id,
+        provider: provider.id,
+        model: model || undefined,
+        effort: runEffort,
+        timeout: runTimeout || undefined,
+        token_budget: runTokenBudget || undefined,
+        snapshot: true,
+      });
+      setRuns((current) => [created, ...current]);
+      setNotice("Запуск создан.");
+      onChanged();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось запустить агента");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const cancel = async () => {
+    if (!run || busy) return;
+    const allowed = await confirm({
+      title: "Остановить запуск?",
+      message: `Агент ${run.provider_name || ""} будет остановлен. Уже сделанные изменения останутся в проекте.`,
+      confirmLabel: "Остановить",
+      danger: true,
+    });
+    if (!allowed) return;
+    setBusy("cancel");
+    setError("");
+    try {
+      const next = await cancelAiRun(run.id);
+      setRuns((current) => current.map((item) => (item.id === next.id ? next : item)));
+      setNotice("Запуск остановлен.");
+      onChanged();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось остановить запуск");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const snapshot = async () => {
+    if (!task || busy) return;
+    setBusy("snapshot");
+    setError("");
+    setNotice("");
+    try {
+      const created = await createSnapshot(`Task Canvas: ${task.title} · ${task.id}`);
+      setManualSnapshot(created.id);
+      setSnapshots((current) => [created, ...current]);
+      setNotice(`Снапшот ${created.id.slice(0, 14)}… создан.`);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать снапшот");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const toggleCriterion = async (criterionId: string) => {
+    if (!task || criterionBusy) return;
+    setCriterionBusy(criterionId);
+    setError("");
+    try {
+      const current = new Set(
+        task.criteria.filter((criterion) => criterion.done).map((criterion) => criterion.id),
+      );
+      if (current.has(criterionId)) {
+        current.delete(criterionId);
+      } else {
+        current.add(criterionId);
+      }
+      const updated = await updateTask(task.id, { criteria_done: Array.from(current) });
+      setTask(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось обновить критерий");
+    } finally {
+      setCriterionBusy("");
+    }
+  };
+
+  const accept = async (force = false) => {
+    if (!review || reviewBusy) return;
+    setReviewBusy("accept");
+    setError("");
+    try {
+      const next = await acceptReview(review.id, force);
+      setReview(next);
+      setNotice(
+        force
+          ? "Review принят с обходом quality gates."
+          : "Review принят. Петля закрыта.",
+      );
+      onChanged();
+      await load();
+      await loadReview();
+      await loadQuality(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось принять Review");
+      await loadQuality(true);
+    } finally {
+      setReviewBusy("");
+    }
+  };
+
+  const rework = async () => {
+    if (!review || reviewBusy) return;
+    setReviewBusy("rework");
+    setError("");
+    try {
+      const next = await reworkReview(review.id);
+      setReview(next);
+      setNotice("Задача отправлена на доработку.");
+      onChanged();
+      await load();
+      await loadReview();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось отправить на доработку");
+    } finally {
+      setReviewBusy("");
+    }
+  };
+
+  const sendReviewComment = async () => {
+    if (!review || reviewBusy || !reviewCommentText.trim()) return;
+    setReviewBusy("comment");
+    setError("");
+    try {
+      const comment = await addReviewComment(review.id, {
+        body: reviewCommentText.trim(),
+      });
+      setReviewComments((current) => [...current, comment]);
+      setReviewCommentText("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось добавить комментарий");
+    } finally {
+      setReviewBusy("");
+    }
+  };
+
+  const restore = async () => {
+    if (!task || !latestSnapshotId || busy) return;
+    const allowed = await confirm({
+      title: "Откатить проект?",
+      message: `Файлы проекта вернутся к снапшоту ${latestSnapshotId.slice(0, 14)}… Действие нельзя отменить.`,
+      details: ["История задач и Review не удаляется.", "Текущие незакоммиченные файлы будут заменены."],
+      confirmLabel: "Откатить",
+      danger: true,
+    });
+    if (!allowed) return;
+    setBusy("restore");
+    setError("");
+    setNotice("");
+    try {
+      await restoreSnapshot(latestSnapshotId);
+      await updateTask(task.id, { status: "ready" });
+      setNotice("Проект откатан. Задача возвращена в работу.");
+      onChanged();
+      await load();
+      await loadReview();
+      await loadSnapshots();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось откатить проект");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const removeTask = async () => {
+    if (!task) return;
+    const allowed = await confirm({
+      title: `Удалить «${task.title}»?`,
+      message: "Задача переместится в корзину. Ассеты и файлы останутся в проекте.",
+      details: ["Восстановить задачу можно в разделе «Задачи» → «Корзина»."],
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!allowed) return;
+    try {
+      await deleteTask(task.id);
+      onChanged();
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить задачу");
+    }
+  };
+
+  const decideApproval = async (decision: "allow" | "deny") => {
+    if (!run || busy) return;
+    setBusy("approval");
+    setError("");
+    try {
+      const next = await approveAiRun(run.id, decision);
+      setRuns((current) => current.map((item) => (item.id === next.id ? next : item)));
+      setNotice(decision === "allow" ? "Действие разрешено." : "Действие отклонено.");
+      onChanged();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось сохранить решение");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  if (loading && !task) {
+    return (
+      <div className="kh-canvas-loading">
+        <Loader color="kova" size="sm" />
+        <span>Загружаю задачу…</span>
+      </div>
+    );
+  }
+
+  if (!task) {
+    return (
+      <div className="kh-canvas-missing">
+        <AlertTriangle size={22} />
+        <b>Задача не найдена</b>
+        <span>Возможно, она была удалена или перенесена.</span>
+        <Button variant="default" onClick={onClose}>
+          Назад
+        </Button>
+      </div>
+    );
+  }
+
+  const canStart = task.status !== "archived" && task.status !== "done";
+  const plainTask = task.type === "design" || task.type === "document";
+  const parentTask = task.parent_task_id
+    ? tasks.find((item) => item.id === task.parent_task_id) ?? null
+    : null;
+  const agentName = task.assigned_agent || run?.provider_name || "";
+  const criteriaDone = task.criteria.filter((criterion) => criterion.done).length;
+  return (
+    <section className="kh-canvas">
+      <header className="kh-canvas-head">
+        <div className="kh-canvas-heading">
+          <span className="kh-eyebrow">
+            <ShieldCheck size={13} />
+            ЗАДАЧА
+          </span>
+          <h1>{task.title}</h1>
+          <p className="kh-canvas-goal">{task.goal || "Цель не задана."}</p>
+          <div className="kh-canvas-meta">
+            <Badge color={task.status === "done" ? "teal" : "kova"} variant="light">
+              {TASK_STATUS_LABELS[task.status]}
+            </Badge>
+            <span className="kh-canvas-type">
+              <TaskTypeIcon type={task.type} size={12} />
+              {TASK_TYPE_LABELS[task.type]}
+            </span>
+            {task.module ? (
+              <span className="kh-canvas-module">
+                <Folder size={11} />
+                {task.module}
+              </span>
+            ) : null}
+            {agentName ? (
+              <span className="kh-canvas-module">
+                <Bot size={11} />
+                {agentName}
+              </span>
+            ) : null}
+            {plainTask ? null : <span>{ENGINE_LABELS[task.engine]}</span>}
+            {parentTask ? (
+              <span className="kh-canvas-parent" title={parentTask.title}>
+                <GitBranch size={11} />
+                {parentTask.title}
+              </span>
+            ) : null}
+            {pipeline ? (
+              <button
+                type="button"
+                className="kh-canvas-pipeline"
+                onClick={() => setPipelineOpen(true)}
+                title="Пайплайн задачи"
+              >
+                <Workflow size={11} />
+                {pipeline.label}
+              </button>
+            ) : null}
+            <span className="kh-canvas-id">{task.id}</span>
+          </div>
+        </div>
+        <div className="kh-canvas-actions">
+          {activeRun ? (
+            <Button
+              color="red"
+              variant="light"
+              size="xs"
+              leftSection={<Square size={14} />}
+              loading={busy === "cancel"}
+              onClick={() => void cancel()}
+            >
+              Остановить
+            </Button>
+          ) : canStart && runs.length > 0 ? (
+            <Button
+              color="kova"
+              size="xs"
+              leftSection={<Play size={14} />}
+              loading={busy === "start"}
+              disabled={!provider}
+              onClick={() => void start()}
+            >
+              Запустить снова
+            </Button>
+          ) : null}
+          <Button
+            variant="default"
+            size="xs"
+            leftSection={<Camera size={14} />}
+            loading={busy === "snapshot"}
+            onClick={() => void snapshot()}
+          >
+            Снапшот
+          </Button>
+          <Button
+            variant="default"
+            size="xs"
+            leftSection={<Star size={14} />}
+            onClick={() => onOpenSection("Review")}
+          >
+            Review
+          </Button>
+          <Menu position="bottom-end" width={220}>
+            <Menu.Target>
+              <ActionIcon
+                variant="subtle"
+                color="gray"
+                className="kh-canvas-more"
+                aria-label="Действия с задачей"
+              >
+                <MoreHorizontal size={17} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown className="kh-menu">
+              <Menu.Item
+                color="red"
+                leftSection={<Trash2 size={14} />}
+                onClick={() => void removeTask()}
+              >
+                Удалить задачу
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </div>
+      </header>
+
+      {error ? (
+        <div className="kh-canvas-error">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+            ×
+          </button>
+        </div>
+      ) : null}
+      {notice ? <div className="kh-canvas-notice">{notice}</div> : null}
+
+      {task.status === "done" && !activeRun && latestSnapshotId ? (
+        <div className="kh-canvas-closed">
+          <span className="kh-closed-icon">
+            <CheckCircle2 size={18} />
+          </span>
+          <div className="kh-closed-copy">
+            <b>Петля закрыта</b>
+            <p>
+              {review?.status === "accepted"
+                ? "Review принят, результат зафиксирован."
+                : "Задача завершена, результат зафиксирован."}
+            </p>
+          </div>
+          <div className="kh-closed-chips">
+            {changes.length || run?.changes_total ? (
+              <span>{run?.changes_total || changes.length} файлов</span>
+            ) : null}
+            <span>
+              {review
+                ? `Review: ${REVIEW_STATUS_LABELS[review.status] ?? review.status}`
+                : "Review не создавался"}
+            </span>
+            <span>{latestSnapshotId ? "Snapshot есть" : "Без снапшота"}</span>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="kh-canvas-loop" aria-label="Петля задачи">
+        {loop.map((item, index) => (
+          <div className="kh-loop-part" key={item.label}>
+            <div className={`kh-loop-step is-${item.state}`}>
+              <span className="kh-loop-dot">
+                <LoopIcon state={item.state} />
+              </span>
+              <span>{item.label}</span>
+            </div>
+            {index < loop.length - 1 ? (
+              <ChevronRight size={12} className="kh-loop-arrow" />
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <div className="kh-canvas-grid">
+        <div className={`kh-canvas-main${running ? " is-running" : ""}`}>
+          <section className="kh-canvas-card kh-canvas-run">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <Terminal size={15} />
+                Живой запуск
+              </h2>
+              <div className="kh-run-head-actions">
+                {run ? (
+                  <span className={`kh-run-status is-${run.status}`}>
+                    {run.status === "running" || run.status === "queued" ? (
+                      <Loader2 size={11} className="kh-spin" />
+                    ) : (
+                      <span className="kh-run-dot" />
+                    )}
+                    {RUN_STATUS_LABELS[run.status]}
+                  </span>
+                ) : null}
+                {activeRun ? (
+                  <button
+                    type="button"
+                    className="kh-run-stop"
+                    disabled={busy === "cancel"}
+                    onClick={() => void cancel()}
+                  >
+                    Остановить
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {canStart && !activeRun && task.status !== "review" ? (
+              <div className="kh-run-profile">
+                <div className="kh-run-profile-head">
+                  <span>Профиль запуска</span>
+                  <small>Сохраняется в задаче</small>
+                </div>
+                <label>
+                  <span>Агент</span>
+                  <select
+                    value={runProviderId}
+                    onChange={(event) => changeProvider(event.currentTarget.value)}
+                  >
+                    {availableProviders.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Модель</span>
+                  <select
+                    value={runModel}
+                    onChange={(event) => changeModel(event.currentTarget.value)}
+                  >
+                    {(provider?.models ?? []).map((item) => (
+                      <option key={item} value={item}>
+                        {item.split("/").pop()}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Effort</span>
+                  <select
+                    value={runEffort}
+                    onChange={(event) => changeEffort(event.currentTarget.value)}
+                  >
+                    {effortOptions.map((item) => (
+                      <option key={item} value={item}>
+                        {item === "auto" ? "Auto" : item}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span>Лимит, мин</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={24 * 60}
+                    value={runTimeout ? Math.round(runTimeout / 60) : 0}
+                    title="0 — использовать timeout провайдера"
+                    onChange={(event) => changeTimeout(Number(event.currentTarget.value || 0))}
+                  />
+                </label>
+                <label>
+                  <span>Токены</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={runTokenBudget || 0}
+                    title="0 — без лимита; счётчик из событий провайдера"
+                    onChange={(event) => changeTokenBudget(Number(event.currentTarget.value || 0))}
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            {!run ? (
+              <div className="kh-canvas-empty">
+                <Play size={18} />
+                <b>Запусков ещё не было</b>
+                <span>
+                  Запусти Kova — здесь появятся live-вывод, действия и изменённые файлы.
+                </span>
+                {canStart ? (
+                  <Button
+                    color="kova"
+                    size="xs"
+                    leftSection={<Play size={14} />}
+                    disabled={!provider}
+                    onClick={() => void start()}
+                  >
+                    Запустить
+                  </Button>
+                ) : null}
+                {!provider ? (
+                  <small>Нет доступных провайдеров. Настрой их в разделе «Агенты».</small>
+                ) : null}
+              </div>
+            ) : (
+              <>
+                <div className="kh-run-meta">
+                  <span>{run.provider_name || run.provider_id}</span>
+                  {run.model ? <span>{run.model.split("/").pop()}</span> : null}
+                  {run.isolation ? <span>{run.isolation}</span> : null}
+                  {formatRunTime(run) ? <span>{formatRunTime(run)}</span> : null}
+                  {elapsed ? <span className="kh-run-elapsed">идёт {elapsed}</span> : null}
+                  {runUsage(run) ? <span>{runUsage(run)}</span> : null}
+                  {run.status === "queued" && run.queue_position > 0 ? (
+                    <span>очередь #{run.queue_position}</span>
+                  ) : null}
+                  <span className={`kh-run-live${live ? " is-live" : ""}`}>
+                    {live ? "live" : "обновление 4 с"}
+                  </span>
+                </div>
+
+                {run.error ? (
+                  <div className="kh-canvas-error is-inline">
+                    <AlertTriangle size={13} />
+                    <span>{displayError}</span>
+                  </div>
+                ) : null}
+                {run.status === "failed" || run.status === "cancelled" || run.status === "interrupted" ? (
+                  <div className="kh-run-recovery">
+                    <div>
+                      <b>Запуск не завершился</b>
+                      <span>
+                        {displayError} Проверь лог, модель и доступ провайдера, затем
+                        попробуй снова.
+                      </span>
+                    </div>
+                    <div className="kh-run-recovery-actions">
+                      <Button
+                        variant="default"
+                        size="xs"
+                        leftSection={<FileText size={13} />}
+                        onClick={() => setLogOpen(true)}
+                      >
+                        Открыть лог
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="xs"
+                        leftSection={<Settings2 size={13} />}
+                        onClick={() => onOpenSection("Агенты")}
+                      >
+                        Сменить модель
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {run.status === "waiting_approval" && run.approval ? (
+                  <div className="kh-canvas-approval">
+                    <div>
+                      <b>Требуется разрешение</b>
+                      <small>{run.approval.tool}</small>
+                    </div>
+                    <code>
+                      {run.approval.args.command ||
+                        run.approval.args.path ||
+                        run.approval.args.preview ||
+                        "Действие агента"}
+                    </code>
+                    <div className="kh-canvas-approval-actions">
+                      <Button
+                        variant="default"
+                        size="xs"
+                        disabled={busy === "approval"}
+                        onClick={() => void decideApproval("deny")}
+                      >
+                        Отклонить
+                      </Button>
+                      <Button
+                        color="kova"
+                        size="xs"
+                        loading={busy === "approval"}
+                        onClick={() => void decideApproval("allow")}
+                      >
+                        Разрешить
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {showRunDetails || running ? (
+                  <div className="kh-run-details">
+                <div className="kh-run-tabs">
+                  <button
+                    type="button"
+                    className={runView === "flow" ? "is-active" : ""}
+                    onClick={() => setRunView("flow")}
+                  >
+                    Схема работы
+                  </button>
+                  <button
+                    type="button"
+                    className={runView === "log" ? "is-active" : ""}
+                    onClick={() => setRunView("log")}
+                  >
+                    Текст
+                  </button>
+                  <span>
+                    {(run.activity?.length ?? 0) > 0
+                      ? `${run.activity?.length} шагов`
+                      : running
+                        ? "первый шаг…"
+                        : ""}
+                  </span>
+                  <button
+                    type="button"
+                    className="kh-run-expand"
+                    onClick={() => {
+                      if (runView === "log") setLogOpen(true);
+                      else setFlowExpanded(true);
+                    }}
+                  >
+                    Развернуть
+                  </button>
+                  {!running ? (
+                    <button
+                      type="button"
+                      className="kh-run-collapse"
+                      onClick={() => setShowRunDetails(false)}
+                    >
+                      Скрыть шаги
+                    </button>
+                  ) : null}
+                </div>
+                {runView === "flow" ? (
+                  <RunFlow run={run} running={running} />
+                ) : (
+                  <pre ref={outputRef} className="kh-canvas-output">
+                    {outputTail ||
+                      (running ? "Kova работает…" : "Вывод запуска пока пуст.")}
+                  </pre>
+                )}
+
+                <div className="kh-run-files">
+                  <div className="kh-run-files-head">
+                    <b>Изменённые файлы</b>
+                    <span>
+                      {run.changes_total ||
+                        run.changes.length ||
+                        0}{" "}
+                      {tp(
+                        run.changes_total || run.changes.length || 0,
+                        ["файл", "файла", "файлов"],
+                        "file",
+                        "files",
+                      )}
+                    </span>
+                  </div>
+                  {run.changes.length === 0 ? (
+                    <small className="kh-run-no-files">
+                      {running
+                        ? "Файлы появятся после завершения запуска."
+                        : "Изменений нет."}
+                    </small>
+                  ) : (
+                    run.changes.slice(0, 12).map((change) => (
+                      <div className="kh-change" key={change.path}>
+                        <ChangeIcon status={change.status} />
+                        <span className="kh-change-path" title={change.path}>
+                          {change.path}
+                        </span>
+                        <span className="kh-change-add">+{change.additions}</span>
+                        <span className="kh-change-del">−{change.deletions}</span>
+                      </div>
+                    ))
+                  )}
+                  {run.changes_total > 12 ? (
+                    <small className="kh-run-no-files">
+                      И ещё {run.changes_total - 12} — полный список в Задачах.
+                    </small>
+                  ) : null}
+                </div>
+                  </div>
+                ) : (
+                  <div className="kh-run-summary">
+                    <span>
+                      {run.status === "succeeded"
+                        ? "Запуск завершён"
+                        : "Запуск не завершился"}
+                    </span>
+                    <small>
+                      {run.changes_total || run.changes.length || 0}{" "}
+                      {tp(
+                        run.changes_total || run.changes.length || 0,
+                        ["файл", "файла", "файлов"],
+                        "file",
+                        "files",
+                      )}{" "}
+                      · {formatRunTime(run)}
+                    </small>
+                    <button type="button" onClick={() => setShowRunDetails(true)}>
+                      Показать шаги
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          <section className="kh-canvas-card kh-canvas-preview">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <Eye size={15} />
+                Результат
+              </h2>
+              <div className="kh-preview-actions">
+                {selectedAsset || docPath || changes.length > 0 ? (
+                  <div className="kh-preview-tabs">
+                    {selectedAsset ? (
+                      <button
+                        type="button"
+                        className={previewMode === "asset" ? "is-active" : ""}
+                        onClick={() => setPreviewMode("asset")}
+                      >
+                        Ассет
+                      </button>
+                    ) : null}
+                    {docPath ? (
+                      <button
+                        type="button"
+                        className={previewMode === "doc" ? "is-active" : ""}
+                        onClick={() => setPreviewMode("doc")}
+                      >
+                        Документ
+                      </button>
+                    ) : null}
+                    {changes.length > 0 ? (
+                      <button
+                        type="button"
+                        className={previewMode === "code" ? "is-active" : ""}
+                        onClick={() => {
+                          setPreviewMode("code");
+                          if (diffIndex === null) void openDiff(0);
+                        }}
+                      >
+                        Код
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
+                {task.status === "review" || task.status === "done" ? (
+                  <Button
+                    variant="default"
+                    size="xs"
+                    leftSection={<GitBranch size={13} />}
+                    onClick={() => setFollowUpOpen(true)}
+                  >
+                    Следующая задача
+                  </Button>
+                ) : null}
+                {taskAssets.length > 1 ? (
+                  <select
+                    className="kh-preview-select"
+                    value={selectedAsset?.id ?? ""}
+                    onChange={(event) => setSelectedAssetId(event.target.value)}
+                    aria-label="Ассет"
+                  >
+                    {taskAssets.map((asset) => (
+                      <option value={asset.id} key={asset.id}>
+                        {asset.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+              </div>
+            </div>
+
+            {previewMode === "asset" && selectedAsset ? (
+              <>
+                <div className="kh-preview-meta">
+                  <b>{selectedAsset.name}</b>
+                  <span>
+                    {ASSET_TYPE_LABELS[selectedAsset.type] ?? selectedAsset.type}
+                  </span>
+                  {selectedVersion ? <span>{selectedVersion.label}</span> : null}
+                  {assetIs3d(selectedAsset) && assetPreviewUrl(selectedAsset) ? (
+                    <button
+                      type="button"
+                      className={`kh-preview-view-toggle${asset3dMode ? " is-active" : ""}`}
+                      onClick={() => setAsset3dMode((value) => !value)}
+                    >
+                      {asset3dMode ? "Рендер" : "3D"}
+                    </button>
+                  ) : null}
+                </div>
+                {asset3dMode && assetIs3d(selectedAsset) ? (
+                  <div className="kh-preview-3d">
+                    <Suspense
+                      fallback={
+                        <div className="kh-preview-empty">
+                          <Loader2 size={16} className="kh-spin" />
+                          Загрузка 3D…
+                        </div>
+                      }
+                    >
+                      <AssetViewer3D url={assetViewerUrl(selectedAsset)} />
+                    </Suspense>
+                  </div>
+                ) : assetPreviewUrl(selectedAsset) ? (
+                  <img
+                    className="kh-canvas-preview-image"
+                    src={assetPreviewUrl(selectedAsset)}
+                    alt={selectedAsset.name}
+                  />
+                ) : (
+                  <div className="kh-preview-empty">
+                    <ImageIcon size={18} />
+                    Превью ещё нет.
+                  </div>
+                )}
+              </>
+            ) : previewMode === "doc" && docPath ? (
+              <div className="kh-canvas-doc">
+                <div className="kh-canvas-doc-head">
+                  <span>{docPath}</span>
+                  {onOpenFile ? (
+                    <button type="button" onClick={() => onOpenFile(docPath)}>
+                      Открыть в файлах →
+                    </button>
+                  ) : null}
+                </div>
+                {docLoading ? (
+                  <div className="kh-preview-empty">
+                    <Loader2 size={16} className="kh-spin" />
+                    Читаю документ…
+                  </div>
+                ) : docText ? (
+                  <div
+                    className="kh-file-markdown"
+                    dangerouslySetInnerHTML={{ __html: renderMarkdown(docText) }}
+                  />
+                ) : (
+                  <div className="kh-preview-empty">
+                    <FileText size={18} />
+                    Документ пока недоступен.
+                  </div>
+                )}
+              </div>
+            ) : previewMode === "code" && changes.length > 0 ? (
+              <div className="kh-canvas-diff">
+                <div className="kh-diff-tabs">
+                  {changes.slice(0, 8).map((change, index) => (
+                    <button
+                      type="button"
+                      key={change.path}
+                      className={diffIndex === index ? "is-active" : ""}
+                      onClick={() => void openDiff(index)}
+                      title={change.path}
+                    >
+                      <ChangeIcon status={change.status} />
+                      <span>{change.path.split(/[\\/]/).pop() || change.path}</span>
+                    </button>
+                  ))}
+                </div>
+                {diffBusy ? (
+                  <div className="kh-preview-empty">
+                    <Loader2 size={16} className="kh-spin" />
+                    Загружаю патч…
+                  </div>
+                ) : diffText ? (
+                  <div className="kh-diff-pane">
+                    {diffText.split("\n").map((line, index) => (
+                      <div className={`kh-diff-line ${diffLineClass(line)}`} key={index}>
+                        {line || " "}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="kh-preview-empty">
+                    <Code2 size={18} />
+                    Выбери файл, чтобы открыть патч.
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="kh-canvas-empty">
+                <Eye size={18} />
+                <b>{running ? "Kova работает" : "Результата пока нет"}</b>
+                <span>
+                  {running
+                    ? "Превью и изменённые файлы появятся после завершения запуска."
+                    : "Превью ассета или дифф появятся после запуска."}
+                </span>
+              </div>
+            )}
+          </section>
+
+          {quality &&
+          (quality.artifacts.length > 0 ||
+            task.status === "review" ||
+            task.status === "done" ||
+            quality.status === "failed") ? (
+            <section className="kh-canvas-card kh-canvas-quality">
+              <div className="kh-canvas-card-head">
+                <h2>
+                  <ShieldCheck size={15} />
+                  Качество
+                </h2>
+                <div className="kh-quality-head">
+                  <span className={`kh-quality-status is-${quality.status}`}>
+                    {QUALITY_STATUS_LABELS[quality.status] ?? quality.status}
+                  </span>
+                  <button
+                    type="button"
+                    className="kh-quality-refresh"
+                    onClick={() => void refreshQuality()}
+                    title="Проверить снова"
+                  >
+                    {qualityBusy ? (
+                      <Loader2 size={13} className="kh-spin" />
+                    ) : (
+                      <RotateCcw size={13} />
+                    )}
+                  </button>
+                </div>
+              </div>
+              <div className="kh-quality-gates">
+                {quality.gates
+                  .filter((gate) => gate.status !== "skipped")
+                  .map((gate) => (
+                    <div className={`kh-quality-gate is-${gate.status}`} key={gate.id}>
+                      <span className="kh-quality-gate-icon">
+                        <QualityGateIcon status={gate.status} />
+                      </span>
+                      <div>
+                        <b>{gate.label}</b>
+                        {gate.detail ? <span>{gate.detail}</span> : null}
+                      </div>
+                      <small>{QUALITY_GATE_LABELS[gate.status] ?? gate.status}</small>
+                    </div>
+                  ))}
+              </div>
+              {quality.artifacts.length ? (
+                <div className="kh-quality-files">
+                  {quality.artifacts.slice(0, 8).map((artifact) => {
+                    const openable =
+                      Boolean(onOpenFile) && !artifact.path.startsWith(".hub/");
+                    return (
+                      <button
+                        type="button"
+                        key={artifact.id}
+                        disabled={!openable || !artifact.exists}
+                        onClick={() => onOpenFile?.(artifact.path)}
+                        title={artifact.path}
+                      >
+                        <FileText size={12} />
+                        <span>{artifact.path.split(/[\/]/).pop() || artifact.path}</span>
+                        <small>
+                          {artifact.exists
+                            ? `${Math.max(1, Math.round(artifact.size / 1024))} КБ`
+                            : "нет файла"}
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          <section className="kh-canvas-card kh-canvas-plan">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <ListChecks size={15} />
+                План задачи
+              </h2>
+              <span className="kh-canvas-count">{task.workflow.length}</span>
+            </div>
+            {task.workflow.length === 0 ? (
+              <div className="kh-canvas-empty is-compact">
+                <span>Шаги не заданы — Kova будет работать по цели и критериям.</span>
+              </div>
+            ) : (
+              <div className="kh-step-list">
+                {task.workflow.map((step) => (
+                  <div className={`kh-step is-${step.status}`} key={step.id}>
+                    <span className="kh-step-dot">
+                      {step.status === "done" ? (
+                        <Check size={11} />
+                      ) : step.status === "failed" ? (
+                        <AlertTriangle size={11} />
+                      ) : step.status === "active" ? (
+                        <Loader2 size={11} className="kh-spin" />
+                      ) : (
+                        <Circle size={8} />
+                      )}
+                    </span>
+                    <span className="kh-step-copy">
+                      <b>{step.title}</b>
+                      {step.prompt ? <small>{step.prompt}</small> : null}
+                    </span>
+                    <span className="kh-step-status">
+                      {STEP_STATUS_LABELS[step.status] ?? step.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+
+        <aside className="kh-canvas-side">
+          <section className="kh-canvas-card">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <CheckCircle2 size={15} />
+                Критерии
+              </h2>
+              <span className="kh-canvas-count">
+                {criteriaDone}/{task.criteria.length}
+              </span>
+            </div>
+            {task.criteria.length === 0 ? (
+              <small className="kh-canvas-muted">Критерии не заданы.</small>
+            ) : (
+              <div className="kh-criteria">
+                {task.criteria.map((criterion) => (
+                  <button
+                    type="button"
+                    className={`kh-criterion${criterion.done ? " is-done" : ""}`}
+                    key={criterion.id}
+                    aria-pressed={criterion.done}
+                    disabled={criterionBusy === criterion.id}
+                    onClick={() => void toggleCriterion(criterion.id)}
+                  >
+                    {criterion.done ? (
+                      <CheckCircle2 size={14} />
+                    ) : (
+                      <Circle size={14} />
+                    )}
+                    <span>{criterion.text}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {task.criteria.length > 0 ? (
+              <small className="kh-criteria-hint">
+                Отмечай критерии по мере проверки. При принятии Review закроются все.
+              </small>
+            ) : null}
+          </section>
+
+          <section className="kh-canvas-card kh-canvas-review">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <MessageSquare size={15} />
+                Review
+              </h2>
+              {review ? (
+                <Badge
+                  color={
+                    review.status === "accepted"
+                      ? "teal"
+                      : review.status === "rework"
+                        ? "orange"
+                        : "kova"
+                  }
+                  variant="light"
+                >
+                  {REVIEW_STATUS_LABELS[review.status] ?? review.status}
+                </Badge>
+              ) : null}
+            </div>
+            {review ? (
+              <>
+                <p className="kh-review-summary">
+                  {review.summary || "Review без описания."}
+                </p>
+                {reviewComments.length ? (
+                  <div className="kh-review-comments">
+                    {reviewComments.slice(-3).map((comment) => (
+                      <div className="kh-review-comment" key={comment.id}>
+                        <span>{comment.author || "Kova"}</span>
+                        <p>{comment.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <small className="kh-canvas-muted">Комментариев пока нет.</small>
+                )}
+                <div className="kh-review-comment-input">
+                  <textarea
+                    value={reviewCommentText}
+                    onChange={(event) => setReviewCommentText(event.currentTarget.value)}
+                    placeholder="Комментарий к Review…"
+                    rows={2}
+                  />
+                  <Button
+                    variant="default"
+                    size="xs"
+                    leftSection={<Send size={13} />}
+                    loading={reviewBusy === "comment"}
+                    disabled={!reviewCommentText.trim()}
+                    onClick={() => void sendReviewComment()}
+                  >
+                    Отправить
+                  </Button>
+                </div>
+                {quality?.status === "failed" &&
+                (review.status === "pending" || review.status === "rework") ? (
+                  <small className="kh-quality-block">
+                    Quality gates не пройдены — приёмка заблокирована. Можно исправить
+                    замечания из блока «Качество» или принять с обходом.
+                  </small>
+                ) : null}
+                {review.status === "pending" || review.status === "rework" ? (
+                  <div className="kh-review-actions">
+                    <Button
+                      variant="default"
+                      size="xs"
+                      leftSection={<ThumbsDown size={13} />}
+                      loading={reviewBusy === "rework"}
+                      onClick={() => void rework()}
+                    >
+                      На доработку
+                    </Button>
+                    <Button
+                      color="kova"
+                      size="xs"
+                      leftSection={<ThumbsUp size={13} />}
+                      loading={reviewBusy === "accept"}
+                      onClick={() => void accept()}
+                    >
+                      Принять
+                    </Button>
+                    {quality?.status === "failed" ? (
+                      <Button
+                        variant="subtle"
+                        size="xs"
+                        disabled={reviewBusy === "accept"}
+                        onClick={() => void accept(true)}
+                      >
+                        Принять всё равно
+                      </Button>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <small className="kh-canvas-muted">
+                {task.status === "done"
+                  ? "Review не создавался."
+                  : "Review появится после завершения запуска."}
+              </small>
+            )}
+            <Button
+              variant="default"
+              size="xs"
+              fullWidth
+              leftSection={<Star size={14} />}
+              onClick={() => onOpenSection("Review")}
+            >
+              Открыть Review
+            </Button>
+          </section>
+
+          <section className="kh-canvas-card">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <Camera size={15} />
+                Snapshot
+              </h2>
+              {latestSnapshot ? (
+                <span className="kh-canvas-count">{latestSnapshot.files.length}</span>
+              ) : null}
+            </div>
+            {latestSnapshotId ? (
+              <>
+                <div className="kh-snapshot-id">{latestSnapshotId}</div>
+                <div className="kh-snapshot-meta">
+                  {latestSnapshot?.reason || "Точка отката"}
+                  {latestSnapshot?.created_at
+                    ? ` · ${formatDate(latestSnapshot.created_at)}`
+                    : ""}
+                  {latestSnapshot
+                    ? ` · ${latestSnapshot.files.length} ${tp(
+                        latestSnapshot.files.length,
+                        ["файл", "файла", "файлов"],
+                        "file",
+                        "files",
+                      )}`
+                    : ""}
+                </div>
+                <Button
+                  variant="default"
+                  size="xs"
+                  fullWidth
+                  leftSection={<RotateCcw size={14} />}
+                  loading={busy === "restore"}
+                  onClick={() => void restore()}
+                >
+                  Откатить
+                </Button>
+              </>
+            ) : (
+              <small className="kh-canvas-muted">
+                {task.status === "done"
+                  ? "Снапшот не создан. Создай его в шапке, чтобы закрыть петлю."
+                  : "Снапшот появится после запуска. Можно создать вручную в шапке."}
+              </small>
+            )}
+          </section>
+        </aside>
+      </div>
+
+      <Modal
+        opened={pipelineOpen}
+        onClose={() => setPipelineOpen(false)}
+        title="Пайплайн задачи"
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        {pipeline ? (
+          <div className="kh-pipeline">
+            <div className="kh-pipeline-hero">
+              <b>{pipeline.label}</b>
+              <span>
+                {pipeline.id} · {pipeline.engine}
+              </span>
+            </div>
+            {pipeline.markers.length ? (
+              <div className="kh-pipeline-row">
+                <span>Маркеры проекта</span>
+                <div>{pipeline.markers.map((item) => <code key={item}>{item}</code>)}</div>
+              </div>
+            ) : null}
+            <div className="kh-pipeline-row">
+              <span>Исходники</span>
+              <div>{pipeline.source_roots.map((item) => <code key={item}>{item}</code>)}</div>
+            </div>
+            {pipeline.generated_roots.length ? (
+              <div className="kh-pipeline-row">
+                <span>Сгенерированное</span>
+                <div>{pipeline.generated_roots.map((item) => <code key={item}>{item}</code>)}</div>
+              </div>
+            ) : null}
+            <div className="kh-pipeline-row">
+              <span>Правила</span>
+              <ul>
+                {pipeline.rules.map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+            {pipeline.recipes.length ? (
+              <div className="kh-pipeline-row">
+                <span>Рецепты</span>
+                <ul>
+                  {pipeline.recipes.map((item) => (
+                    <li key={item.id}>
+                      <b>{item.label}</b>
+                      <code>{item.command}</code>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="kh-memory-loading">Загружаю пайплайн…</div>
+        )}
+      </Modal>
+
+      <FollowUpModal
+        opened={followUpOpen}
+        parent={task}
+        sourcePath={sourcePath}
+        engine={task.engine}
+        onClose={() => setFollowUpOpen(false)}
+        onCreated={(taskId) => {
+          onChanged();
+          onFollowUpCreated?.(taskId);
+        }}
+      />
+
+      <Modal
+        opened={logOpen}
+        onClose={() => setLogOpen(false)}
+        title="Лог запуска"
+        centered
+        size="90%"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-run-log-actions">
+          <span>Технические события запуска</span>
+          <Button
+            variant="default"
+            size="xs"
+            leftSection={<Clipboard size={13} />}
+            onClick={() => void navigator.clipboard.writeText(formattedLog)}
+          >
+            Скопировать
+          </Button>
+        </div>
+        <pre className="kh-run-log-full">{formattedLog}</pre>
+      </Modal>
+
+      <Modal
+        opened={flowExpanded}
+        onClose={() => setFlowExpanded(false)}
+        title="Схема работы"
+        centered
+        size="90%"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <RunFlow run={run} running={running} large />
+      </Modal>
+    </section>
+  );
+}

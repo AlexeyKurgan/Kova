@@ -126,6 +126,7 @@ async function notifyReview(count: number): Promise<void> {
   }
 }
 
+import { SECTIONS } from "./lib/types";
 import type {
   AssetDependency,
   AssetPassport,
@@ -152,9 +153,18 @@ import type {
   TaskStatus,
 } from "./lib/types";
 
+function initialSection(): Section {
+  const value = new URLSearchParams(window.location.search).get("section");
+  if (value === "Настройки") return "Настройки";
+  if (value && (SECTIONS as readonly string[]).includes(value)) {
+    return value as Section;
+  }
+  return "Обзор";
+}
+
 export default function App() {
   const confirm = useConfirm();
-  const [active, setActive] = useState<Section>("Обзор");
+  const [active, setActive] = useState<Section>(initialSection);
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     const saved = window.localStorage.getItem("kova-theme");
     if (saved === "dark" || saved === "light") return saved;

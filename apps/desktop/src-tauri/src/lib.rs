@@ -51,6 +51,71 @@ fn load_or_create_token() -> String {
     token
 }
 
+
+#[derive(serde::Serialize)]
+struct AttachmentFile {
+    name: String,
+    path: String,
+    size: u64,
+    data: String,
+}
+
+#[derive(serde::Serialize)]
+struct AttachmentReadResult {
+    files: Vec<AttachmentFile>,
+    skipped: Vec<String>,
+}
+
+#[tauri::command]
+fn read_attachment_files(paths: Vec<String>) -> Result<AttachmentReadResult, String> {
+    const MAX_FILE: u64 = 12 * 1024 * 1024;
+    const MAX_TOTAL: u64 = 60 * 1024 * 1024;
+    use base64::Engine as _;
+
+    let mut files = Vec::new();
+    let mut skipped = Vec::new();
+    let mut total = 0_u64;
+    for raw in paths.into_iter().take(20) {
+        let path = PathBuf::from(&raw);
+        let meta = match std::fs::metadata(&path) {
+            Ok(value) => value,
+            Err(_) => {
+                skipped.push(
+                    path.file_name()
+                        .and_then(|name| name.to_str())
+                        .unwrap_or(&raw)
+                        .to_string(),
+                );
+                continue;
+            }
+        };
+        let name = path
+            .file_name()
+            .and_then(|value| value.to_str())
+            .unwrap_or("file")
+            .to_string();
+        if !meta.is_file() || meta.len() > MAX_FILE || total + meta.len() > MAX_TOTAL {
+            skipped.push(name);
+            continue;
+        }
+        let bytes = match std::fs::read(&path) {
+            Ok(value) => value,
+            Err(_) => {
+                skipped.push(name);
+                continue;
+            }
+        };
+        total += meta.len();
+        files.push(AttachmentFile {
+            name,
+            path: raw,
+            size: meta.len(),
+            data: base64::engine::general_purpose::STANDARD.encode(bytes),
+        });
+    }
+    Ok(AttachmentReadResult { files, skipped })
+}
+
 #[tauri::command]
 fn open_editor_context(app: tauri::AppHandle, file: String, line: u32) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("main") {
@@ -157,6 +222,7 @@ pub fn run() {
             editor::open_project_folder,
             install_update,
             core_token,
+            read_attachment_files,
             open_editor_context
         ])
         .build(tauri::generate_context!())

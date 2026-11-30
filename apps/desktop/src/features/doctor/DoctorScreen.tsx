@@ -16,6 +16,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Stethoscope,
+  Code2,
   Trash2,
   Wifi,
   Wrench,
@@ -60,7 +61,10 @@ const GROUPS: Array<{ title: string; names: string[] }> = [
       "Корзина проектов",
     ],
   },
-  { title: "Инструменты", names: ["Git", "Blender"] },
+  {
+    title: "Подключения",
+    names: ["Git", "Blender", "Roblox Studio", "Kova Editor"],
+  },
   {
     title: "Безопасность",
     names: [
@@ -87,6 +91,8 @@ const ICONS: Record<string, typeof FolderTree> = {
   "Корзина проектов": Trash2,
   Git: GitBranch,
   Blender: Box,
+  "Roblox Studio": Gamepad2,
+  "Kova Editor": Code2,
   "Изоляция агентов": ShieldCheck,
   "Локальный режим": ShieldCheck,
   "Сетевой щит": Wifi,
@@ -102,6 +108,8 @@ const ICONS: Record<string, typeof FolderTree> = {
 const HINTS: Record<string, string> = {
   Git: "Установи Git — без него недоступны worktree и история изменений.",
   Blender: "Установи Blender или укажи путь в настройках Blender.",
+  "Roblox Studio": "Установи Roblox Studio, плагин Kova и запусти Studio.",
+  "Kova Editor": "Установи Kova Editor в разделе «Редактор», затем открой проект.",
   "Изоляция агентов": "Открой «Агенты» и нажми «Настроить за меня».",
   "Локальный режим": "Это нормально для облачных моделей. Включай, только если есть локальная модель.",
   "Сетевой щит": "Включи в «Агентах → Дополнительно», если он выключен.",

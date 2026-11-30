@@ -74,6 +74,7 @@ pre.diff { max-height: 520px; margin-top: 8px; }
 </div>
 <script>
 const API = 'http://127.0.0.1:8765';
+const CORE_TOKEN = __CORE_TOKEN__;
 const run = __RUN__;
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -98,7 +99,10 @@ function duration() {
 async function loadPatch(change, index, button) {
   button.disabled = true;
   try {
-    const response = await fetch(API + '/ai/runs/' + encodeURIComponent(run.id) + '/changes/' + index);
+    const response = await fetch(
+      API + '/ai/runs/' + encodeURIComponent(run.id) + '/changes/' + index,
+      CORE_TOKEN ? { headers: { 'X-Kova-Token': CORE_TOKEN } } : undefined,
+    );
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const patch = await response.text();
     const pre = document.createElement('pre');

@@ -1,10 +1,29 @@
 const vscode = require("vscode");
 const http = require("http");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const API = "http://127.0.0.1:8765";
 const CHAT_VIEW = "kova.chatView";
+
+function readCoreToken() {
+  const base =
+    process.env.APPDATA ||
+    path.join(os.homedir(), "AppData", "Roaming");
+  try {
+    const raw = fs.readFileSync(
+      path.join(base, "KovaHub", "core-token.json"),
+      "utf8",
+    );
+    const value = JSON.parse(raw);
+    return typeof value.token === "string" ? value.token : "";
+  } catch {
+    return "";
+  }
+}
+
+const CORE_TOKEN = readCoreToken();
 
 let lastEditor = null;
 let runPanel = null;
@@ -12,13 +31,15 @@ let runPanel = null;
 function request(route, method = "GET", body) {
   return new Promise((resolve, reject) => {
     const payload = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const headers = payload
+      ? { "Content-Type": "application/json", "Content-Length": payload.length }
+      : {};
+    if (CORE_TOKEN) headers["X-Kova-Token"] = CORE_TOKEN;
     const req = http.request(
       `${API}${route}`,
       {
         method,
-        headers: payload
-          ? { "Content-Type": "application/json", "Content-Length": payload.length }
-          : {},
+        headers,
       },
       (res) => {
         let data = "";
@@ -114,6 +135,7 @@ class ChatViewProvider {
     view.webview.options = { enableScripts: true };
     view.webview.html = loadHtml("chat.html", {
       __INITIAL_CHAT__: JSON.stringify(this.chatId || ""),
+      __CORE_TOKEN__: JSON.stringify(CORE_TOKEN),
     });
     view.webview.onDidReceiveMessage(async (message) => {
       if (!message) return;
@@ -212,7 +234,10 @@ async function openRunPanel(context, taskId) {
       : "/ai/runs?limit=1";
     const runs = await request(query);
     const run = Array.isArray(runs) && runs.length ? runs[0] : null;
-    const html = loadHtml("run.html", { __RUN__: safeJson(run) });
+    const html = loadHtml("run.html", {
+      __RUN__: safeJson(run),
+      __CORE_TOKEN__: JSON.stringify(CORE_TOKEN),
+    });
     if (runPanel) {
       runPanel.webview.html = html;
       runPanel.reveal(vscode.ViewColumn.Beside);

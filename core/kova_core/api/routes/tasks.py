@@ -43,6 +43,14 @@ class CreateTaskRequest(BaseModel):
     assigned_agent: str | None = None
     skills: list[str] = Field(default_factory=list)
     asset_ids: list[str] = Field(default_factory=list)
+    module: str = ""
+    run_provider: str = ""
+    run_model: str = ""
+    run_effort: str = "auto"
+    run_timeout: int = 0
+    run_token_budget: int = 0
+    parent_task_id: str = ""
+    source_artifact_path: str = ""
 
 
 class UpdateTaskRequest(BaseModel):
@@ -60,6 +68,15 @@ class UpdateTaskRequest(BaseModel):
     skills: list[str] | None = None
     validation_mode: ValidationMode | None = None
     role_id: str | None = None
+    criteria_done: list[str] | None = None
+    module: str | None = None
+    run_provider: str | None = None
+    run_model: str | None = None
+    run_effort: str | None = None
+    run_timeout: int | None = None
+    run_token_budget: int | None = None
+    parent_task_id: str | None = None
+    source_artifact_path: str | None = None
 
 
 class WorkflowStepRequest(BaseModel):
@@ -147,10 +164,15 @@ def get_trash(hub: Path = Depends(require_hub)) -> list[Task]:
 
 @router.post("", response_model=Task, status_code=201)
 def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) -> Task:
+    engine = (
+        Engine.generic
+        if payload.type in {TaskType.design, TaskType.document}
+        else payload.engine
+    )
     task = Task(
         title=payload.title,
         type=payload.type,
-        engine=payload.engine,
+        engine=engine,
         goal=payload.goal,
         criteria=[Criterion(text=text) for text in payload.criteria],
         constraints=payload.constraints,
@@ -159,6 +181,14 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         assigned_agent=payload.assigned_agent,
         skills=_validate_skills(payload.skills),
         asset_ids=[],
+        module=payload.module,
+        run_provider=payload.run_provider,
+        run_model=payload.run_model,
+        run_effort=payload.run_effort,
+        run_timeout=payload.run_timeout,
+        run_token_budget=payload.run_token_budget,
+        parent_task_id=payload.parent_task_id,
+        source_artifact_path=payload.source_artifact_path,
     )
     for asset_id in dict.fromkeys(payload.asset_ids):
         asset = get_asset(hub, asset_id)
@@ -188,6 +218,8 @@ def update_task(
         raise HTTPException(status_code=404, detail="task not found")
 
     updates = payload.model_dump(exclude_unset=True)
+    has_done_ids = "criteria_done" in updates
+    done_ids = set(updates.pop("criteria_done", None) or [])
     if "criteria" in updates:
         updates["criteria"] = [Criterion(text=text) for text in updates["criteria"]]
     if "skills" in updates:
@@ -196,6 +228,9 @@ def update_task(
     previous_status = task.status
     for key, value in updates.items():
         setattr(task, key, value)
+    if has_done_ids:
+        for criterion in task.criteria:
+            criterion.done = criterion.id in done_ids
 
     saved = save_task(hub, task)
     if saved.status is not previous_status:

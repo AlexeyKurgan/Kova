@@ -1,0 +1,169 @@
+/*
+ * Migrated classic screens keep their original structure and markup.
+ * This scope only remaps the old palette to the Home palette.
+ */
+.kh-classic-page {
+  --bg-app: var(--kh-bg);
+  --bg-sidebar: var(--kh-bg-sidebar);
+  --bg-panel: var(--kh-bg-raised);
+  --bg-card: var(--kh-bg-raised);
+  --bg-card-hover: var(--kh-bg-hover);
+  --bg-inset: var(--kh-bg-inset);
+  --bg-raised: var(--kh-bg-hover);
+  --surface: var(--kh-bg-raised);
+  --surface-2: var(--kh-bg-hover);
+  --text: var(--kh-text-strong);
+  --text-primary: var(--kh-text-strong);
+  --text-secondary: var(--kh-text-secondary);
+  --text-muted: var(--kh-text-faint);
+  --border: var(--kh-border);
+  --border-strong: var(--kh-border-strong);
+  --accent: var(--kh-gold);
+  --accent-strong: var(--kh-gold-strong);
+  --accent-ink: var(--kh-bg);
+  --accent-rgb: 224, 164, 92;
+  --success: var(--kh-success);
+  --warning: var(--kh-gold);
+  --danger: var(--kh-danger);
+  --info: var(--kh-info);
+  --success-text: #9fd9c4;
+  --warning-text: #f0d7a8;
+  --danger-text: #e29a9a;
+  --info-text: #a8c8f5;
+  color: var(--kh-text);
+}
+
+.kh-classic-page > section {
+  min-height: 0;
+  max-width: none;
+  flex: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.kh-classic-page .assets-heading-icon {
+  color: var(--kh-gold);
+}
+
+.kh-classic-page .subtitle,
+.kh-classic-page .assets-heading-copy p {
+  color: var(--kh-text-secondary);
+}
+
+/* Legacy dialogs are rendered by the old components, so remap their palette
+   locally as well. */
+.modal {
+  --bg-app: var(--kh-bg);
+  --bg-panel: var(--kh-bg-raised);
+  --bg-card: var(--kh-bg-raised);
+  --bg-card-hover: var(--kh-bg-hover);
+  --bg-inset: var(--kh-bg-inset);
+  --bg-raised: var(--kh-bg-hover);
+  --surface: var(--kh-bg-raised);
+  --surface-2: var(--kh-bg-hover);
+  --text: var(--kh-text-strong);
+  --text-primary: var(--kh-text-strong);
+  --text-secondary: var(--kh-text-secondary);
+  --text-muted: var(--kh-text-faint);
+  --border: var(--kh-border);
+  --border-strong: var(--kh-border-strong);
+  --accent: var(--kh-gold);
+  --accent-strong: var(--kh-gold-strong);
+  --accent-ink: var(--kh-bg);
+  --accent-rgb: 224, 164, 92;
+  --success: var(--kh-success);
+  --warning: var(--kh-gold);
+  --danger: var(--kh-danger);
+  --info: var(--kh-info);
+  border-color: var(--kh-border);
+  background: var(--kh-bg-raised);
+  color: var(--kh-text);
+}
+
+.modal-backdrop {
+  background: rgba(4, 6, 10, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.modal-header,
+.modal-footer {
+  border-color: var(--kh-border);
+}
+
+.modal-title {
+  color: var(--kh-text-strong);
+}
+
+.modal-body {
+  color: var(--kh-text-secondary);
+}
+
+.modal-error {
+  color: var(--kh-danger);
+}
+
+/* Classic screen headings should keep their structure but use Home type. */
+.kh-classic-page h1,
+.kh-classic-page h2,
+.kh-classic-page h3 {
+  color: var(--kh-text-strong);
+}
+
+.kh-classic-page .empty-panel,
+.kh-classic-page .pkg-card,
+.kh-classic-page .settings-card,
+.kh-classic-page .doctor-card,
+.kh-classic-page .night-card,
+.kh-classic-page .project-card {
+  border-color: var(--kh-border);
+  background: var(--kh-bg-raised);
+}
+
+.kh-classic-page .btn-secondary {
+  border-color: var(--kh-border-strong);
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-muted);
+}
+
+.kh-classic-page .btn-secondary:hover {
+  border-color: var(--kh-border-hover);
+  background: var(--kh-bg-hover);
+  color: var(--kh-text-soft);
+}
+
+.kh-classic-page .btn-primary {
+  background: var(--kh-gold);
+  color: var(--kh-bg);
+}
+
+.kh-classic-page .btn-primary:hover {
+  background: var(--kh-gold-strong);
+}
+
+.kh-classic-page .filter-select,
+.kh-classic-page .resource-search,
+.kh-classic-page .settings-row select,
+.kh-classic-page input,
+.kh-classic-page select,
+.kh-classic-page textarea {
+  border-color: var(--kh-border-soft);
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-soft);
+}
+
+.kh-classic-page .resource-search input {
+  background: transparent;
+}
+
+.kh-classic-page .task-status.is-done,
+.kh-classic-page .task-status.is-accepted {
+  color: var(--kh-success);
+}
+
+.kh-classic-page .task-status.is-review {
+  color: var(--kh-gold);
+}
+
+.kh-classic-page .task-status.is-blocked {
+  color: var(--kh-danger);
+}

@@ -182,7 +182,16 @@ def _resolve(
     task = get_task(hub, saved.task_id)
     if task is not None:
         task.status = task_status
+        if task_status is TaskStatus.done:
+            for criterion in task.criteria:
+                criterion.done = True
         save_task(hub, task)
+        try:
+            from ... import project_memory
+
+            project_memory.sync_memory(hub)
+        except (OSError, ValueError):
+            pass
 
     append_event(
         hub,
@@ -260,7 +269,32 @@ def second_opinion(review_id: str, hub: Path = Depends(require_hub)) -> ReviewTe
 
 
 @router.post("/{review_id}/accept", response_model=ReviewItem)
-def accept_review(review_id: str, hub: Path = Depends(require_hub)) -> ReviewItem:
+def accept_review(
+    review_id: str,
+    force: bool = False,
+    hub: Path = Depends(require_hub),
+) -> ReviewItem:
+    item = get_review(hub, review_id)
+    if item is not None and not force:
+        task = get_task(hub, item.task_id)
+        if task is not None:
+            from ... import quality
+
+            report = quality.evaluate_task(hub, task)
+            if report.get("status") == "failed":
+                failed = [
+                    gate
+                    for gate in report.get("gates") or []
+                    if gate.get("status") == "failed"
+                    and gate.get("severity") == "error"
+                ]
+                detail = "; ".join(
+                    f"{gate.get('label')}: {gate.get('detail')}" for gate in failed[:3]
+                )
+                raise HTTPException(
+                    status_code=409,
+                    detail="Quality gates не пройдены. " + detail,
+                )
     return _resolve(
         review_id,
         hub,

@@ -215,11 +215,93 @@ def parse_output(raw: str, provider: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def provider_error(raw: str) -> str:
+    """Extract a provider error message from JSONL output when available."""
+    for row in _parse_json_lines(raw):
+        if str(row.get("type") or "") != "error":
+            continue
+        value = row.get("error")
+        if isinstance(value, dict):
+            message = str(value.get("message") or value.get("type") or "").strip()
+        elif isinstance(value, str):
+            message = value.strip()
+        else:
+            message = ""
+        if message:
+            return message[:1000]
+    for line in raw.splitlines():
+        if "free usage limit" in line.lower():
+            return line.strip()[:1000]
+    return ""
+
+
+def _feed_line(part: dict[str, Any]) -> str:
+    tool = str(part.get("tool") or "")
+    state = part.get("state") if isinstance(part.get("state"), dict) else {}
+    data = state.get("input") if isinstance(state.get("input"), dict) else {}
+    status = str(state.get("status") or "running")
+    label = {
+        "edit": "Правка",
+        "write": "Запись",
+        "read": "Чтение",
+        "shell": "Команда",
+        "grep": "Поиск",
+        "glob": "Поиск файлов",
+        "list": "Список",
+        "webfetch": "Запрос",
+        "todowrite": "План",
+    }.get(tool, tool or "Действие")
+    detail = ""
+    for key in ("filePath", "path", "file", "command", "query", "pattern", "url"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            detail = value.strip()
+            break
+    if not detail:
+        detail = str(state.get("title") or "")
+    detail = " ".join(detail.split())
+    if len(detail) > 180:
+        detail = detail[:177] + "…"
+    icon = "✗" if status == "error" else "✓" if status in {"completed", "success"} else "→"
+    return f"{icon} {label}: {detail}" if detail else f"{icon} {label}"
+
+
+def _jsonl_feed(rows: list[dict[str, Any]]) -> str:
+    blocks: list[tuple[str, str]] = []
+    seen: dict[str, int] = {}
+    for index, row in enumerate(rows):
+        kind = str(row.get("type") or "")
+        part = row.get("part") if isinstance(row.get("part"), dict) else {}
+        part_type = str(part.get("type") or kind)
+        part_id = str(part.get("partID") or part.get("id") or "") or f"part-{index}"
+        if part_type == "text":
+            value = part.get("text")
+            text = value.strip() if isinstance(value, str) else ""
+            if text:
+                if part_id in seen:
+                    blocks[seen[part_id]] = (part_id, text)
+                else:
+                    seen[part_id] = len(blocks)
+                    blocks.append((part_id, text))
+        elif part_type == "tool" or kind == "tool_use":
+            line = _feed_line(part)
+            if line:
+                if part_id in seen:
+                    blocks[seen[part_id]] = (part_id, line)
+                else:
+                    seen[part_id] = len(blocks)
+                    blocks.append((part_id, line))
+    return "\n\n".join(text for _, text in blocks)
+
+
 def stream_display(raw: str, provider: dict[str, Any]) -> str:
     """Best-effort human-readable text while the process is still running."""
     mode = str(provider.get("output_mode") or "auto")
-    if mode == "codex-jsonl":
+    if mode in {"codex-jsonl", "jsonl-auto"}:
         rows = _parse_json_lines(raw)
+        if mode == "jsonl-auto":
+            feed = _jsonl_feed(rows)
+            return feed if feed else raw
         texts = _codex_text(rows)
         return "\n\n".join(texts) if texts else raw
     if mode == "claude-json":

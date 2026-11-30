@@ -7,12 +7,23 @@ import {
 } from "../lib/windowControls";
 
 export default function TitleBar() {
+  const legacy = new URLSearchParams(window.location.search).get("legacy") === "1";
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="titlebar-brand" data-tauri-drag-region>
         <KovaLogo size={15} />
         <span>Kova Hub</span>
       </div>
+      <button
+        type="button"
+        className="titlebar-home"
+        title={legacy ? "Открыть новый Home" : "Открыть старый интерфейс"}
+        onClick={() => {
+          window.location.href = legacy ? "/" : "/?legacy=1";
+        }}
+      >
+        {legacy ? "Дом" : "Классика"}
+      </button>
       <div className="window-controls">
         <button
           type="button"

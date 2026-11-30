@@ -35,6 +35,7 @@ import type {
   TrashProjectsResponse,
   ProviderInfo,
   ProvidersResponse,
+  QualityReport,
   ReviewComment,
   ReviewItem,
   RobloxStatus,
@@ -45,6 +46,13 @@ import type {
   SnapshotDiff,
   StyleBible,
   StyleViolation,
+  MemoryImpactItem,
+  ContextPack,
+  ProjectFileContent,
+  ProjectFileTree,
+  PipelineInfo,
+  ProjectIndex,
+  ProjectMemory,
   Task,
   TeamApplyResult,
   TeamBundle,
@@ -56,6 +64,8 @@ import type {
   UpdateTaskInput,
   ValidationResult,
   ValidationSuggestion,
+  Workflow,
+  WorkflowInput,
 } from "./types";
 
 export const CORE_URL = import.meta.env.VITE_CORE_URL ?? "http://127.0.0.1:8765";
@@ -273,6 +283,19 @@ export async function getProject(): Promise<ProjectResponse | null> {
     throw new Error(`GET /project: ${response.status}`);
   }
   return response.json() as Promise<ProjectResponse>;
+}
+
+export async function backupProject(target: string): Promise<{
+  path: string;
+  files: number;
+  bytes: number;
+  name: string;
+  engine: string;
+}> {
+  return request<{ path: string; files: number; bytes: number; name: string; engine: string }>(
+    "/project/backup",
+    { method: "POST", body: JSON.stringify({ target }) },
+  );
 }
 
 export async function updateProject(input: {
@@ -594,6 +617,76 @@ export function coreUrl(path: string): string {
   return `${CORE_URL}${path}`;
 }
 
+export async function getProjectIndex(
+  refresh = false,
+  limit = 100,
+): Promise<ProjectIndex> {
+  return request<ProjectIndex>(`/memory/index?refresh=${refresh ? "true" : "false"}&limit=${limit}`);
+}
+
+export async function getQualityReport(
+  taskId: string,
+  refresh = false,
+): Promise<QualityReport> {
+  return request<QualityReport>(
+    `/quality?task_id=${encodeURIComponent(taskId)}&refresh=${refresh ? "true" : "false"}`,
+  );
+}
+
+export async function runQualityGates(taskId: string): Promise<QualityReport> {
+  return request<QualityReport>(
+    `/quality/run?task_id=${encodeURIComponent(taskId)}`,
+    { method: "POST" },
+  );
+}
+
+export async function scanTaskArtifacts(taskId: string): Promise<QualityReport["artifacts"]> {
+  return request<QualityReport["artifacts"]>(
+    `/quality/artifacts/scan?task_id=${encodeURIComponent(taskId)}`,
+    { method: "POST" },
+  );
+}
+
+export async function getTaskPipeline(taskId: string): Promise<PipelineInfo> {
+  return request<PipelineInfo>(`/engines/pipeline?task_id=${encodeURIComponent(taskId)}`);
+}
+
+export async function getContextPack(taskId: string, limit = 12): Promise<ContextPack> {
+  return request<ContextPack>(
+    `/memory/context?task_id=${encodeURIComponent(taskId)}&limit=${limit}`,
+  );
+}
+
+export async function getProjectMemory(): Promise<ProjectMemory> {
+  return request<ProjectMemory>("/memory/project");
+}
+
+export async function getProjectRecap(days = 30): Promise<{ days: number; text: string }> {
+  return request<{ days: number; text: string }>(`/memory/recap?days=${days}`);
+}
+
+export async function getMemoryImpact(taskId: string): Promise<MemoryImpactItem[]> {
+  const response = await request<{ task_id: string; items: MemoryImpactItem[] }>(
+    `/memory/impact?task_id=${encodeURIComponent(taskId)}`,
+  );
+  return response.items;
+}
+
+export async function listProjectFiles(path = ""): Promise<ProjectFileTree> {
+  const search = new URLSearchParams();
+  if (path) search.set("path", path);
+  return request<ProjectFileTree>(`/files/tree?${search.toString()}`);
+}
+
+export async function readProjectFile(path: string): Promise<ProjectFileContent> {
+  const search = new URLSearchParams({ path });
+  return request<ProjectFileContent>(`/files/content?${search.toString()}`);
+}
+
+export function projectFileUrl(path: string, version = ""): string {
+  return mediaUrl("/files/raw", { path, v: version });
+}
+
 export function mediaUrl(
   path: string,
   params: Record<string, string | number | undefined> = {},
@@ -734,6 +827,11 @@ export async function chatEventsUrl(chatId?: string): Promise<string> {
     ? `${CORE_URL}/chats/${encodeURIComponent(chatId)}/events`
     : `${CORE_URL}/chats/events`;
   return tokenizedUrl(base);
+}
+
+export async function runEventsUrl(runId: string): Promise<string> {
+  await ensureToken();
+  return tokenizedUrl(`${CORE_URL}/ai/runs/${encodeURIComponent(runId)}/events`);
 }
 
 export async function listSkills(): Promise<Skill[]> {
@@ -1020,10 +1118,14 @@ export async function getSecondOpinion(reviewId: string): Promise<string> {
   return result.text;
 }
 
-export async function acceptReview(reviewId: string): Promise<ReviewItem> {
-  return request<ReviewItem>(`/review/${encodeURIComponent(reviewId)}/accept`, {
-    method: "POST",
-  });
+export async function acceptReview(
+  reviewId: string,
+  force = false,
+): Promise<ReviewItem> {
+  return request<ReviewItem>(
+    `/review/${encodeURIComponent(reviewId)}/accept?force=${force ? "true" : "false"}`,
+    { method: "POST" },
+  );
 }
 
 export async function reworkReview(reviewId: string): Promise<ReviewItem> {
@@ -1088,6 +1190,24 @@ export async function updateProvider(
     timeout?: number;
     token_budget?: number;
     models?: string[];
+    default_model?: string;
+    default_effort?: string;
+    models_args?: string[];
+    read_only_args?: string[];
+    resume_args?: string[];
+    session_regex?: string;
+    output_mode?: string;
+    kind?: string;
+    api_url?: string;
+    api_model?: string;
+    api_style?: string;
+    api_max_tokens?: number;
+    catalog_id?: string;
+    gcp_project?: string;
+    gcp_region?: string;
+    aws_region?: string;
+    api_key?: string;
+    delete_key?: boolean;
     set_default?: boolean;
   },
 ): Promise<ProviderInfo> {
@@ -1124,6 +1244,9 @@ export async function startAiRun(input: {
   snapshot: boolean;
   message?: string;
   model?: string;
+  effort?: string;
+  timeout?: number;
+  token_budget?: number;
   handoff_from_session?: string;
   read_only?: boolean;
   workflow_step_id?: string;
@@ -1392,4 +1515,48 @@ export async function rollbackTeam(): Promise<{
 
 export async function getTeamHistory(): Promise<TeamHistory> {
   return request<TeamHistory>("/team/history");
+}
+
+
+export async function listWorkflows(): Promise<Workflow[]> {
+  return request<Workflow[]>("/workflows");
+}
+
+export async function createWorkflow(input: WorkflowInput): Promise<Workflow> {
+  return request<Workflow>("/workflows", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateWorkflow(
+  workflowId: string,
+  input: WorkflowInput,
+): Promise<Workflow> {
+  return request<Workflow>(`/workflows/${encodeURIComponent(workflowId)}`, {
+    method: "PUT",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteWorkflow(workflowId: string): Promise<void> {
+  await request<void>(`/workflows/${encodeURIComponent(workflowId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function duplicateWorkflow(workflowId: string): Promise<Workflow> {
+  return request<Workflow>(`/workflows/${encodeURIComponent(workflowId)}/duplicate`, {
+    method: "POST",
+  });
+}
+
+export async function createTaskFromWorkflow(
+  workflowId: string,
+  title = "",
+): Promise<Task> {
+  return request<Task>(`/workflows/${encodeURIComponent(workflowId)}/task`, {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
 }

@@ -32,6 +32,8 @@ class TaskType(StrEnum):
     code = "code"
     level = "level"
     export = "export"
+    design = "design"
+    document = "document"
 
 
 class AgentMode(StrEnum):

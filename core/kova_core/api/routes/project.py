@@ -14,6 +14,7 @@ from ...storage.projects import (
     save_project,
 )
 from ...storage.registry import register
+from ...sharing import ShareError, export_project
 
 router = APIRouter(prefix="/project", tags=["project"])
 
@@ -37,6 +38,18 @@ class ProjectResponse(BaseModel):
     project: Project
     path: str
     git_repo: bool = False
+
+
+class BackupRequest(BaseModel):
+    target: str
+
+
+class BackupResult(BaseModel):
+    path: str
+    files: int
+    bytes: int
+    name: str
+    engine: str
 
 
 def _response(project: Project, hub: Path) -> ProjectResponse:
@@ -83,6 +96,20 @@ def update_project_route(payload: UpdateProjectRequest) -> ProjectResponse:
         )[:50]
     save_project(hub, project)
     return _response(project, hub)
+
+
+@router.post("/backup", response_model=BackupResult)
+def backup_project_route(payload: BackupRequest) -> BackupResult:
+    hub = read_active_hub()
+    if hub is None:
+        raise HTTPException(status_code=404, detail="no active project")
+    try:
+        result = export_project(hub.parent, Path(payload.target))
+    except ShareError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return BackupResult(**result)
 
 
 @router.post("/open", response_model=ProjectResponse)

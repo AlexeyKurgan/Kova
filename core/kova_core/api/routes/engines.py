@@ -15,6 +15,9 @@ from ...packages import store
 from ...storage.assets import get_asset
 from ...storage.ledger import append_event
 from ..deps import require_hub
+from ...engines import adapters
+from ...storage.projects import load_project
+from ...storage.tasks import get_task
 
 router = APIRouter(prefix="/engines", tags=["engines"])
 
@@ -31,6 +34,17 @@ def list_engines(hub: Path = Depends(require_hub)) -> list[dict[str, object]]:
         detect_engine(engine, hub.parent).model_dump(mode="json")
         for engine in SUPPORTED
     ]
+
+
+@router.get("/pipeline")
+def task_pipeline(
+    task_id: str,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    task = get_task(hub, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    return adapters.public_pipeline(hub, task, load_project(hub))
 
 
 @router.get("/{engine}")

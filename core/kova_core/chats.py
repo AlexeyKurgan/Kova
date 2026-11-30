@@ -29,8 +29,9 @@ MAX_CONTEXT_TASKS = 40
 MAX_HISTORY = 14
 MAX_PROMPT_CHARS = 24_000
 MAX_ACTIONS = 3
-MAX_ATTACHMENTS = 4
+MAX_ATTACHMENTS = 20
 MAX_ATTACHMENT_BYTES = 12_000_000
+MAX_ATTACHMENT_TOTAL = 60_000_000
 MAX_ATTACHMENT_TEXT = 20_000
 SUBSCRIBERS: dict[str, set[queue.Queue[str]]] = {}
 GLOBAL_SUBSCRIBERS: set[queue.Queue[str]] = set()
@@ -109,7 +110,15 @@ def _attachment_kind(mime: str, name: str = "") -> str:
         return "video"
     if value.startswith("text/") or value in {"application/json", "application/xml"}:
         return "text"
-    if suffix in {".txt", ".md", ".json", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".csv", ".cs", ".lua", ".py", ".ts", ".tsx", ".js", ".jsx", ".html", ".css", ".glsl", ".hlsl", ".shader", ".xml"}:
+    if suffix in {
+        ".txt", ".md", ".markdown", ".json", ".jsonl", ".yaml", ".yml",
+        ".toml", ".ini", ".cfg", ".csv", ".tsv", ".cs", ".lua", ".luau",
+        ".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".html",
+        ".css", ".scss", ".less", ".glsl", ".hlsl", ".shader", ".xml",
+        ".java", ".kt", ".kts", ".rs", ".go", ".rb", ".php", ".swift",
+        ".sql", ".vue", ".svelte", ".dart", ".sh", ".ps1", ".bat",
+        ".dockerfile", ".gitignore", ".env.example",
+    }:
         return "text"
     return "file"
 
@@ -120,6 +129,7 @@ def save_attachments(
     items: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
+    total = 0
     directory = attachments_dir(hub, chat_id)
     for item in items[:MAX_ATTACHMENTS]:
         name = str(item.get("name") or "file").strip()[:160] or "file"
@@ -133,6 +143,9 @@ def save_attachments(
             continue
         if not payload or len(payload) > MAX_ATTACHMENT_BYTES:
             continue
+        if total + len(payload) > MAX_ATTACHMENT_TOTAL:
+            continue
+        total += len(payload)
         attachment_id = new_id("att")
         suffix = Path(name).suffix.lower()
         if len(suffix) > 12 or any(ch in suffix for ch in "/\\"):
@@ -428,8 +441,15 @@ def _task_context(hub: Path, chat: dict[str, Any]) -> str:
                 lines.append(f"Скиллы: {', '.join(task.skills)}")
             if task.next_step:
                 lines.append(f"Следующий шаг: {task.next_step}")
-    return "\n".join(lines)
+    try:
+        from . import project_memory
 
+        brief = str(project_memory.snapshot(hub).get("brief") or "").strip()
+        if brief:
+            lines += ["", "Память проекта:", brief]
+    except (OSError, ValueError):
+        pass
+    return "\n".join(lines)
 
 def _history(chat: dict[str, Any], budget: int) -> str:
     blocks: list[str] = []
@@ -467,7 +487,7 @@ def _actions_hint() -> str:
         " Если пользователь просит создать или обновить задачу, либо запустить агента, "
         "предложи действие отдельным блоком в конце ответа:" + nl + nl
         + fence + "kova-action" + nl
-        + '{"action":"create_task","title":"...","goal":"...","criteria":["..."]}' + nl
+        + '{"action":"create_task","title":"...","goal":"...","criteria":["..."],"type":"model|animation|effect|texture|code|level|export|design|document","module":"..."}' + nl
         + fence + nl + nl
         + "Доступные действия: create_task (title, goal, criteria, type), "
         + "update_task (task_id, status, next_step, goal), "
@@ -1128,7 +1148,7 @@ def cancel_chat(hub: Path, chat_id: str) -> dict[str, Any] | None:
 
 
 def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
-    from .domain.enums import TaskStatus, TaskType
+    from .domain.enums import Engine, TaskStatus, TaskType
     from .domain.ledger import LedgerEvent
     from .domain.task import Criterion, Task
     from .storage.ledger import append_event
@@ -1140,11 +1160,66 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
 
     if kind == "create_task":
         project = load_project(hub)
+        title = str(payload.get("title") or "Задача из чата")[:200]
+        goal = str(payload.get("goal") or "")
+        raw_type = str(payload.get("type") or "").strip().lower()
+        type_aliases = {
+            "документ": "document",
+            "документация": "document",
+            "док": "document",
+            "doc": "document",
+            "docs": "document",
+            "text": "document",
+            "gdd": "document",
+            "дизайн": "design",
+            "модель": "model",
+            "анимация": "animation",
+            "эффект": "effect",
+            "текстура": "texture",
+            "код": "code",
+            "уровень": "level",
+            "экспорт": "export",
+        }
+        if not raw_type:
+            haystack = f"{title} {goal}".lower()
+            if any(word in haystack for word in ("gdd", "документ", "документац", "markdown", ".md")):
+                raw_type = "document"
+            elif any(word in haystack for word in ("дизайн", "концепц", "game design", "механик")):
+                raw_type = "design"
+            elif any(word in haystack for word in ("анимац", "animation", "риг", "rig")):
+                raw_type = "animation"
+            elif any(word in haystack for word in ("текстур", "texture", "uv", "материал")):
+                raw_type = "texture"
+            elif any(word in haystack for word in ("модел", "model", "меш", "mesh", "скульпт")):
+                raw_type = "model"
+            elif any(word in haystack for word in ("эффект", "effect", "vfx", "частиц")):
+                raw_type = "effect"
+            elif any(word in haystack for word in ("уровень", "level", "локац")):
+                raw_type = "level"
+            elif any(word in haystack for word in ("экспорт", "export", "fbx", "gltf")):
+                raw_type = "export"
+            else:
+                raw_type = "code"
+        try:
+            task_type = TaskType(type_aliases.get(raw_type, raw_type))
+        except ValueError:
+            task_type = TaskType.code
+        haystack = f"{title} {goal}".lower()
+        if task_type in {TaskType.design, TaskType.code} and any(
+            word in haystack for word in ("gdd", "документ", "документац", "markdown", ".md")
+        ):
+            task_type = TaskType.document
+        task_engine = (
+            Engine.generic
+            if task_type in {TaskType.design, TaskType.document}
+            else project.engine
+        )
         task = Task(
-            title=str(payload.get("title") or "Задача из чата")[:200],
-            type=TaskType(str(payload.get("type") or "code")),
-            engine=project.engine,
-            goal=str(payload.get("goal") or ""),
+            title=title,
+            type=task_type,
+            engine=task_engine,
+            module=str(payload.get("module") or "")[:80],
+            goal=goal,
             criteria=[
                 Criterion(text=str(item))
                 for item in (payload.get("criteria") or [])
@@ -1269,14 +1344,17 @@ def decide_action(
                 break
         if target is None:
             raise KeyError("action not found")
-        if target.get("status") != "pending":
+        if target.get("status") not in {"pending", "failed"}:
             raise RuntimeError("действие уже обработано")
         if decision == "reject":
             target["status"] = "rejected"
+            target["error"] = ""
             chat["updated_at"] = _now()
             _save(hub, chat)
             return chat
         target["status"] = "approved"
+        target["result"] = {}
+        target["error"] = ""
         chat["updated_at"] = _now()
         _save(hub, chat)
 

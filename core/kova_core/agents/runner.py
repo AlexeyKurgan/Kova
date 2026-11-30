@@ -10,17 +10,19 @@ from typing import Any
 from ..domain.enums import IsolationMode, TaskStatus
 from ..domain.ids import new_id
 from ..domain.ledger import LedgerEvent
-from ..storage.capsules import build_capsule, capsule_text, save_capsule
+from ..storage.capsules import build_capsule, capsule_text, save_capsule, uses_blender
 from ..storage.ledger import append_event
 from ..storage.projects import load_project
 from ..storage.responses import record_response
 from ..storage.snapshots import create_snapshot, diff_snapshot
 from ..storage.tasks import get_task, save_task
 from .. import skills as skill_store
-from . import handoffs, routing, sessions, usage as usage_report, worktrees
+from . import events, handoffs, routing, sessions, usage as usage_report, worktrees
 from .api_agent import run_agent
 from .api_provider import RunCancelled
-from .cli_output import parse_output, stream_display
+from .activity import extract_activity
+from .cli_output import parse_output, provider_error, stream_display
+from .model_catalog import apply_effort
 from .providers import build_command, build_resume_command, get_provider, provider_env
 from ..security.egress import EgressGuard, apply_guard_env, egress_hosts
 from ..security.job import ProcessJail, kill_process_group, spawn_kwargs
@@ -119,8 +121,10 @@ def _update(hub: Path, run_id: str, **changes: Any) -> dict[str, Any] | None:
             except (OSError, ValueError):
                 return None
         record.update(changes)
+        record["revision"] = int(record.get("revision") or 0) + 1
         RUNS[run_id] = record
     _save(hub, record)
+    events.publish(run_id, immediate=any(key != "output" for key in changes))
     return record
 
 
@@ -160,6 +164,7 @@ def reconcile_runs(hub: Path) -> None:
             payload["finished_at"] = _now()
             payload["error"] = reason
             payload["interrupted_reason"] = reason
+            payload["revision"] = int(payload.get("revision") or 0) + 1
             _save(hub, payload)
             sessions.finish_session(hub, str(payload.get("session_id") or ""), "interrupted")
             append_event(
@@ -220,6 +225,24 @@ def _prompt_for(
     capsule = build_capsule(task, project)
     text = capsule_text(capsule, task, project, hub)
     save_capsule(hub, capsule, text)
+    try:
+        from .. import project_memory
+
+        memory = project_memory.context_text(hub, task, max_chars=3600)
+        if memory:
+            text = text + chr(10) * 2 + memory
+        from .. import project_index
+
+        files = project_index.context_text(hub, task, max_files=8)
+        if files:
+            text = text + chr(10) * 2 + files
+        from ..engines import adapters
+
+        pipeline = adapters.context_text(hub, task, project)
+        if pipeline:
+            text = text + chr(10) * 2 + pipeline
+    except (OSError, ValueError):
+        pass
     root = root or hub.parent
     header = (
         "Ты — AI-агент внутри Kova Hub.\n"
@@ -230,16 +253,20 @@ def _prompt_for(
         "используй их инструкции ниже. Изменяй файлы напрямую, "
         "не спрашивай подтверждения на каждое действие, но не выходи за рамки задачи. "
         "В конце выведи краткий отчёт: что изменено, что проверено и что осталось.\n"
-        "\n"
-        "## Kova API (локально)\n"
-        "- GET http://127.0.0.1:8765/blender/status — установлен ли Blender и подключён ли мост.\n"
-        "- POST http://127.0.0.1:8765/blender/build с JSON {\"model\":\"<Model>\",\"view\":\"iso\"} — "
-        "запустить скрипт модели, QA и рендер. Возвращает output, qa и preview.\n"
-        "- POST http://127.0.0.1:8765/blender/run с JSON {\"model\":\"<Model>\"} — только запуск скрипта.\n"
-        "Пример: curl -s -X POST http://127.0.0.1:8765/blender/build "
-        "-H \"Content-Type: application/json\" -d \"{\\\"model\\\":\\\"Sword\\\"}\"\n"
-        "\n"
     )
+    if uses_blender(task):
+        header += (
+            "\n## Kova API (локально)\n"
+            "Токен локального API лежит в переменной окружения KOVA_CORE_TOKEN. "
+            "Передавай его в заголовке X-Kova-Token.\n"
+            "- GET http://127.0.0.1:8765/blender/status — установлен ли Blender и подключён ли мост.\n"
+            "- POST http://127.0.0.1:8765/blender/build с JSON {\"model\":\"<Model>\",\"view\":\"iso\"} — "
+            "запустить скрипт модели, QA и рендер. Возвращает output, qa и preview.\n"
+            "- POST http://127.0.0.1:8765/blender/run с JSON {\"model\":\"<Model>\"} — только запуск скрипта.\n"
+            "Пример: curl -s -X POST http://127.0.0.1:8765/blender/build "
+            "-H \"X-Kova-Token: $KOVA_CORE_TOKEN\" "
+            "-H \"Content-Type: application/json\" -d \"{\\\"model\\\":\\\"Sword\\\"}\"\n"
+        )
     if read_only:
         header += (
             "Режим «только чтение»: не изменяй файлы и не запускай команды, "
@@ -267,6 +294,8 @@ def _execute(
     prompt: str,
     argv: list[str],
     cwd: Path,
+    timeout_override: int = 0,
+    token_budget: int = 0,
 ) -> None:
     current = get_run(hub, run_id) or {}
     if current.get("shutdown_requested"):
@@ -300,7 +329,7 @@ def _execute(
         started_at=_now(),
         queue_position=0,
     )
-    timeout = int(provider.get("timeout") or 1800)
+    timeout = int(timeout_override or provider.get("timeout") or 1800)
     guard: EgressGuard | None = None
     try:
         project = load_project(hub)
@@ -318,6 +347,8 @@ def _execute(
         env = apply_guard_env(env, guard)
     chunks: list[str] = []
     chunks_lock = threading.Lock()
+    usage_total = [0]
+    token_exceeded = [False]
 
     try:
         use_stdin = bool(provider.get("prompt_via_stdin"))
@@ -351,17 +382,40 @@ def _execute(
                 with chunks_lock:
                     chunks.append(line)
                     text = "".join(chunks)
+                if token_budget > 0 and line.strip().startswith("{"):
+                    try:
+                        event = json.loads(line)
+                    except ValueError:
+                        event = None
+                    if isinstance(event, dict) and event.get("type") == "step_finish":
+                        part = event.get("part") if isinstance(event.get("part"), dict) else {}
+                        tokens = part.get("tokens") if isinstance(part.get("tokens"), dict) else event.get("tokens")
+                        if isinstance(tokens, dict):
+                            used = sum(
+                                int(tokens.get(key) or 0)
+                                for key in ("input", "output", "reasoning")
+                            )
+                            usage_total[0] += used
+                            if usage_total[0] > token_budget and not token_exceeded[0]:
+                                token_exceeded[0] = True
+                                _kill(process)
                 now = time.monotonic()
                 if now - last_flush >= 0.35:
                     _update(
                         hub,
                         run_id,
                         output=stream_display(text, provider)[-400_000:],
+                        activity=extract_activity(text, provider),
                     )
                     last_flush = now
             with chunks_lock:
                 text = "".join(chunks)
-            _update(hub, run_id, output=stream_display(text, provider)[-400_000:])
+            _update(
+                hub,
+                run_id,
+                output=stream_display(text, provider)[-400_000:],
+                activity=extract_activity(text, provider),
+            )
 
         reader = threading.Thread(
             target=drain,
@@ -407,6 +461,16 @@ def _execute(
 
         reader.join(timeout=3)
         output = "".join(chunks)
+        if token_exceeded[0]:
+            _finish(
+                hub,
+                run_id,
+                status="failed",
+                output=output,
+                exit_code=process.returncode,
+                error=f"превышен лимит токенов: {usage_total[0]} из {token_budget}",
+            )
+            return
         current = get_run(hub, run_id) or {}
         if current.get("shutdown_requested"):
             return
@@ -667,6 +731,7 @@ def _finish(
     record = get_run(hub, run_id) or {}
     finished = _now()
     provider = get_provider(str(record.get("provider_id") or "")) or {}
+    raw_output = output
     parsed = parse_output(output, provider)
     output = str(parsed.get("display") or output)
     cli_session_id = str(parsed.get("session_id") or record.get("cli_session_id") or "")
@@ -695,6 +760,8 @@ def _finish(
             changes_error = str(exc)
     else:
         changes_error = "Снапшот не создавался: дифф изменений недоступен."
+    if status != "succeeded" and not error:
+        error = provider_error(raw_output)
     limit = 400_000
     clipped = output if len(output) <= limit else output[:limit] + "\n\n[вывод обрезан]"
     log_path = ""
@@ -745,6 +812,8 @@ def _finish(
                 },
             ),
         )
+    sessions.set_cli_session(hub, str(record.get("session_id") or ""), cli_session_id)
+    sessions.finish_session(hub, str(record.get("session_id") or ""), status)
     _update(
         hub,
         run_id,
@@ -766,6 +835,7 @@ def _finish(
         usage=usage,
         actions=actions,
         approval=None,
+        activity=extract_activity(raw_output, provider, final=True),
     )
     step_id = str(record.get("workflow_step_id") or "")
     if step_id:
@@ -782,8 +852,28 @@ def _finish(
                     else "pending"
                 )
                 save_task(hub, task)
-    sessions.set_cli_session(hub, str(record.get("session_id") or ""), cli_session_id)
-    sessions.finish_session(hub, str(record.get("session_id") or ""), status)
+    task_id = str(record.get("task_id") or "")
+    task = get_task(hub, task_id) if task_id else None
+    if (
+        task is not None
+        and status in {"failed", "cancelled", "interrupted"}
+        and task.status not in {TaskStatus.done, TaskStatus.archived}
+    ):
+        task.status = TaskStatus.blocked if status == "failed" else TaskStatus.ready
+        save_task(hub, task)
+    try:
+        from .. import project_memory
+
+        final_record = get_run(hub, run_id) or record
+        if task is not None:
+            project_memory.update_from_run(hub, task, final_record)
+            from .. import project_index, quality
+
+            project_index.scan(hub)
+            quality.after_run(hub, task, final_record)
+    except (OSError, ValueError):
+        pass
+
 
 
 def _prepare_handoff(
@@ -855,6 +945,9 @@ def start_run(
     snapshot: bool = True,
     message: str = "",
     model: str | None = None,
+    effort: str = "",
+    timeout_override: int = 0,
+    token_budget: int = 0,
     handoff_from_session: str | None = None,
     read_only: bool = False,
     resume_from_session: str | None = None,
@@ -888,6 +981,8 @@ def start_run(
         raise RuntimeError("выберите модель для этого провайдера")
     if is_api and not provider.get("api_model"):
         raise RuntimeError("не задана API-модель")
+    if effort and model:
+        model = apply_effort(provider, model, effort)
     if is_api and tool_policy not in {"read-only", "workspace", "auto"}:
         raise RuntimeError("неизвестная политика инструментов")
     if is_api and read_only:
@@ -913,9 +1008,10 @@ def start_run(
                 f"{used} из {provider_budget}"
             )
 
+    task.assigned_agent = str(provider.get("name") or provider.get("id") or "")
     if task.status not in {TaskStatus.archived, TaskStatus.done}:
         task.status = TaskStatus.working
-        save_task(hub, task)
+    save_task(hub, task)
 
     workflow_step = None
     if workflow_step_id:
@@ -1107,6 +1203,9 @@ def start_run(
         "command": provider.get("api_url") if is_api else provider.get("command"),
         "args": [] if is_api else provider.get("args"),
         "model": model or (str(provider.get("api_model") or "") if is_api else ""),
+        "effort": effort,
+        "timeout": timeout_override,
+        "token_budget": token_budget,
         "handoff_id": str(handoff["id"]) if handoff else "",
         "changes": [],
         "changes_total": 0,
@@ -1161,7 +1260,7 @@ def start_run(
         target=_execute_api if is_api else _execute,
         args=(hub, run_id, provider, prompt, cwd, tool_policy)
         if is_api
-        else (hub, run_id, provider, prompt, argv, cwd),
+        else (hub, run_id, provider, prompt, argv, cwd, timeout_override, token_budget),
         daemon=True,
         name=f"kova-run-{run_id}",
     )

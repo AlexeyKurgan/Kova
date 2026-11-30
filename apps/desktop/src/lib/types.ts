@@ -48,7 +48,9 @@ export type TaskType =
   | "texture"
   | "code"
   | "level"
-  | "export";
+  | "export"
+  | "design"
+  | "document";
 
 export type AgentMode = "clipboard" | "cli" | "api" | "local" | "mcp";
 
@@ -249,6 +251,14 @@ export type Task = {
   validation: ValidationCommand[];
   validation_mode: ValidationMode;
   role_id: string;
+  module: string;
+  run_provider: string;
+  run_model: string;
+  run_effort: string;
+  run_timeout: number;
+  run_token_budget: number;
+  parent_task_id: string;
+  source_artifact_path: string;
   workflow: WorkflowStep[];
   asset_ids: string[];
   created_at: string;
@@ -266,6 +276,14 @@ export type CreateTaskInput = {
   goal: string;
   criteria: string[];
   asset_ids?: string[];
+  module?: string;
+  run_provider?: string;
+  run_model?: string;
+  run_effort?: string;
+  run_timeout?: number;
+  run_token_budget?: number;
+  parent_task_id?: string;
+  source_artifact_path?: string;
 };
 
 export type UpdateTaskInput = {
@@ -274,6 +292,11 @@ export type UpdateTaskInput = {
   goal?: string;
   next_step?: string;
   criteria?: string[];
+  criteria_done?: string[];
+  module?: string;
+  run_provider?: string;
+  run_model?: string;
+  run_effort?: string;
   skills?: string[];
   validation_mode?: ValidationMode;
   role_id?: string;
@@ -580,6 +603,7 @@ export type AiRun = {
   provider_id: string;
   provider_name: string;
   status: AiRunStatus;
+  revision?: number;
   created_at: string;
   started_at: string;
   finished_at: string;
@@ -597,6 +621,9 @@ export type AiRun = {
   pid: number | null;
   interrupted_reason: string;
   model: string;
+  effort?: string;
+  timeout?: number;
+  token_budget?: number;
   handoff_id: string;
   changes: Array<{
     path: string;
@@ -633,6 +660,7 @@ export type AiRun = {
   cli_session_id: string;
   usage: Record<string, unknown> | null;
   actions: AgentAction[];
+  activity?: ChatActivity[];
 };
 
 export type AgentSession = {
@@ -1201,4 +1229,193 @@ export type TeamHistoryRow = {
 export type TeamHistory = {
   space: TeamStatus;
   history: TeamHistoryRow[];
+};
+
+export type WorkflowRecipeStep = {
+  title: string;
+  prompt: string;
+};
+
+export type Workflow = {
+  id: string;
+  name: string;
+  description: string;
+  engine: Engine;
+  type: TaskType;
+  goal: string;
+  criteria: string[];
+  constraints: string[];
+  skills: string[];
+  steps: WorkflowRecipeStep[];
+  tags: string[];
+  builtin: boolean;
+  package_id: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type WorkflowInput = {
+  name: string;
+  description?: string;
+  engine: Engine;
+  type: TaskType;
+  goal?: string;
+  criteria?: string[];
+  constraints?: string[];
+  skills?: string[];
+  steps?: WorkflowRecipeStep[];
+  tags?: string[];
+};
+
+export type ProjectFileEntry = {
+  name: string;
+  path: string;
+  kind: "file" | "dir";
+  size: number;
+  modified_at: string;
+};
+
+export type ProjectFileTree = {
+  path: string;
+  parent: string;
+  entries: ProjectFileEntry[];
+};
+
+export type ProjectFileContent = {
+  path: string;
+  name: string;
+  size: number;
+  modified_at: string;
+  kind: "markdown" | "text" | "image" | "binary";
+  text: string;
+};
+
+export type MemoryTaskSummary = {
+  id: string;
+  title: string;
+  status: string;
+  module: string;
+  agent: string;
+  summary: string;
+  criteria?: string;
+  files: string[];
+  at: string;
+  parent_task_id: string;
+  source_artifact_path: string;
+  run_id: string;
+  error: string;
+};
+
+export type MemoryModule = {
+  name: string;
+  updated_at: string;
+  tasks: Array<{
+    id: string;
+    title: string;
+    status: string;
+    summary: string;
+    at: string;
+  }>;
+  files: string[];
+  agents: string[];
+};
+
+export type ProjectMemory = {
+  version: number;
+  updated_at: string;
+  brief: string;
+  modules: Record<string, MemoryModule>;
+  tasks: Record<string, MemoryTaskSummary>;
+};
+
+export type MemoryImpactItem = {
+  id: string;
+  title: string;
+  status: string;
+  module: string;
+  reason: string;
+};
+
+export type ProjectIndexFile = {
+  path: string;
+  kind: string;
+  ext: string;
+  size: number;
+  modified_at: string;
+};
+
+export type ProjectIndex = {
+  updated_at: string;
+  total: number;
+  counts: Record<string, number>;
+  files: ProjectIndexFile[];
+};
+
+export type ContextPackFile = ProjectIndexFile & {
+  score: number;
+  snippet?: string;
+};
+
+export type ContextPack = {
+  task_id: string;
+  module: string;
+  terms: string[];
+  files: ContextPackFile[];
+  estimated_tokens: number;
+  total_indexed: number;
+};
+
+export type PipelineRecipe = {
+  id: string;
+  label: string;
+  command: string;
+};
+
+export type PipelineInfo = {
+  id: string;
+  label: string;
+  engine: string;
+  source_roots: string[];
+  generated_roots: string[];
+  rules: string[];
+  recipes: PipelineRecipe[];
+  markers: string[];
+};
+
+export type QualityArtifact = {
+  id: string;
+  task_id: string;
+  run_id: string;
+  path: string;
+  kind: string;
+  origin: string;
+  status: string;
+  size: number;
+  hash: string;
+  exists: boolean;
+  created_at: string;
+};
+
+export type QualityGate = {
+  id: string;
+  label: string;
+  status: "passed" | "warning" | "failed" | "skipped";
+  severity: "error" | "warning" | "info";
+  detail: string;
+  path: string;
+};
+
+export type QualityReport = {
+  task_id: string;
+  run_id: string;
+  evaluated_at: string;
+  status: "passed" | "warning" | "failed";
+  gates: QualityGate[];
+  artifacts: QualityArtifact[];
+  counts: {
+    passed: number;
+    warnings: number;
+    failed: number;
+    artifacts: number;
+  };
 };

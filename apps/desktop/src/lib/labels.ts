@@ -51,6 +51,8 @@ const TASK_TYPE_LABELS_BASE: Record<TaskType, string> = {
   code: "Код",
   level: "Уровень",
   export: "Экспорт",
+  design: "Дизайн",
+  document: "Документ",
 };
 
 export const TASK_TYPE_LABELS = translated(TASK_TYPE_LABELS_BASE);

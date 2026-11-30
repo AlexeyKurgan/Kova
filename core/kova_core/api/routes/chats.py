@@ -41,7 +41,7 @@ class ChatAttachmentInput(BaseModel):
 
 class ChatMessageRequest(BaseModel):
     text: str = Field(default="", max_length=20_000)
-    attachments: list[ChatAttachmentInput] = Field(default_factory=list)
+    attachments: list[ChatAttachmentInput] = Field(default_factory=list, max_length=20)
 
 
 class ChatActionDecision(BaseModel):

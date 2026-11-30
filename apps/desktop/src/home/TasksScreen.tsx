@@ -1,0 +1,714 @@
+import { useEffect, useMemo, useState } from "react";
+import { Button, Modal, Select, TextInput, Textarea } from "@mantine/core";
+import {
+  ArrowUpRight,
+  Bot,
+  ChevronDown,
+  ClipboardList,
+  Folder,
+  GitBranch,
+  List,
+  Plus,
+  RotateCcw,
+  Search,
+  Trash2,
+  Workflow,
+  X,
+} from "lucide-react";
+import { useConfirm } from "../components/ConfirmProvider";
+import TaskChain from "./TaskChain";
+import TaskTypeIcon from "./TaskTypeIcon";
+import { taskModule } from "../lib/taskMeta";
+import {
+  createTask,
+  deleteTask,
+  listRecentAiRuns,
+  listTrashTasks,
+  purgeTask,
+  restoreTask,
+} from "../lib/coreClient";
+import {
+  ENGINE_LABELS,
+  TASK_STATUS_LABELS,
+  TASK_TYPE_LABELS,
+} from "../lib/labels";
+import { tp } from "../lib/i18n";
+import type {
+  Engine,
+  ProjectResponse,
+  Task,
+  TaskType,
+} from "../lib/types";
+
+type Props = {
+  project: ProjectResponse;
+  tasks: Task[];
+  autoCreate: boolean;
+  onAutoCreateHandled: () => void;
+  onOpenTask: (taskId: string) => void;
+  onOpenWorkflows: () => void;
+  onChanged: () => void;
+};
+
+type Draft = {
+  title: string;
+  type: TaskType;
+  engine: Engine;
+  module: string;
+  goal: string;
+  criteria: string;
+};
+
+const TASK_TYPES: TaskType[] = [
+  "model",
+  "animation",
+  "effect",
+  "texture",
+  "code",
+  "level",
+  "export",
+  "design",
+  "document",
+];
+
+const STATUS_OPTIONS = Object.entries(TASK_STATUS_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
+
+const TYPE_OPTIONS = TASK_TYPES.map((value) => ({
+  value,
+  label: TASK_TYPE_LABELS[value],
+}));
+
+function shortDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+}
+
+function taskDepths(tasks: Task[]): Record<string, number> {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const depths: Record<string, number> = {};
+  const resolve = (task: Task, trail: Set<string>): number => {
+    if (depths[task.id] !== undefined) return depths[task.id];
+    const parent = task.parent_task_id ? byId.get(task.parent_task_id) : undefined;
+    if (!parent || trail.has(task.id)) {
+      depths[task.id] = 0;
+      return 0;
+    }
+    trail.add(task.id);
+    const value = resolve(parent, trail) + 1;
+    depths[task.id] = value;
+    trail.delete(task.id);
+    return value;
+  };
+  tasks.forEach((task) => resolve(task, new Set()));
+  return depths;
+}
+
+function criteriaProgress(task: Task) {
+  const total = task.criteria.length;
+  const done = task.criteria.filter((criterion) => criterion.done).length;
+  return { total, done, percent: total ? Math.round((done / total) * 100) : 0 };
+}
+
+export default function TasksScreen({
+  project,
+  tasks,
+  autoCreate,
+  onAutoCreateHandled,
+  onOpenTask,
+  onOpenWorkflows,
+  onChanged,
+}: Props) {
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState("all");
+  const [type, setType] = useState("all");
+  const [sort, setSort] = useState("updated");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [draft, setDraft] = useState<Draft>({
+    title: "",
+    type: "model",
+    engine: project.project.engine,
+    module: "",
+    goal: "",
+    criteria: "",
+  });
+  const [busy, setBusy] = useState(false);
+  const confirm = useConfirm();
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState("");
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [trash, setTrash] = useState<Task[]>([]);
+  const [trashBusy, setTrashBusy] = useState("");
+  const [view, setView] = useState<"list" | "flow">("list");
+  const [runAgents, setRunAgents] = useState<Record<string, string>>({});
+  const [closedModules, setClosedModules] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!autoCreate) return;
+    setDraft({
+      title: "",
+      type: "model",
+      engine: project.project.engine,
+      module: "",
+      goal: "",
+      criteria: "",
+    });
+    setError("");
+    setModalOpen(true);
+    onAutoCreateHandled();
+  }, [autoCreate, onAutoCreateHandled, project.project.engine]);
+
+  useEffect(() => {
+    let alive = true;
+    void listRecentAiRuns(120)
+      .then((runs) => {
+        if (!alive) return;
+        const map: Record<string, string> = {};
+        for (const run of runs) {
+          if (!map[run.task_id] && run.provider_name) {
+            map[run.task_id] = run.provider_name;
+          }
+        }
+        setRunAgents(map);
+      })
+      .catch(() => {
+        // agent badges are optional
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tasks]);
+
+  const filtered = useMemo(() => {
+    const value = query.trim().toLowerCase();
+    const rows = tasks.filter((task) => {
+      if (status !== "all" && task.status !== status) return false;
+      if (type !== "all" && task.type !== type) return false;
+      if (!value) return true;
+      return `${task.title} ${task.goal} ${task.tags.join(" ")}`
+        .toLowerCase()
+        .includes(value);
+    });
+    return rows.sort((left, right) => {
+      if (sort === "title") return left.title.localeCompare(right.title);
+      if (sort === "created") return right.created_at.localeCompare(left.created_at);
+      return right.updated_at.localeCompare(left.updated_at);
+    });
+  }, [tasks, query, status, type, sort]);
+
+  const activeCount = tasks.filter((task) =>
+    ["working", "checking"].includes(task.status),
+  ).length;
+  const reviewCount = tasks.filter((task) => task.status === "review").length;
+
+  const loadTrash = async () => {
+    setTrashBusy("load");
+    setError("");
+    try {
+      setTrash(await listTrashTasks());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось загрузить корзину");
+    } finally {
+      setTrashBusy("");
+    }
+  };
+
+  const remove = async (task: Task) => {
+    const allowed = await confirm({
+      title: `Удалить «${task.title}»?`,
+      message: "Задача переместится в корзину. Ассеты и файлы не удаляются.",
+      details: ["Восстановить задачу можно из корзины."],
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!allowed) return;
+    setDeleting(task.id);
+    setError("");
+    try {
+      await deleteTask(task.id);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить задачу");
+    } finally {
+      setDeleting("");
+    }
+  };
+
+  const restore = async (task: Task) => {
+    setTrashBusy(task.id);
+    setError("");
+    try {
+      await restoreTask(task.id);
+      await loadTrash();
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось восстановить задачу");
+    } finally {
+      setTrashBusy("");
+    }
+  };
+
+  const purge = async (task: Task) => {
+    const allowed = await confirm({
+      title: `Удалить «${task.title}» навсегда?`,
+      message: "Задачу нельзя будет восстановить. Ассеты и файлы останутся в проекте.",
+      confirmLabel: "Удалить навсегда",
+      danger: true,
+    });
+    if (!allowed) return;
+    setTrashBusy(task.id);
+    setError("");
+    try {
+      await purgeTask(task.id);
+      await loadTrash();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить задачу навсегда");
+    } finally {
+      setTrashBusy("");
+    }
+  };
+
+  const submit = async () => {
+    if (!draft.title.trim() || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const task = await createTask({
+        title: draft.title.trim(),
+        type: draft.type,
+        engine: draft.engine,
+        goal: draft.goal.trim(),
+        module: draft.module.trim(),
+        criteria: draft.criteria
+          .split("\n")
+          .map((line) => line.trim())
+          .filter(Boolean),
+      });
+      setModalOpen(false);
+      onChanged();
+      onOpenTask(task.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось создать задачу");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const depths = useMemo(() => taskDepths(tasks), [tasks]);
+  const hasModules = tasks.some((task) => Boolean(taskModule(task)));
+  const ordered = useMemo(
+    () => [...filtered].sort((left, right) => (depths[left.id] ?? 0) - (depths[right.id] ?? 0)),
+    [filtered, depths],
+  );
+  const groups = useMemo(() => {
+    const rows = new Map<string, Task[]>();
+    for (const task of ordered) {
+      const key = taskModule(task) || "Без направления";
+      const list = rows.get(key) ?? [];
+      list.push(task);
+      rows.set(key, list);
+    }
+    return [...rows.entries()].sort(([left], [right]) => {
+      if (left === "Без направления") return 1;
+      if (right === "Без направления") return -1;
+      return left.localeCompare(right);
+    });
+  }, [ordered]);
+
+  const renderTaskRow = (task: Task, depth: number) => {
+    const progress = criteriaProgress(task);
+    return (
+      <div className="kh-task-row" key={task.id}>
+        <button
+          type="button"
+          className="kh-task-row-open"
+          style={{ paddingLeft: `${12 + depth * 15}px` }}
+          onClick={() => onOpenTask(task.id)}
+        >
+          <span className={`kh-task-status is-${task.status}`}>
+            <i />
+            {TASK_STATUS_LABELS[task.status]}
+          </span>
+          <span className="kh-task-main">
+            <b className="kh-task-title">
+              <TaskTypeIcon type={task.type} size={14} />
+              <span>{task.title}</span>
+              {task.assigned_agent || runAgents[task.id] ? (
+                <span
+                  className="kh-task-agent"
+                  title={task.assigned_agent || runAgents[task.id]}
+                >
+                  <Bot size={10} />
+                  {task.assigned_agent || runAgents[task.id]}
+                </span>
+              ) : null}
+            </b>
+            <small>{task.goal || "Цель не задана"}</small>
+            <span className="kh-task-row-meta">
+              {TASK_TYPE_LABELS[task.type]}
+              {task.type !== "design" && task.type !== "document"
+                ? ` · ${ENGINE_LABELS[task.engine]}`
+                : ""}
+              {task.next_step ? ` · ${task.next_step}` : ""}
+            </span>
+          </span>
+          <span className="kh-task-progress">
+            <span className="kh-task-progress-bar">
+              <i style={{ width: `${progress.percent}%` }} />
+            </span>
+            <small>
+              {progress.total
+                ? `${progress.done}/${progress.total} ${tp(
+                    progress.total,
+                    ["критерий", "критерия", "критериев"],
+                    "criterion",
+                    "criteria",
+                  )}`
+                : "Без критериев"}
+            </small>
+          </span>
+          <span className="kh-task-updated">{shortDate(task.updated_at)}</span>
+          <ArrowUpRight size={15} className="kh-task-open" />
+        </button>
+        <button
+          type="button"
+          className="kh-task-row-delete"
+          title="Удалить задачу"
+          aria-label={`Удалить задачу «${task.title}»`}
+          disabled={deleting === task.id}
+          onClick={() => void remove(task)}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <section className="kh-tasks">
+      <header className="kh-tasks-head">
+        <div>
+          <span className="kh-eyebrow">
+            <ClipboardList size={13} />
+            РАБОТА
+          </span>
+          <h1>Задачи</h1>
+          <p>
+            Всё, что в работе, ждёт проверки или уже готово. Открой задачу — Кова
+            продолжит на канвасе.
+          </p>
+        </div>
+        <div className="kh-tasks-head-actions">
+          <div className="kh-view-toggle">
+            <button
+              type="button"
+              className={view === "list" ? "is-active" : ""}
+              onClick={() => setView("list")}
+            >
+              <List size={13} />
+              Список
+            </button>
+            <button
+              type="button"
+              className={view === "flow" ? "is-active" : ""}
+              onClick={() => setView("flow")}
+            >
+              <GitBranch size={13} />
+              Поток
+            </button>
+          </div>
+          <Button
+            variant="default"
+            leftSection={<Workflow size={15} />}
+            onClick={onOpenWorkflows}
+          >
+            Шаблоны
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<Trash2 size={15} />}
+            onClick={() => {
+              setError("");
+              setTrashOpen(true);
+              void loadTrash();
+            }}
+          >
+            Корзина
+          </Button>
+          <Button
+            color="kova"
+            leftSection={<Plus size={15} />}
+            onClick={() => {
+              setDraft({
+                title: "",
+                type: "model",
+                engine: project.project.engine,
+                module: "",
+                goal: "",
+                criteria: "",
+              });
+              setError("");
+              setModalOpen(true);
+            }}
+          >
+            Новая задача
+          </Button>
+        </div>
+      </header>
+
+      {view === "flow" ? (
+        <TaskChain tasks={tasks} agents={runAgents} projectId={project.path} onOpenTask={onOpenTask} />
+      ) : null}
+
+      <div className={`kh-tasks-list-wrap${view === "flow" ? " is-hidden" : ""}`}>
+      <div className="kh-tasks-toolbar">
+        <label className="kh-tasks-search">
+          <Search size={14} />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.currentTarget.value)}
+            placeholder="Поиск задач…"
+          />
+          {query ? (
+            <button type="button" onClick={() => setQuery("")} aria-label="Очистить">
+              <X size={12} />
+            </button>
+          ) : null}
+        </label>
+        <select value={status} onChange={(event) => setStatus(event.target.value)}>
+          <option value="all">Все статусы</option>
+          {STATUS_OPTIONS.map((option) => (
+            <option value={option.value} key={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select value={type} onChange={(event) => setType(event.target.value)}>
+          <option value="all">Все типы</option>
+          {TYPE_OPTIONS.map((option) => (
+            <option value={option.value} key={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+          <option value="updated">Последние</option>
+          <option value="created">Сначала новые</option>
+          <option value="title">По названию</option>
+        </select>
+      </div>
+
+      {error && !modalOpen ? (
+        <div className="kh-tasks-error">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+            <X size={13} />
+          </button>
+        </div>
+      ) : null}
+
+      <div className="kh-tasks-summary">
+        <span>
+          {filtered.length} из {tasks.length} задач
+        </span>
+        <span>
+          {activeCount} в работе · {reviewCount} на ревью
+        </span>
+      </div>
+
+      {filtered.length === 0 ? (
+        <div className="kh-tasks-empty">
+          <ClipboardList size={24} />
+          <b>{tasks.length === 0 ? "Задач пока нет" : "Ничего не найдено"}</b>
+          <span>
+            {tasks.length === 0
+              ? "Создай первую задачу или запусти готовый Workflow."
+              : "Попробуй другой запрос или сбрось фильтры."}
+          </span>
+          <div>
+            <Button
+              variant="default"
+              onClick={() => {
+                setQuery("");
+                setStatus("all");
+                setType("all");
+              }}
+            >
+              Сбросить фильтры
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="kh-task-list">
+          {hasModules
+            ? groups.map(([module, rows]) => {
+                const closed = Boolean(closedModules[module]);
+                const finished = rows.filter((task) => task.status === "done").length;
+                const localDepths = taskDepths(rows);
+                return (
+                  <div className="kh-task-group" key={module}>
+                    <button
+                      type="button"
+                      className="kh-task-group-head"
+                      onClick={() =>
+                        setClosedModules((current) => ({ ...current, [module]: !closed }))
+                      }
+                    >
+                      <Folder size={14} />
+                      <b>{module}</b>
+                      <span>{rows.length}</span>
+                      <small>
+                        {finished}/{rows.length} готово
+                      </small>
+                      <ChevronDown className={closed ? "is-closed" : ""} size={14} />
+                    </button>
+                    {!closed
+                      ? rows.map((task) => renderTaskRow(task, localDepths[task.id] ?? 0))
+                      : null}
+                  </div>
+                );
+              })
+            : ordered.map((task) => renderTaskRow(task, depths[task.id] ?? 0))}
+        </div>
+      )}
+
+      </div>
+
+      <Modal
+        opened={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title="Новая задача"
+        centered
+        size="md"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-task-form">
+          <TextInput
+            label="Название"
+            placeholder="Например: Меч для босса"
+            value={draft.title}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, title: event.currentTarget.value }))
+            }
+            data-autofocus
+          />
+          <Select
+            label="Тип"
+            data={TYPE_OPTIONS}
+            value={draft.type}
+            allowDeselect={false}
+            onChange={(value) =>
+              value && setDraft((current) => ({ ...current, type: value as TaskType }))
+            }
+            classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+          />
+          <TextInput
+            label="Направление"
+            placeholder="Например: Аутентификация, Модели, Документация"
+            value={draft.module}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, module: event.currentTarget.value }))
+            }
+          />
+          <small className="kh-task-form-note">
+            Движок берётся из настроек проекта. Для документов и дизайна он не нужен.
+          </small>
+          <Textarea
+            label="Цель"
+            minRows={2}
+            value={draft.goal}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, goal: event.currentTarget.value }))
+            }
+            placeholder="Что должно получиться в итоге"
+          />
+          <Textarea
+            label="Критерии — по одному на строку"
+            minRows={3}
+            value={draft.criteria}
+            onChange={(event) =>
+              setDraft((value) => ({ ...value, criteria: event.currentTarget.value }))
+            }
+            placeholder={"≤ 8 000 треугольников\nОдин материал\nГотово к импорту"}
+          />
+          {error ? <div className="kh-task-form-error">{error}</div> : null}
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setModalOpen(false)}>
+              Отмена
+            </Button>
+            <Button
+              color="kova"
+              onClick={() => void submit()}
+              loading={busy}
+              disabled={!draft.title.trim()}
+            >
+              Создать и открыть
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        opened={trashOpen}
+        onClose={() => setTrashOpen(false)}
+        title="Корзина"
+        centered
+        size="md"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        {error ? (
+          <div className="kh-tasks-error is-inline">
+            <span>{error}</span>
+            <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+              <X size={13} />
+            </button>
+          </div>
+        ) : null}
+        {trashBusy === "load" ? (
+          <div className="kh-tasks-empty is-compact">Загружаю корзину…</div>
+        ) : trash.length === 0 ? (
+          <div className="kh-tasks-empty is-compact">
+            <Trash2 size={20} />
+            <b>Корзина пуста</b>
+            <span>Удалённые задачи будут здесь.</span>
+          </div>
+        ) : (
+          <div className="kh-trash-list">
+            {trash.map((task) => (
+              <div className="kh-trash-row" key={task.id}>
+                <span className="kh-trash-copy">
+                  <b>{task.title}</b>
+                  <small>
+                    {TASK_TYPE_LABELS[task.type]} ·{" "}
+                    {task.deleted_at ? shortDate(task.deleted_at) : "удалена"}
+                  </small>
+                </span>
+                <Button
+                  variant="default"
+                  size="xs"
+                  leftSection={<RotateCcw size={13} />}
+                  loading={trashBusy === task.id}
+                  onClick={() => void restore(task)}
+                >
+                  Восстановить
+                </Button>
+                <Button
+                  color="red"
+                  variant="light"
+                  size="xs"
+                  leftSection={<Trash2 size={13} />}
+                  onClick={() => void purge(task)}
+                >
+                  Навсегда
+                </Button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
+    </section>
+  );
+}

@@ -15,7 +15,15 @@ $includeVersion = Get-ChildItem (Join-Path $sdkBase "c\Include") -Directory |
 
 $llvmBin = Join-Path $env:USERPROFILE "scoop\apps\llvm\current\bin"
 $llvmRc = Join-Path $llvmBin "llvm-rc.exe"
-$link = if ($msvc) { Join-Path $msvc.FullName "bin\Hostx64\x64\link.exe" } else { "" }
+$link = ""
+if ($msvc) {
+  foreach ($candidate in @(
+    (Join-Path $msvc.FullName "bin\Hostx64\x64\link.exe"),
+    (Join-Path $msvc.FullName "bin\Hostx86\x64\link.exe")
+  )) {
+    if (Test-Path $candidate) { $link = $candidate; break }
+  }
+}
 
 if ($msvc -and $includeVersion -and (Test-Path $link) -and (Test-Path $llvmRc)) {
   $msvcBin = Split-Path $link

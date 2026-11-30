@@ -1,11 +1,13 @@
+import json
+import queue
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from ...agents.providers import get_provider
-from ...agents import routing
+from ...agents import events, routing
 from ...agents.retention import cleanup
 from ...agents.runner import (
     apply_worktree_run,
@@ -57,6 +59,9 @@ class StartRunRequest(BaseModel):
     snapshot: bool = True
     message: str = ""
     model: str | None = None
+    effort: str = ""
+    timeout: int = 0
+    token_budget: int = 0
     handoff_from_session: str | None = None
     read_only: bool = False
     workflow_step_id: str = ""
@@ -113,6 +118,7 @@ class RunInfo(BaseModel):
     provider_id: str = ""
     provider_name: str = ""
     status: str = "queued"
+    revision: int = 0
     created_at: str = ""
     started_at: str = ""
     finished_at: str = ""
@@ -130,6 +136,9 @@ class RunInfo(BaseModel):
     pid: int | None = None
     interrupted_reason: str = ""
     model: str = ""
+    effort: str = ""
+    timeout: int = 0
+    token_budget: int = 0
     handoff_id: str = ""
     changes: list[FileChange] = Field(default_factory=list)
     changes_total: int = 0
@@ -155,6 +164,7 @@ class RunInfo(BaseModel):
     cli_session_id: str = ""
     usage: dict | None = None
     actions: list[dict] = Field(default_factory=list)
+    activity: list[dict] = Field(default_factory=list)
 
 
 class SessionInfo(BaseModel):
@@ -228,10 +238,10 @@ def resume_session_route(
             str(source.get("provider_id") or ""),
             payload.snapshot,
             payload.message,
-            payload.model,
-            None,
-            payload.read_only,
-            session_id,
+            model=payload.model,
+            handoff_from_session=None,
+            read_only=payload.read_only,
+            resume_from_session=session_id,
         )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
@@ -326,6 +336,9 @@ def start_run_route(
             payload.snapshot,
             payload.message,
             payload.model,
+            payload.effort,
+            payload.timeout,
+            payload.token_budget,
             payload.handoff_from_session,
             payload.read_only,
             None,
@@ -376,6 +389,70 @@ def get_runs(
     hub: Path = Depends(require_hub),
 ) -> list[RunInfo]:
     return [RunInfo(**row) for row in list_runs(hub, task_id, limit)]
+
+
+@router.get("/runs/{run_id}/events")
+def run_events_route(
+    run_id: str,
+    hub: Path = Depends(require_hub),
+) -> StreamingResponse:
+    if get_run(hub, run_id) is None:
+        raise HTTPException(status_code=404, detail="run not found")
+
+    active = {"queued", "running", "waiting_approval"}
+
+    def stream():
+        subscriber = events.subscribe(run_id)
+        nl = chr(10) * 2
+        try:
+            yield "retry: 1500" + nl
+            # Drop notifications older than the snapshot we are about to send.
+            try:
+                while True:
+                    subscriber.get_nowait()
+            except queue.Empty:
+                pass
+            current = get_run(hub, run_id)
+            if current is None:
+                yield "data: " + json.dumps({"type": "deleted"}) + nl
+                return
+            yield "data: " + json.dumps(
+                {"type": "run", "run": current}, ensure_ascii=False
+            ) + nl
+            if str(current.get("status") or "") not in active:
+                return
+            while True:
+                try:
+                    subscriber.get(timeout=15)
+                except queue.Empty:
+                    current = get_run(hub, run_id)
+                    if current is None:
+                        yield "data: " + json.dumps({"type": "deleted"}) + nl
+                        return
+                    if str(current.get("status") or "") not in active:
+                        yield "data: " + json.dumps(
+                            {"type": "run", "run": current}, ensure_ascii=False
+                        ) + nl
+                        return
+                    yield ": ping" + nl
+                    continue
+                current = get_run(hub, run_id)
+                if current is None:
+                    yield "data: " + json.dumps({"type": "deleted"}) + nl
+                    return
+                yield "data: " + json.dumps(
+                    {"type": "run", "run": current}, ensure_ascii=False
+                ) + nl
+                if str(current.get("status") or "") not in active:
+                    return
+        finally:
+            events.unsubscribe(run_id, subscriber)
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.get("/runs/{run_id}", response_model=RunInfo)

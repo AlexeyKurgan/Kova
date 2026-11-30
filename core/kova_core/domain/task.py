@@ -59,6 +59,14 @@ class Task(DomainModel):
     validation: list[ValidationCommand] = Field(default_factory=list)
     validation_mode: ValidationMode = ValidationMode.ask
     role_id: str = ""
+    module: str = ""
+    run_provider: str = ""
+    run_model: str = ""
+    run_effort: str = "auto"
+    run_timeout: int = 0
+    run_token_budget: int = 0
+    parent_task_id: str = ""
+    source_artifact_path: str = ""
     workflow: list[WorkflowStep] = Field(default_factory=list)
     asset_ids: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utc_now)

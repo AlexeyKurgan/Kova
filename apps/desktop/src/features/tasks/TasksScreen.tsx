@@ -62,7 +62,17 @@ const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "trash", label: "Корзина" },
 ];
 
-const TYPE_ORDER: TaskType[] = ["model", "animation", "texture", "effect", "level", "export", "code"];
+const TYPE_ORDER: TaskType[] = [
+  "model",
+  "animation",
+  "texture",
+  "effect",
+  "level",
+  "export",
+  "code",
+  "design",
+  "document",
+];
 
 function isActive(task: Task) {
   return task.status !== "done" && task.status !== "archived";
