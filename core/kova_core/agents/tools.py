@@ -13,7 +13,7 @@ MAX_WRITE = 1_000_000
 MAX_OUTPUT = 20_000
 
 
-DANGEROUS = {"write_file", "delete_file", "run_command", "roblox_command"}
+DANGEROUS = {"write_file", "delete_file", "run_command", "roblox_command", "mcp_call"}
 
 
 def needs_approval(name: str) -> bool:
@@ -42,6 +42,8 @@ def permitted(name: str, policy: str) -> bool:
             return {"ok": False, "error": str(exc)}
         return {"ok": True, **result}
 
+    if name == "mcp_call":
+        return policy in {"workspace", "auto"}
     if name == "run_command":
         return policy == "auto"
     if name == "roblox_status":
@@ -74,6 +76,23 @@ def tool_specs(policy: str) -> str:
         lines.append(
             '- run_command: {"command": "npm test", "timeout": 120} — выполнить команду в папке проекта.'
         )
+    try:
+        from .mcp_client import list_servers
+
+        mcp_rows = [
+            row
+            for row in list_servers()
+            if row.get("enabled") and row.get("installed") and row.get("tools")
+        ]
+    except Exception:
+        mcp_rows = []
+    if mcp_rows and policy in {"workspace", "auto"}:
+        lines.append(
+            '- mcp_call: {"server": "filesystem", "tool": "read_file", "arguments": {}} — вызвать инструмент MCP-сервера.'
+        )
+        for row in mcp_rows:
+            names = ", ".join(str(tool.get("name")) for tool in row.get("tools") or [])
+            lines.append(f'  MCP {row.get("id")} ({row.get("name")}): {names}')
     return "\n".join(lines)
 
 
@@ -141,6 +160,24 @@ def run_tool(
         if not result.get("ok"):
             return {"ok": False, "error": str(result.get("error") or "не удалось удалить")}
         return {"ok": True, "path": relative, "trash": result.get("method")}
+
+    if name == "mcp_call":
+        if policy not in {"workspace", "auto"}:
+            return {"ok": False, "error": "политика запуска запрещает MCP"}
+        server = str(args.get("server") or "").strip()
+        tool_name = str(args.get("tool") or "").strip()
+        arguments = args.get("arguments")
+        if not server or not tool_name:
+            return {"ok": False, "error": "нужны server и tool"}
+        if not isinstance(arguments, dict):
+            arguments = {}
+        try:
+            from .mcp_client import call_tool
+
+            result = call_tool(server, tool_name, arguments)
+        except Exception as exc:
+            return {"ok": False, "error": str(exc)[:500]}
+        return {"ok": True, "server": server, "tool": tool_name, "result": result}
 
     if name == "run_command":
         if policy != "auto":

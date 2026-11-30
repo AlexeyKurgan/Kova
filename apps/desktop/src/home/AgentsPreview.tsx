@@ -45,10 +45,11 @@ import type {
   ProviderInfo,
 } from "../lib/types";
 import AgentCreateModal from "./AgentCreateModal";
+import McpPanel from "./McpPanel";
 import ProviderAdvanced from "./ProviderAdvanced";
 import ProviderCatalogModal from "./ProviderCatalogModal";
 
-type AgentsTab = "providers" | "routing" | "usage" | "history";
+type AgentsTab = "providers" | "routing" | "usage" | "history" | "mcp";
 
 type Props = {
   providers: ProviderInfo[];
@@ -429,11 +430,11 @@ export default function AgentsPreview({
               <Menu.Divider />
               <Menu.Item
                 leftSection={<Boxes size={15} />}
-                onClick={() => onOpenPackages?.("mcp")}
+                onClick={() => setTab("mcp")}
               >
                 <span className="kh-add-item">
-                  <b>MCP-интеграции</b>
-                  <small>Установить MCP-мост из каталога пакетов</small>
+                  <b>MCP-сервер</b>
+                  <small>Подключить локальный stdio MCP</small>
                 </span>
               </Menu.Item>
             </Menu.Dropdown>
@@ -483,6 +484,7 @@ export default function AgentsPreview({
             ["routing", "Маршрутизация", Route],
             ["usage", "Использование", Gauge],
             ["history", "История", History],
+            ["mcp", "MCP", Server],
           ] as Array<[AgentsTab, string, typeof Terminal]>
         ).map(([id, label, Icon]) => (
           <button
@@ -994,6 +996,8 @@ export default function AgentsPreview({
             </>
           )}
         </div>
+      ) : tab === "mcp" ? (
+        <McpPanel onOpenPackages={onOpenPackages} />
       ) : (
         <div className="kh-agents-panel">
           <div className="kh-agents-panel-head">

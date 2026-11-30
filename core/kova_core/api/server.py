@@ -15,6 +15,7 @@ from .routes import (
     files,
     health,
     ledger,
+    mcp,
     memory,
     night,
     project,
@@ -105,6 +106,7 @@ def create_app() -> FastAPI:
     app.include_router(updates.router)
     app.include_router(workflows.router)
     app.include_router(providers.router)
+    app.include_router(mcp.router)
     app.include_router(skills.router)
     app.include_router(agents.router)
     app.include_router(chats.router)

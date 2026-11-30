@@ -1419,3 +1419,25 @@ export type QualityReport = {
     artifacts: number;
   };
 };
+
+export type McpToolInfo = {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+};
+
+export type McpServerInfo = {
+  id: string;
+  name: string;
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+  enabled: boolean;
+  timeout: number;
+  installed: boolean;
+  path: string;
+  tools: McpToolInfo[];
+  server: Record<string, unknown> | null;
+  last_error: string;
+  last_checked_at: string;
+};

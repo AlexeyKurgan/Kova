@@ -1,0 +1,438 @@
+import { useEffect, useMemo, useState } from "react";
+import { Badge, Button, Modal, Text } from "@mantine/core";
+import {
+  Boxes,
+  ChevronDown,
+  ChevronRight,
+  CircleHelp,
+  Play,
+  Plus,
+  RefreshCw,
+  Server,
+  Terminal,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import { useConfirm } from "../components/ConfirmProvider";
+import {
+  callMcpTool,
+  createMcpServer,
+  deleteMcpServer,
+  listMcpServers,
+  testMcpServer,
+} from "../lib/coreClient";
+import type { McpServerInfo, McpToolInfo } from "../lib/types";
+
+type Props = {
+  onOpenPackages?: (query?: string) => void;
+};
+
+function splitArgs(value: string): string[] {
+  const matches = value.match(/(?:[^\s"]+|"[^"]*")+/g) ?? [];
+  return matches.map((item) => item.replace(/^"|"$/g, ""));
+}
+
+export default function McpPanel({ onOpenPackages }: Props) {
+  const confirm = useConfirm();
+  const [servers, setServers] = useState<McpServerInfo[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [command, setCommand] = useState("");
+  const [args, setArgs] = useState("");
+  const [timeout, setTimeoutValue] = useState(30);
+  const [expanded, setExpanded] = useState("");
+  const [callTool, setCallTool] = useState<{
+    server: McpServerInfo;
+    tool: McpToolInfo;
+  } | null>(null);
+  const [callArgs, setCallArgs] = useState("{}");
+  const [callResult, setCallResult] = useState("");
+  const [callBusy, setCallBusy] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      setServers(await listMcpServers());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось загрузить MCP-серверы");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void load();
+  }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 5000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const addServer = async () => {
+    if (!name.trim() || !command.trim() || busy) return;
+    setBusy("add");
+    setError("");
+    try {
+      const created = await createMcpServer({
+        name: name.trim(),
+        command: command.trim(),
+        args: splitArgs(args),
+        timeout,
+      });
+      setServers((current) => [...current, created]);
+      setName("");
+      setCommand("");
+      setArgs("");
+      setAddOpen(false);
+      setNotice(`${created.name} добавлен. Нажми «Проверить», чтобы получить инструменты.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось добавить MCP-сервер");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const test = async (server: McpServerInfo) => {
+    setBusy(`test-${server.id}`);
+    setError("");
+    try {
+      const result = await testMcpServer(server.id);
+      setServers((current) =>
+        current.map((item) => (item.id === server.id ? result.server : item)),
+      );
+      setExpanded(server.id);
+      setNotice(
+        result.tools.length
+          ? `${server.name}: ${result.tools.length} инструментов`
+          : `${server.name}: сервер подключён, инструментов нет`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "MCP-сервер не ответил");
+      await load();
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const remove = async (server: McpServerInfo) => {
+    const ok = await confirm({
+      title: "Удалить MCP-сервер?",
+      message: `«${server.name}» будет удалён из Kova.`,
+      details: ["Сам процесс и его файлы на компьютере не затрагиваются."],
+      confirmLabel: "Удалить",
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy(`delete-${server.id}`);
+    try {
+      await deleteMcpServer(server.id);
+      setServers((current) => current.filter((item) => item.id !== server.id));
+      setNotice(`${server.name} удалён.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось удалить MCP-сервер");
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const submitToolCall = async () => {
+    if (!callTool || callBusy) return;
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = callArgs.trim() ? (JSON.parse(callArgs) as Record<string, unknown>) : {};
+    } catch {
+      setError("Аргументы должны быть JSON-объектом");
+      return;
+    }
+    setCallBusy(true);
+    setError("");
+    setCallResult("");
+    try {
+      const result = await callMcpTool(callTool.server.id, callTool.tool.name, parsed);
+      setCallResult(JSON.stringify(result, null, 2));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось вызвать MCP-инструмент");
+    } finally {
+      setCallBusy(false);
+    }
+  };
+
+  const enabled = useMemo(
+    () => servers.filter((server) => server.installed).length,
+    [servers],
+  );
+
+  return (
+    <div className="kh-agents-panel">
+      <div className="kh-agents-panel-head">
+        <div>
+          <h2>MCP-серверы</h2>
+          <p>
+            Локальные MCP-серверы по stdio. Kova запускает их по требованию,
+            получает список инструментов и умеет вызывать tool вручную.
+          </p>
+        </div>
+        <div className="kh-mcp-head-actions">
+          <Button
+            variant="default"
+            size="xs"
+            leftSection={<RefreshCw size={13} />}
+            loading={loading}
+            onClick={() => void load()}
+          >
+            Обновить
+          </Button>
+          <Button
+            color="kova"
+            size="xs"
+            leftSection={<Plus size={13} />}
+            onClick={() => setAddOpen((value) => !value)}
+          >
+            Добавить MCP
+          </Button>
+        </div>
+      </div>
+
+      {error ? <div className="kh-assets-error">{error}</div> : null}
+      {notice ? <div className="kh-assets-notice">{notice}</div> : null}
+
+      <div className="kh-mcp-summary">
+        <span>
+          <b>{servers.length}</b> серверов
+        </span>
+        <span>
+          <b>{enabled}</b> команд найдено
+        </span>
+        <button type="button" onClick={() => onOpenPackages?.("mcp")}>
+          <Boxes size={13} />
+          MCP-пакеты
+        </button>
+      </div>
+
+      {addOpen ? (
+        <section className="kh-mcp-add">
+          <div className="kh-mcp-add-head">
+            <b>Новый MCP-сервер</b>
+            <small>
+              Команда запускается локально. Для npm-серверов подойдёт{" "}
+              <code>npx -y — package</code>.
+            </small>
+          </div>
+          <div className="kh-agents-form">
+            <label>
+              <span>Название</span>
+              <input
+                value={name}
+                placeholder="например: Filesystem"
+                onChange={(event) => setName(event.currentTarget.value)}
+              />
+            </label>
+            <label>
+              <span>Команда</span>
+              <input
+                value={command}
+                placeholder="npx"
+                onChange={(event) => setCommand(event.currentTarget.value)}
+              />
+            </label>
+            <label className="is-wide">
+              <span>Аргументы</span>
+              <input
+                value={args}
+                placeholder="-y @modelcontextprotocol/server-filesystem C:\project"
+                onChange={(event) => setArgs(event.currentTarget.value)}
+              />
+            </label>
+            <label>
+              <span>Timeout, сек</span>
+              <input
+                type="number"
+                min={5}
+                max={300}
+                value={timeout}
+                onChange={(event) =>
+                  setTimeoutValue(Number(event.currentTarget.value) || 30)
+                }
+              />
+            </label>
+            <Button
+              size="xs"
+              leftSection={<Plus size={13} />}
+              loading={busy === "add"}
+              disabled={!name.trim() || !command.trim()}
+              onClick={() => void addServer()}
+            >
+              Сохранить
+            </Button>
+          </div>
+        </section>
+      ) : null}
+
+      {loading && !servers.length ? (
+        <div className="kh-agents-empty">Загружаю MCP-серверы…</div>
+      ) : servers.length === 0 ? (
+        <div className="kh-agents-empty">
+          <Server size={24} strokeWidth={1.2} />
+          <b>MCP-серверов пока нет</b>
+          <span>
+            Добавь stdio-сервер, например Filesystem или свой MCP-мост.
+          </span>
+        </div>
+      ) : (
+        <div className="kh-mcp-list">
+          {servers.map((server) => {
+            const open = expanded === server.id;
+            return (
+              <article className={`kh-mcp-card${open ? " is-open" : ""}`} key={server.id}>
+                <div className="kh-mcp-card-head">
+                  <span className="kh-mcp-icon">
+                    <Terminal size={15} />
+                  </span>
+                  <button
+                    type="button"
+                    className="kh-mcp-title"
+                    onClick={() => setExpanded((current) => (current === server.id ? "" : server.id))}
+                  >
+                    <b>{server.name}</b>
+                    <small>
+                      {server.command} {server.args.join(" ")}
+                    </small>
+                  </button>
+                  <Badge
+                    size="xs"
+                    variant="light"
+                    color={server.installed ? "teal" : "orange"}
+                  >
+                    {server.installed ? "команда найдена" : "не найдена"}
+                  </Badge>
+                  <span className="kh-mcp-tools-count">{server.tools.length} tools</span>
+                  {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                </div>
+
+                {open ? (
+                  <div className="kh-mcp-body">
+                    {server.last_error ? (
+                      <div className="kh-mcp-error">
+                        <CircleHelp size={13} />
+                        {server.last_error}
+                      </div>
+                    ) : null}
+                    <div className="kh-mcp-actions">
+                      <Button
+                        size="xs"
+                        variant="default"
+                        leftSection={<RefreshCw size={12} />}
+                        loading={busy === `test-${server.id}`}
+                        onClick={() => void test(server)}
+                      >
+                        Проверить и получить tools
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        leftSection={<Trash2 size={12} />}
+                        loading={busy === `delete-${server.id}`}
+                        onClick={() => void remove(server)}
+                      >
+                        Удалить
+                      </Button>
+                    </div>
+
+                    {server.tools.length ? (
+                      <div className="kh-mcp-tools">
+                        {server.tools.map((tool) => (
+                          <div className="kh-mcp-tool" key={tool.name}>
+                            <span className="kh-mcp-tool-icon">
+                              <Wrench size={12} />
+                            </span>
+                            <div>
+                              <b>{tool.name}</b>
+                              <small>{tool.description || "без описания"}</small>
+                            </div>
+                            <Button
+                              size="xs"
+                              variant="subtle"
+                              leftSection={<Play size={11} />}
+                              onClick={() => {
+                                setCallTool({ server, tool });
+                                setCallArgs("{}");
+                                setCallResult("");
+                                setError("");
+                              }}
+                            >
+                              Вызвать
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="kh-mcp-empty">
+                        Нажми «Проверить», чтобы получить список инструментов.
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="kh-agents-foot">
+        <CircleHelp size={14} />
+        <span>
+          MCP-сервер — это локальный процесс. Kova не запускает его постоянно:
+          подключение и вызов tool происходят по требованию. Разрешения и
+          секреты задаются в команде/окружении сервера.
+        </span>
+      </div>
+
+      <Modal
+        opened={Boolean(callTool)}
+        onClose={() => setCallTool(null)}
+        title={
+          callTool ? `${callTool.server.name} · ${callTool.tool.name}` : "MCP tool"
+        }
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <Text className="kh-modal-hint">
+          Аргументы передаются в MCP как JSON-объект. API-запуски Kova могут
+          вызывать эти инструменты через `mcp_call`, CLI-провайдеры используют
+          собственную конфигурацию MCP.
+        </Text>
+        <label className="kh-mcp-call-label">
+          <span>Аргументы (JSON)</span>
+          <textarea
+            value={callArgs}
+            onChange={(event) => setCallArgs(event.currentTarget.value)}
+            rows={6}
+            spellCheck={false}
+          />
+        </label>
+        <div className="kh-modal-actions">
+          <Button
+            color="kova"
+            leftSection={<Play size={13} />}
+            loading={callBusy}
+            onClick={() => void submitToolCall()}
+          >
+            Вызвать tool
+          </Button>
+        </div>
+        {callResult ? (
+          <pre className="kh-mcp-result">{callResult}</pre>
+        ) : null}
+      </Modal>
+    </div>
+  );
+}

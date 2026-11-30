@@ -1579,3 +1579,69 @@ export async function createTaskFromWorkflow(
     body: JSON.stringify({ title }),
   });
 }
+
+export async function listMcpServers(): Promise<import("./types").McpServerInfo[]> {
+  const data = await request<{ servers: import("./types").McpServerInfo[] }>("/mcp/servers");
+  return data.servers;
+}
+
+export async function createMcpServer(input: {
+  name: string;
+  command: string;
+  args?: string[];
+  env?: Record<string, string>;
+  enabled?: boolean;
+  timeout?: number;
+}): Promise<import("./types").McpServerInfo> {
+  return request<import("./types").McpServerInfo>("/mcp/servers", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateMcpServer(
+  serverId: string,
+  input: Partial<{
+    name: string;
+    command: string;
+    args: string[];
+    env: Record<string, string>;
+    enabled: boolean;
+    timeout: number;
+  }>,
+): Promise<import("./types").McpServerInfo> {
+  return request<import("./types").McpServerInfo>(
+    `/mcp/servers/${encodeURIComponent(serverId)}`,
+    { method: "PATCH", body: JSON.stringify(input) },
+  );
+}
+
+export async function deleteMcpServer(serverId: string): Promise<void> {
+  await request<void>(`/mcp/servers/${encodeURIComponent(serverId)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function testMcpServer(serverId: string): Promise<{
+  server: import("./types").McpServerInfo;
+  tools: import("./types").McpToolInfo[];
+  protocol: Record<string, unknown>;
+}> {
+  return request(`/mcp/servers/${encodeURIComponent(serverId)}/test`, {
+    method: "POST",
+  });
+}
+
+export async function callMcpTool(
+  serverId: string,
+  toolName: string,
+  args: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  return request(
+    `/mcp/servers/${encodeURIComponent(serverId)}/tools/${encodeURIComponent(toolName)}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ arguments: args }),
+    },
+  );
+}
