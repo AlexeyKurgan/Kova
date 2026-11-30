@@ -2107,3 +2107,10 @@ button.kh-agent-run-row:hover {
   font: calc(10px * var(--kh-font-scale, 1))/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
+
+.kh-asset-deps > small,
+.kh-asset-exports > small {
+  color: var(--kh-text-faint);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}

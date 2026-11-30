@@ -1189,6 +1189,15 @@ body {
   background: var(--kh-bg-raised) !important;
 }
 
+.kh-modal .mantine-Modal-body {
+  color: var(--kh-text-secondary);
+}
+
+.kh-modal .mantine-Modal-body strong,
+.kh-modal .mantine-Modal-body b {
+  color: var(--kh-text);
+}
+
 .kh-modal-head {
   border-bottom: 1px solid var(--kh-border);
   background: var(--kh-bg-raised);
