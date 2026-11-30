@@ -88,15 +88,15 @@ export default function SettingsScreen({
               <Type size={16} />
             </span>
             <div>
-              <b>{t("Главная")}</b>
-              <small>{t("Размер текста рабочего пространства")}</small>
+              <b>{t("Интерфейс")}</b>
+              <small>{t("Размер текста во всём приложении")}</small>
             </div>
           </div>
           <div className="settings-rows">
             <label className="settings-row">
               <span>
                 <b>{t("Размер текста")}</b>
-                <small>{t("Home, инструменты и правая панель")}</small>
+                <small>{t("Страницы, модалки, настройки и чаты")}</small>
               </span>
               <select
                 value={homeFontSize}

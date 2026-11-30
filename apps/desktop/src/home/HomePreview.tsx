@@ -561,7 +561,7 @@ export default function HomePreview() {
   const [error, setError] = useState("");
   const [panelOpen, setPanelOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(loadDockWidth);
-  const [fontSize] = useState(loadHomeFontSize);
+  const [fontSize, setFontSize] = useState(loadHomeFontSize);
   const [theme, setTheme] = useState<"dark" | "light">(loadTheme);
   const { setColorScheme } = useMantineColorScheme();
   const [chatMode, setChatMode] = useState(false);
@@ -715,7 +715,33 @@ export default function HomePreview() {
   }, [setColorScheme, theme]);
 
   useEffect(() => {
+    const onFontSize = (event: Event) => {
+      const value = Number((event as CustomEvent<number>).detail);
+      if (Number.isFinite(value) && value >= 12 && value <= 28) {
+        setFontSize(value);
+      }
+    };
+    window.addEventListener("kova:font-size", onFontSize);
+    return () => window.removeEventListener("kova:font-size", onFontSize);
+  }, []);
+
+  useEffect(() => {
+    const scale = fontSize / 16;
     document.documentElement.style.setProperty("--kh-fs", `${fontSize}px`);
+    document.documentElement.style.setProperty("--kh-font-scale", String(scale));
+    const sizes: Array<[string, number]> = [
+      ["xs", 12],
+      ["sm", 14],
+      ["md", 16],
+      ["lg", 18],
+      ["xl", 20],
+    ];
+    for (const [name, value] of sizes) {
+      document.documentElement.style.setProperty(
+        `--mantine-font-size-${name}`,
+        `${(value * scale).toFixed(2)}px`,
+      );
+    }
   }, [fontSize]);
 
   useEffect(() => {
@@ -1777,6 +1803,7 @@ export default function HomePreview() {
         {
           "--kh-dock-width": `${dockWidth}px`,
           "--kh-fs": `${fontSize}px`,
+          "--kh-font-scale": String(fontSize / 16),
         } as CSSProperties
       }
     >

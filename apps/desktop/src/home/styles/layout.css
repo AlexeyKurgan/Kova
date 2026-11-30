@@ -113,7 +113,7 @@ body {
   gap: 8px;
   padding: 0 6px 6px;
   color: var(--kh-text-strong);
-  font-size: 17px;
+  font-size: calc(17px * var(--kh-font-scale, 1));
   font-weight: 650;
   letter-spacing: -0.03em;
 }
@@ -150,7 +150,7 @@ body {
   border-radius: 8px;
   background: rgba(224, 164, 92, 0.13);
   color: var(--kh-gold-strong);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   font-weight: 650;
 }
 
@@ -164,7 +164,7 @@ body {
 
 .kh-workspace-copy b {
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -172,7 +172,7 @@ body {
 
 .kh-workspace-copy small {
   color: var(--kh-text-faint);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -215,7 +215,7 @@ body {
 .kh-nav-label {
   padding: 8px 9px 4px;
   color: var(--kh-text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -236,7 +236,7 @@ body {
   background: transparent;
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   font-weight: 450;
   text-align: left;
   cursor: pointer;
@@ -286,7 +286,7 @@ body {
   border-radius: 999px;
   background: rgba(224, 164, 92, 0.13);
   color: var(--kh-gold-strong);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-style: normal;
 }
 
@@ -307,7 +307,7 @@ body {
 
 .kh-side-section-head span {
   color: var(--kh-text-faint);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -318,7 +318,7 @@ body {
   background: transparent;
   color: var(--kh-text-faint);
   font: inherit;
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -329,7 +329,7 @@ body {
 .kh-side-empty {
   padding: 3px 9px;
   color: var(--kh-text-faint);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .kh-session {
@@ -344,7 +344,7 @@ body {
   background: transparent;
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   text-align: left;
   cursor: pointer;
 }
@@ -390,7 +390,7 @@ body {
   border: 1px solid var(--kh-border);
   border-radius: 7px;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-core-status i {
@@ -454,7 +454,7 @@ body {
   align-items: center;
   gap: 6px;
   color: var(--kh-text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-breadcrumbs > span {
@@ -487,7 +487,7 @@ body {
   background: var(--kh-bg-inset);
   color: var(--kh-text-muted);
   font: inherit;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -508,7 +508,7 @@ body {
   background: var(--kh-bg-hover);
   color: var(--kh-text-muted);
   font-family: inherit;
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .kh-top-actions {
@@ -547,7 +547,7 @@ body {
   border-radius: 50%;
   background: var(--kh-bg-active);
   color: var(--kh-gold-strong);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   font-weight: 650;
 }
 
@@ -584,7 +584,7 @@ body {
   border-radius: 8px;
   background: rgba(226, 109, 109, 0.06);
   color: var(--kh-danger);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-error span {
@@ -608,7 +608,7 @@ body {
   gap: 10px;
   height: 100%;
   color: var(--kh-text-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 /* Hero */
@@ -626,7 +626,7 @@ body {
   align-items: center;
   gap: 6px;
   color: var(--kh-gold-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -655,7 +655,7 @@ body {
   max-width: 560px;
   margin: 0;
   color: var(--kh-text-secondary);
-  font-size: 13px;
+  font-size: calc(13px * var(--kh-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -684,7 +684,7 @@ body {
   background: transparent !important;
   color: var(--kh-text) !important;
   font-family: Inter, "Segoe UI", sans-serif !important;
-  font-size: 13.5px !important;
+  font-size: calc(13.5px * var(--kh-font-scale, 1)) !important;
   line-height: 1.55 !important;
 }
 
@@ -715,7 +715,7 @@ body {
   border: 1px solid var(--kh-border-soft);
   border-radius: 999px;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   white-space: nowrap;
 }
 
@@ -745,7 +745,7 @@ body {
   background: transparent;
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -774,7 +774,7 @@ body {
 .kh-tools-head h2 {
   margin: 0;
   color: var(--kh-text);
-  font-size: 14px;
+  font-size: calc(14px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -783,7 +783,7 @@ body {
   display: block;
   margin-top: 2px;
   color: var(--kh-text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .kh-tools-actions {
@@ -804,7 +804,7 @@ body {
 
 .kh-presets > span {
   color: var(--kh-text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   margin-right: 3px;
 }
 
@@ -816,7 +816,7 @@ body {
   background: transparent;
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -904,7 +904,7 @@ body {
 
 .kh-tool-copy b {
   overflow: hidden;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -913,7 +913,7 @@ body {
 .kh-tool-copy small {
   overflow: hidden;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -926,7 +926,7 @@ body {
   border-radius: 999px;
   background: rgba(224, 164, 92, 0.12);
   color: var(--kh-gold-strong);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .kh-tool-add {
@@ -938,7 +938,7 @@ body {
   background: transparent;
   color: var(--kh-text-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -984,12 +984,12 @@ body {
 
 .kh-pulse span {
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-pulse b {
   color: var(--kh-text-soft);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
@@ -1002,7 +1002,7 @@ body {
   background: transparent;
   color: var(--kh-gold-muted);
   font: inherit;
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -1104,14 +1104,14 @@ body {
 }
 
 .kh-chat-title b {
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
 .kh-chat-title small {
   overflow: hidden;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1145,12 +1145,12 @@ body {
 }
 
 .kh-chat-embed .chat-empty h2 {
-  font-size: 15px;
+  font-size: calc(15px * var(--kh-font-scale, 1));
 }
 
 .kh-chat-embed .chat-empty p {
   max-width: 260px;
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .kh-chat-embed .chat-thread {
@@ -1169,7 +1169,7 @@ body {
   flex-direction: column;
   gap: 6px;
   color: var(--kh-text-muted);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -1179,7 +1179,7 @@ body {
 
 .kh-chat-empty b {
   color: var(--kh-text-soft);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
 }
 
 /* Modals and Mantine */
@@ -1196,14 +1196,14 @@ body {
 
 .kh-modal-title {
   color: var(--kh-text-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
 .kh-modal-hint {
   margin-bottom: 12px;
   color: var(--kh-text-muted) !important;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 .kh-modal-actions {
@@ -1253,14 +1253,14 @@ body {
 }
 
 .kh-tool-pick b {
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   font-weight: 550;
 }
 
 .kh-tool-pick small {
   overflow: hidden;
   color: var(--kh-text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1304,7 +1304,7 @@ body {
   background: transparent;
   color: var(--kh-text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   outline: none;
 }
 
@@ -1347,14 +1347,14 @@ body {
 
 .kh-palette-list b {
   display: block;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 500;
 }
 
 .kh-palette-list small {
   display: block;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-palette-list > button > svg {
@@ -1364,7 +1364,7 @@ body {
 .kh-palette-empty {
   padding: 18px;
   color: var(--kh-text-muted);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -1372,7 +1372,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-dot {
@@ -1396,7 +1396,7 @@ body {
   height: 32px;
   padding: 0 12px;
   border-radius: 8px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 550;
 }
 
@@ -1434,7 +1434,7 @@ body {
 .kh-app .mantine-Select-label {
   margin-bottom: 4px;
   color: var(--kh-text-secondary);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   font-weight: 500;
 }
 
@@ -1445,7 +1445,7 @@ body {
   border-radius: 7px;
   background: var(--kh-bg-inset);
   color: var(--kh-text);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 .kh-app .mantine-TextInput-input:focus,
@@ -1463,7 +1463,7 @@ body {
 .kh-app .mantine-Menu-item {
   border-radius: 6px;
   color: var(--kh-text-soft);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-app .mantine-Menu-item:hover {
@@ -1473,7 +1473,7 @@ body {
 
 .kh-app .mantine-Menu-label {
   color: var(--kh-text-faint);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1484,7 +1484,7 @@ body {
 }
 
 .kh-app .mantine-Badge-root {
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.04em;
 }
@@ -1493,7 +1493,7 @@ body {
   border: 1px solid var(--kh-border-strong);
   background: var(--kh-bg-active);
   color: var(--kh-text-soft);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 /* Scrollbars */

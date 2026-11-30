@@ -21,7 +21,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
 }
 
 .ext-search input::placeholder {
@@ -31,7 +31,7 @@
 .ext-name {
   overflow: hidden;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -40,14 +40,14 @@
 .ext-publisher {
   flex: none;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .ext-desc {
   margin: 1px 0 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -56,7 +56,7 @@
   margin: 0;
   padding: 18px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -69,12 +69,12 @@
   border-radius: 999px;
   background: var(--bg-raised);
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 .pack-label {
   color: var(--text);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
@@ -99,7 +99,7 @@
   background: var(--bg-inset);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -149,7 +149,7 @@
   display: grid;
   padding: 0;
   place-items: center;
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   font-weight: 700;
   letter-spacing: -0.02em;
   object-fit: unset;
@@ -165,7 +165,7 @@
 .ext-card .ext-name {
   overflow: hidden;
   color: var(--text);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -173,7 +173,7 @@
 
 .ext-card .ext-publisher {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .ext-card .ext-desc {
@@ -182,7 +182,7 @@
   margin: 0;
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   line-height: 1.45;
   white-space: normal;
   -webkit-box-orient: vertical;
@@ -205,7 +205,7 @@
   background: var(--bg-raised);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -235,7 +235,7 @@
   margin: 0;
   padding: 18px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -269,7 +269,7 @@
   margin: 0;
   padding-left: 15px;
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   line-height: 1.55;
 }
 
@@ -343,7 +343,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -407,12 +407,12 @@
 }
 
 .pkg-title b {
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
 }
 
 .pkg-title small {
   color: var(--text-muted);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-status {
@@ -423,7 +423,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   white-space: nowrap;
 }
 
@@ -444,7 +444,7 @@
 .pkg-description {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   line-height: 1.5;
 }
 
@@ -459,7 +459,7 @@
   border-radius: 999px;
   background: rgba(var(--accent-rgb), 0.08);
   color: var(--accent-strong);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-permissions span {
@@ -467,7 +467,7 @@
   border: 1px solid var(--border);
   border-radius: 6px;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-metrics {
@@ -475,7 +475,7 @@
   flex-wrap: wrap;
   gap: 10px;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-metrics span {
@@ -494,7 +494,7 @@
 .pkg-loading {
   margin: 0;
   color: var(--text-muted);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 @media (max-width: 1180px) {
@@ -533,7 +533,7 @@
   align-items: center;
   gap: 6px;
   color: var(--accent-strong);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -541,7 +541,7 @@
 
 .pkg-hero h1 {
   margin: 7px 0 6px;
-  font-size: 27px;
+  font-size: calc(27px * var(--kh-font-scale, 1));
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
@@ -550,7 +550,7 @@
   max-width: 640px;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--kh-font-scale, 1));
   line-height: 1.6;
 }
 
@@ -566,7 +566,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-analytics {
@@ -587,7 +587,7 @@
   align-items: center;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -620,12 +620,12 @@
 }
 
 .pkg-donut b {
-  font-size: 18px;
+  font-size: calc(18px * var(--kh-font-scale, 1));
 }
 
 .pkg-donut small {
   color: var(--text-muted);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-donut-legend {
@@ -641,7 +641,7 @@
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-donut-legend i {
@@ -671,7 +671,7 @@
 
 .pkg-coverage-row span {
   color: var(--text-secondary);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-coverage-row > div {
@@ -690,7 +690,7 @@
 
 .pkg-coverage-row b {
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   text-align: right;
 }
 
@@ -702,12 +702,12 @@
 }
 
 .pkg-activity-summary b {
-  font-size: 24px;
+  font-size: calc(24px * var(--kh-font-scale, 1));
 }
 
 .pkg-activity-summary span {
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-range-chips {
@@ -724,7 +724,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -736,13 +736,13 @@
 
 .pkg-events-link {
   margin-top: 8px;
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-empty-inline {
   margin: 6px 0 0;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-market-bar {
@@ -772,14 +772,14 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   outline: none;
 }
 
 .pkg-market-note {
   margin: 0;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-trust {
@@ -791,7 +791,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   text-transform: uppercase;
 }
 
@@ -801,7 +801,7 @@
   gap: 8px;
   flex-wrap: wrap;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .pkg-market-meta a {
@@ -841,7 +841,7 @@
   background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   outline: none;
 }
 
@@ -860,17 +860,17 @@
 
 .pkg-section-head h2 {
   margin: 0;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
 }
 
 .pkg-section-head small {
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-section-head > span {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-events {
@@ -885,7 +885,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-events-head b {
@@ -904,7 +904,7 @@
   gap: 8px;
   padding: 6px 0;
   border-top: 1px solid var(--border);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .pkg-event-dot {
@@ -926,12 +926,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-event-row small, .pkg-event-row > span:last-child {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .pkg-event-row > span:last-child {
@@ -1009,7 +1009,7 @@
   border-radius: 7px;
   background: var(--bg-raised);
   color: var(--text-muted);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-engine-state i {
@@ -1021,13 +1021,13 @@
 
 .pkg-engine-state b {
   color: var(--text-secondary);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-weight: 500;
 }
 
 .pkg-engine-state small {
   margin-left: auto;
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
 
 .pkg-engine-state.is-ready i {

@@ -63,6 +63,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
   const [loading, setLoading] = useState(false);
   const [fileLoading, setFileLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -71,6 +72,12 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     setDir(dirname(initialPath));
     setSelected(initialPath);
   }, [initialPath]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   useEffect(() => {
     let alive = true;
@@ -139,9 +146,21 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
 
   const openExternal = async () => {
     if (!selected) return;
+    setError("");
+    setNotice("");
+    const path = joinPath(project.path, selected);
     try {
       const { open } = await import("@tauri-apps/plugin-shell");
-      await open(joinPath(project.path, selected));
+      await open(path);
+      setNotice("Открываю в системном приложении…");
+      return;
+    } catch {
+      // shell open may be blocked by the capability; try the native command
+    }
+    try {
+      const { invoke } = await import("@tauri-apps/api/core");
+      await invoke("open_project_folder", { path });
+      setNotice("Открываю в проводнике…");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось открыть файл");
     }
@@ -149,11 +168,19 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
 
   const copyPath = async () => {
     if (!selected) return;
+    setError("");
     try {
       await navigator.clipboard.writeText(joinPath(project.path, selected));
+      setNotice("Путь скопирован в буфер обмена.");
     } catch {
-      // clipboard may be unavailable
+      setError("Не удалось скопировать путь");
     }
+  };
+
+  const refresh = () => {
+    setError("");
+    setNotice("Обновляю файлы…");
+    setRefreshKey((value) => value + 1);
   };
 
   const segments = dir ? dir.split("/") : [];
@@ -177,7 +204,8 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
           <Button
             variant="default"
             leftSection={<RefreshCw size={14} />}
-            onClick={() => setRefreshKey((value) => value + 1)}
+            loading={loading}
+            onClick={refresh}
           >
             Обновить
           </Button>
@@ -236,6 +264,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       </div>
 
       {error ? <div className="kh-files-error">{error}</div> : null}
+      {notice ? <div className="kh-assets-notice">{notice}</div> : null}
 
       <div className="kh-files-grid">
         <aside className="kh-files-list">

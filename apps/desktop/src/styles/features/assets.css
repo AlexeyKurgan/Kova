@@ -29,7 +29,7 @@
 
 .assets-heading h1 {
   margin: 0;
-  font-size: 23px;
+  font-size: calc(23px * var(--kh-font-scale, 1));
   font-weight: 650;
   letter-spacing: -0.015em;
   line-height: 30px;
@@ -65,7 +65,7 @@
   border-radius: 5px;
   background: rgba(8, 11, 16, 0.55);
   color: rgba(255, 255, 255, 0.78);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   pointer-events: none;
 }
 
@@ -76,7 +76,7 @@
 .ad3-empty {
   margin: 0;
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 html[data-density="compact"] .ad3-card {

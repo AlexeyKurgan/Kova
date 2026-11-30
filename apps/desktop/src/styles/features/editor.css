@@ -21,7 +21,7 @@
   background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -37,7 +37,7 @@
 
 .editor-tab span {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .editor-tabs {

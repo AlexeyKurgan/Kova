@@ -16,4 +16,5 @@ export function saveHomeFontSize(value: number): void {
   } catch {
     // ignore storage errors
   }
+  window.dispatchEvent(new CustomEvent("kova:font-size", { detail: value }));
 }

@@ -13,7 +13,7 @@ body {
   background: radial-gradient(1100px 700px at 50% -10%, var(--bg-inset) 0%, var(--bg-app) 55%, var(--bg-app) 100%);
   color: var(--text);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
-  font-size: 13px;
+  font-size: calc(13px * var(--kh-font-scale, 1));
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
@@ -82,7 +82,7 @@ img {
   align-items: center;
   gap: 6px;
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   font-weight: 500;
   pointer-events: none;
 }
@@ -150,7 +150,7 @@ img {
 .subtitle {
   margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
 }
 
 .header-actions {
@@ -169,7 +169,7 @@ img {
   padding: 0 13px;
   border: 1px solid transparent;
   border-radius: 8px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
@@ -216,7 +216,7 @@ img {
   border-radius: 7px;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   cursor: pointer;
   transition: background 120ms ease, color 120ms ease;
 }
@@ -243,7 +243,7 @@ img {
   border-radius: 7px;
   background: var(--bg-card);
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--kh-font-scale, 1));
   cursor: pointer;
   transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
 }
@@ -282,7 +282,7 @@ img {
 
 .empty-title {
   margin: 16px 0 0;
-  font-size: 20px;
+  font-size: calc(20px * var(--kh-font-scale, 1));
   font-weight: 600;
   line-height: 26px;
 }
@@ -291,7 +291,7 @@ img {
   max-width: 440px;
   margin: 7px 0 0;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   line-height: 1.6;
   text-align: center;
 }
@@ -302,7 +302,7 @@ img {
   padding: 2px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 550;
   white-space: nowrap;
 }
@@ -369,7 +369,7 @@ img {
 }
 
 .modal-title {
-  font-size: 14.5px;
+  font-size: calc(14.5px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
@@ -389,7 +389,7 @@ img {
 
 .field label {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 550;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -403,7 +403,7 @@ img {
   background: var(--bg-inset);
   color: var(--text);
   font: inherit;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
   outline: none;
   transition: border-color 120ms ease;
 }
@@ -424,7 +424,7 @@ img {
 .modal-error {
   margin: 0;
   color: var(--danger-text);
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
 }
 
 .modal-footer {
@@ -456,7 +456,7 @@ img {
   height: 27px;
   margin-left: 8px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 .action-btn {
@@ -604,7 +604,7 @@ img {
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   outline: none;
 }
 
@@ -616,7 +616,7 @@ img {
   background: var(--bg-card);
   color: var(--text-secondary);
   font: inherit;
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
@@ -732,7 +732,7 @@ img {
 .tk-pager span {
   min-width: 18px;
   color: var(--text-secondary);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -784,7 +784,7 @@ img {
   place-items: center;
   border: 1px solid;
   border-radius: 7px;
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -823,19 +823,19 @@ img {
 }
 
 :root {
-  --chat-font-size: 12.5px;
+  --chat-font-size: calc(12.5px * var(--kh-font-scale, 1));
 }
 
 [data-chat-font="small"] {
-  --chat-font-size: 11px;
+  --chat-font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 [data-chat-font="large"] {
-  --chat-font-size: 14px;
+  --chat-font-size: calc(14px * var(--kh-font-scale, 1));
 }
 
 :root {
-  --chat-font-size: 16px;
+  --chat-font-size: calc(16px * var(--kh-font-scale, 1));
   --chat-line-height: 1.6;
   --chat-bubble-max: 920px;
   --chat-code-size: 12px;
@@ -849,7 +849,7 @@ img {
 .btn.btn-compact {
   min-height: 28px;
   padding: 4px 10px;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 .packages-screen {
@@ -952,7 +952,7 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
 .kh-attachment-modal-head b {
   overflow: hidden;
   color: var(--kh-text-strong, var(--text-primary));
-  font-size: 14px;
+  font-size: calc(14px * var(--kh-font-scale, 1));
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -963,7 +963,7 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
   align-items: center;
   gap: 4px;
   color: var(--kh-text-faint, var(--text-muted));
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 .kh-attachment-modal-actions {
@@ -975,7 +975,7 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
 
 .kh-attachment-modal-actions a {
   color: var(--kh-gold-muted, var(--accent-strong));
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   text-decoration: none;
 }
 
@@ -1013,7 +1013,7 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
   border-radius: 8px;
   background: var(--kh-bg-inset, var(--bg-inset));
   color: var(--kh-text-secondary, var(--text-secondary));
-  font: 12px / 1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: calc(12px * var(--kh-font-scale, 1)) / 1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
   tab-size: 2;
   white-space: pre;
 }
@@ -1021,7 +1021,7 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
 .kh-attachment-preview-note {
   margin: 0;
   color: var(--kh-text-faint, var(--text-muted));
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-attachment-empty {
@@ -1032,19 +1032,19 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
   flex-direction: column;
   gap: 7px;
   color: var(--kh-text-faint, var(--text-muted));
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
 .kh-attachment-empty b {
   color: var(--kh-text-soft, var(--text-primary));
-  font-size: 13px;
+  font-size: calc(13px * var(--kh-font-scale, 1));
   font-weight: 500;
 }
 
 .kh-attachment-empty a {
   color: var(--kh-gold-muted, var(--accent-strong));
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 @media (max-width: 760px) {

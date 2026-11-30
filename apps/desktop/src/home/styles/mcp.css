@@ -15,12 +15,12 @@
   border-radius: 7px;
   background: var(--kh-bg-inset);
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-summary b {
   color: var(--kh-text);
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-summary button {
@@ -32,7 +32,7 @@
   background: none;
   color: var(--kh-gold-strong);
   font: inherit;
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-add {
@@ -53,12 +53,12 @@
 
 .kh-mcp-add-head b {
   color: var(--kh-text);
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-add-head small {
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-add-head code,
@@ -67,7 +67,7 @@
   border-radius: 3px;
   background: var(--kh-bg-hover);
   color: var(--kh-gold-strong);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-list {
@@ -121,7 +121,7 @@
 
 .kh-mcp-title b {
   overflow: hidden;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   font-weight: 550;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -131,7 +131,7 @@
   overflow: hidden;
   color: var(--kh-text-muted);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -139,7 +139,7 @@
 .kh-mcp-tools-count {
   flex: none;
   color: var(--kh-text-faint);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-body {
@@ -158,7 +158,7 @@
   border-radius: 6px;
   background: rgba(230, 90, 90, 0.06);
   color: var(--kh-danger-text);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   line-height: 1.4;
 }
 
@@ -206,14 +206,14 @@
 .kh-mcp-tool b {
   color: var(--kh-text);
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   font-weight: 550;
 }
 
 .kh-mcp-tool small {
   overflow: hidden;
   color: var(--kh-text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -223,7 +223,7 @@
   border: 1px dashed var(--kh-border);
   border-radius: 6px;
   color: var(--kh-text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   text-align: center;
 }
 
@@ -235,7 +235,7 @@
 
 .kh-mcp-call-label > span {
   color: var(--kh-text-faint);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .kh-mcp-call-label textarea {
@@ -245,7 +245,7 @@
   border-radius: 6px;
   background: var(--kh-bg-inset);
   color: var(--kh-text);
-  font: 9.5px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: calc(9.5px * var(--kh-font-scale, 1))/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
   outline: none;
   resize: vertical;
 }
@@ -259,6 +259,6 @@
   border-radius: 6px;
   background: var(--kh-bg-inset);
   color: var(--kh-text-secondary);
-  font: 9px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: calc(9px * var(--kh-font-scale, 1))/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }

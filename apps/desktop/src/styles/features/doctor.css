@@ -26,11 +26,11 @@
 
 .doctor-summary-card span {
   color: var(--text-muted);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .doctor-summary-card b {
-  font-size: 18px;
+  font-size: calc(18px * var(--kh-font-scale, 1));
 }
 
 .doctor-summary-card.is-ok b {
@@ -59,7 +59,7 @@
 
 .doctor-group-head h2 {
   margin: 0;
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -75,7 +75,7 @@
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .doctor-grid {
@@ -142,7 +142,7 @@
   gap: 3px;
   padding: 2px 6px;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
@@ -167,20 +167,20 @@
 }
 
 .doctor-card > b {
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .doctor-card > p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   line-height: 1.45;
   word-break: break-word;
 }
 
 .doctor-card > small {
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   line-height: 1.4;
 }
 
@@ -197,14 +197,14 @@
   border: 1px solid rgba(var(--accent-rgb), 0.32);
   border-radius: 10px;
   background: rgba(var(--accent-rgb), 0.06);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .doctor-repair-note b {
   display: block;
   margin-bottom: 4px;
   color: var(--accent-strong);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .doctor-repair-note ul {

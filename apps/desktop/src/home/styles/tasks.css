@@ -2160,14 +2160,14 @@
 
 .kh-capsule-step > b {
   color: var(--kh-text-strong);
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
   font-weight: 600;
 }
 
 .kh-capsule-step > p {
   margin: 0;
   color: var(--kh-text-muted);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
   line-height: 1.45;
 }
 
@@ -2179,7 +2179,7 @@
 
 .kh-capsule-actions > span {
   color: var(--kh-text-faint);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .kh-capsule-pre {
@@ -2191,7 +2191,7 @@
   border-radius: 6px;
   background: var(--kh-bg-inset);
   color: var(--kh-text-secondary);
-  font: 9px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font: calc(9px * var(--kh-font-scale, 1))/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
 
@@ -2208,7 +2208,7 @@
   background: var(--kh-bg-inset);
   color: var(--kh-text);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
   line-height: 1.5;
   outline: none;
   resize: vertical;

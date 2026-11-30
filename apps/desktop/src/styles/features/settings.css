@@ -51,12 +51,12 @@
 }
 
 .settings-card-head b {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
 }
 
 .settings-card-head small {
   color: var(--text-muted);
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .settings-chat-preview {
@@ -68,15 +68,15 @@
 }
 
 .settings-chat-preview.is-small {
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 .settings-chat-preview.is-normal {
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
 }
 
 .settings-chat-preview.is-large {
-  font-size: 14px;
+  font-size: calc(14px * var(--kh-font-scale, 1));
 }
 
 .settings-chat-preview b {
@@ -124,13 +124,13 @@
 }
 
 .settings-row b {
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   font-weight: 550;
 }
 
 .settings-row small {
   color: var(--text-muted);
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .settings-row select {
@@ -142,7 +142,7 @@
   background: var(--bg-sunken, rgba(0, 0, 0, 0.16));
   color: var(--text-primary);
   font: inherit;
-  font-size: 10px;
+  font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
 .settings-checks {
@@ -196,12 +196,12 @@
 }
 
 .settings-mode b {
-  font-size: 10.5px;
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
 }
 
 .settings-mode span {
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   line-height: 1.45;
 }
 
@@ -210,7 +210,7 @@
   top: 8px;
   right: 9px;
   color: var(--accent-strong);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   font-style: normal;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -237,18 +237,18 @@
 
 .settings-backup-stat b {
   color: var(--accent-strong);
-  font-size: 22px;
+  font-size: calc(22px * var(--kh-font-scale, 1));
   line-height: 1;
 }
 
 .settings-backup-stat span {
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 .settings-backup-stat small {
   margin-top: 4px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
   overflow-wrap: anywhere;
 }
 
@@ -263,7 +263,7 @@
   align-items: center;
   gap: 4px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 html[data-density="compact"] .settings-card {
@@ -284,7 +284,7 @@ html[data-density="compact"] .settings-grid {
   gap: 5px;
   margin-left: auto;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .style-bible-grid {
@@ -307,7 +307,7 @@ html[data-density="compact"] .settings-grid {
 
 .style-field > span {
   color: var(--text-muted);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -320,7 +320,7 @@ html[data-density="compact"] .settings-grid {
   background: rgba(0, 0, 0, 0.18);
   color: var(--text);
   font: inherit;
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
   resize: vertical;
 }
 
@@ -336,7 +336,7 @@ html[data-density="compact"] .settings-grid {
   gap: 4px;
   margin: 4px 0;
   color: var(--accent-strong);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .style-violations {
@@ -349,7 +349,7 @@ html[data-density="compact"] .settings-grid {
 }
 
 .style-violations > b {
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .style-violation-row {
@@ -357,7 +357,7 @@ html[data-density="compact"] .settings-grid {
   align-items: baseline;
   gap: 5px;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .style-violation-row svg {
@@ -375,7 +375,7 @@ html[data-density="compact"] .settings-grid {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
 
 .settings-mode {
@@ -406,7 +406,7 @@ html[data-density="compact"] .settings-grid {
 
 .about-grid span {
   color: var(--text-muted);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -415,7 +415,7 @@ html[data-density="compact"] .settings-grid {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .about-update {
@@ -430,7 +430,7 @@ html[data-density="compact"] .settings-grid {
 .about-message {
   margin: 0;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .about-message.is-warn {
@@ -449,12 +449,12 @@ html[data-density="compact"] .settings-grid {
 }
 
 .about-release b {
-  font-size: 9px;
+  font-size: calc(9px * var(--kh-font-scale, 1));
 }
 
 .about-release small {
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 @media (max-width: 900px) {
@@ -470,7 +470,7 @@ html[data-density="compact"] .settings-grid {
   flex-wrap: wrap;
   width: 100%;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .about-installer code {
@@ -479,7 +479,7 @@ html[data-density="compact"] .settings-grid {
   white-space: nowrap;
   max-width: 420px;
   color: var(--text-secondary);
-  font-size: 7.5px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
 
 .sandbox-grid {
@@ -513,7 +513,7 @@ html[data-density="compact"] .settings-grid {
 }
 
 .sandbox-backend b {
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .sandbox-backend small {
@@ -521,13 +521,13 @@ html[data-density="compact"] .settings-grid {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-muted);
-  font-size: 7px;
+  font-size: calc(7px * var(--kh-font-scale, 1));
 }
 
 .sandbox-message {
   margin: 0;
   color: var(--text-muted);
-  font-size: 8.5px;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
 .sandbox-message.is-warn {
@@ -537,7 +537,7 @@ html[data-density="compact"] .settings-grid {
 .sandbox-fallback {
   margin: 5px 0 0;
   color: var(--text-muted);
-  font-size: 8px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
 }
 
 .sandbox-fallback b {

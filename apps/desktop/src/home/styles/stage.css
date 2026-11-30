@@ -120,12 +120,12 @@
   }
 
   .kh-hero h1 {
-    font-size: 28px;
+    font-size: calc(28px * var(--kh-font-scale, 1));
   }
 
   .kh-hero > p {
     max-width: 360px;
-    font-size: 11.5px;
+    font-size: calc(11.5px * var(--kh-font-scale, 1));
   }
 
   .kh-composer {
@@ -196,7 +196,7 @@
 
   .kh-hero h1,
   .kh-welcome h1 {
-    font-size: 30px;
+    font-size: calc(30px * var(--kh-font-scale, 1));
   }
 
   .kh-tools-grid {
@@ -490,7 +490,7 @@
   background: var(--kh-bg-inset);
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 

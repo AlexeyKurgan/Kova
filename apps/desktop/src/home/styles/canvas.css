@@ -717,7 +717,7 @@
   min-height: 40px;
   flex: 1 1 100%;
   padding: 4px 5px;
-  font-size: 12.5px;
+  font-size: calc(12.5px * var(--kh-font-scale, 1));
 }
 
 .kh-task-chat .chat-plus {
@@ -746,11 +746,11 @@
 .kh-task-chat .chat-context-trigger {
   min-height: 30px;
   padding: 0 8px;
-  font-size: 11px;
+  font-size: calc(11px * var(--kh-font-scale, 1));
 }
 
 .kh-task-chat .chat-composer-hint {
-  font-size: 9.5px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
 }
 
 @media (min-width: 1200px) {
