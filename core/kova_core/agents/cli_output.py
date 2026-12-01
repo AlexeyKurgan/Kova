@@ -297,6 +297,13 @@ def _jsonl_feed(rows: list[dict[str, Any]]) -> str:
 def stream_display(raw: str, provider: dict[str, Any]) -> str:
     """Best-effort human-readable text while the process is still running."""
     mode = str(provider.get("output_mode") or "auto")
+    provider_id = str(provider.get("id") or "")
+    if provider_id == "opencode":
+        rows = _parse_json_lines(raw)
+        if rows:
+            return _jsonl_feed(rows)
+        stripped = raw.lstrip()
+        return "" if stripped.startswith(("{", "[")) else raw
     if mode in {"codex-jsonl", "jsonl-auto"}:
         rows = _parse_json_lines(raw)
         if mode == "jsonl-auto":

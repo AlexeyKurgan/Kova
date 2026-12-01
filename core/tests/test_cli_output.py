@@ -40,3 +40,20 @@ def test_regex_fallback_without_json() -> None:
     )
     assert parsed["session_id"] == "ses_xyz"
     assert parsed["display"] == raw
+
+
+def test_opencode_stream_display_hides_raw_events() -> None:
+    from kova_core.agents.cli_output import stream_display
+
+    raw = (
+        '{"type":"step_start","timestamp":1796140211646,"part":{"type":"step-start"}}\n'
+        '{"type":"text","part":{"type":"text","id":"prt_1","text":"Привет"}}\n'
+    )
+    assert stream_display(raw, {"id": "opencode", "output_mode": "jsonl-auto"}) == "Привет"
+    assert (
+        stream_display(
+            '{"type":"step_start","timestamp":1,"part":{"type":"step-start"}}\n',
+            {"id": "opencode", "output_mode": "jsonl-auto"},
+        )
+        == ""
+    )

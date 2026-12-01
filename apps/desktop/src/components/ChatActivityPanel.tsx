@@ -21,6 +21,17 @@ function formatDuration(value: number): string {
   return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)} с`;
 }
 
+function cleanStreaming(value: string): string {
+  return (value || "")
+    .split(/\r?\n/)
+    .filter((line) => {
+      const text = line.trim();
+      return !text.startsWith("{") && !text.startsWith("[");
+    })
+    .join("\n")
+    .trim();
+}
+
 function cleanOutput(value: string): string {
   const text = (value || "").trim();
   if (!text) return "";
@@ -138,6 +149,7 @@ export default function ChatActivityPanel({
   streaming = "",
 }: Props) {
   const [open, setOpen] = useState(running);
+  const streamText = cleanStreaming(streaming);
 
   useEffect(() => {
     setOpen(running);
@@ -166,9 +178,9 @@ export default function ChatActivityPanel({
             <i />
           </span>
         </div>
-        {streaming ? (
+        {streamText ? (
           <div className="chat-streaming-text">
-            {streaming}
+            {streamText}
             <i className="chat-streaming-caret" />
           </div>
         ) : null}
@@ -253,9 +265,9 @@ export default function ChatActivityPanel({
           })}
         </div>
       ) : null}
-      {running && streaming ? (
+      {running && streamText ? (
         <div className="chat-streaming-text">
-          {streaming}
+          {streamText}
           <i className="chat-streaming-caret" />
         </div>
       ) : null}
