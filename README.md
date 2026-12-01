@@ -397,8 +397,8 @@ npm run perf:audit
 по ключевым экранам в тёмной и светлой теме. `perf:audit` проверяет скорость
 переключения экранов и перезагрузки.
 
-Current suite: **135 Python tests**, plus TypeScript typecheck and the desktop
-E2E smoke test.
+Current suite: **187 Python tests**, plus TypeScript typecheck, the desktop
+E2E smoke test and accessibility/performance audits.
 
 ## Troubleshooting
 

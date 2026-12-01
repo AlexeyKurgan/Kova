@@ -5,6 +5,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from .. import __version__
+
 from .routes import (
     agents,
     assets,
@@ -77,7 +79,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Kova Core",
-        version="0.0.0",
+        version=__version__,
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

@@ -345,7 +345,7 @@ def _handshake(row: dict[str, Any]) -> tuple[StdioSession, dict[str, Any], list[
             {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "Kova Hub", "version": "0.4.3"},
+                "clientInfo": {"name": "Kova Hub", "version": "0.5.0"},
             },
         )
         session.notify("notifications/initialized")
