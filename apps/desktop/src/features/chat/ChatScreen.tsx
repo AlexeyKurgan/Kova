@@ -11,6 +11,7 @@ import {
   Download,
   FileText,
   FolderLock,
+  Gauge,
   Globe,
   Image as ImageIcon,
   LayoutGrid,
@@ -31,6 +32,7 @@ import {
 } from "lucide-react";
 import BrandIcon from "../../components/BrandIcon";
 import ChatActivityPanel from "../../components/ChatActivityPanel";
+import ChatLimitsModal from "./ChatLimitsModal";
 import KovaAvatar from "../../components/KovaAvatar";
 import AttachmentPreviewModal, { type PreviewAttachment } from "../../components/AttachmentPreviewModal";
 import { useConfirm } from "../../components/ConfirmProvider";
@@ -318,6 +320,7 @@ export default function ChatScreen({
   const [taskSelection, setTaskSelection] = useState<string[]>([]);
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const [accessOpen, setAccessOpen] = useState(false);
+  const [limitsOpen, setLimitsOpen] = useState(false);
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const [runningSeconds, setRunningSeconds] = useState(0);
@@ -1134,6 +1137,15 @@ ${seed.text}` : seed.text));
               </div>
               <button
                 type="button"
+                className="chat-limits-badge"
+                title={t("Лимиты и расход")}
+                onClick={() => setLimitsOpen(true)}
+              >
+                <Gauge size={12} />
+                {t("Лимиты")}
+              </button>
+              <button
+                type="button"
                 className="chat-safety-badge"
                 title={`${safety.title} ${t("Нажми, чтобы настроить внешние папки.")}`}
                 onClick={() => {
@@ -1934,6 +1946,12 @@ ${seed.text}` : seed.text));
           </>
         )}
       </div>
+      <ChatLimitsModal
+        opened={limitsOpen}
+        provider={currentProvider}
+        model={chat?.model || ""}
+        onClose={() => setLimitsOpen(false)}
+      />
       <AttachmentPreviewModal
         attachment={previewAttachment}
         onClose={() => setPreviewAttachment(null)}

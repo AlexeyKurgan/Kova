@@ -59,15 +59,16 @@ def _sse_lines(
             yield event
 
 
-def _error(response: http.client.HTTPResponse, style: str) -> str:
-    body = response.read(2000).decode("utf-8", errors="replace").strip()
-    status = response.status
+def _format_error(status: int, body: str, style: str) -> str:
+    body = body.strip()
     if status == 401:
         prefix = "Неверный API-ключ (401). Проверь ключ провайдера"
     elif status == 403:
         prefix = "Доступ запрещён (403). Проверь права ключа и выбранную модель"
     elif status == 429:
         prefix = "Лимит запросов провайдера (429). Подожди или выбери другую модель в пилюле чата"
+    elif status == 400 and "developer instruction" in body.lower():
+        prefix = "Модель не поддерживает системную инструкцию. Выбери другую модель в пилюле чата"
     elif status == 503:
         prefix = "Модель перегружена (503). Выбери другую модель в пилюле чата или попробуй позже"
     elif status >= 500:
@@ -75,6 +76,11 @@ def _error(response: http.client.HTTPResponse, style: str) -> str:
     else:
         prefix = f"{style} API вернул {status}"
     return f"{prefix}: {body[:500]}"
+
+
+def _error(response: http.client.HTTPResponse, style: str) -> str:
+    body = response.read(2000).decode("utf-8", errors="replace").strip()
+    return _format_error(response.status, body, style)
 
 
 def _run_openai(
@@ -269,10 +275,10 @@ def _run_google(
     media: list[dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, Any] | None]:
     scheme, host, port, path = _google_endpoint(provider, api_key)
-    parts: list[dict[str, Any]] = [{"text": prompt}]
+    media_parts: list[dict[str, Any]] = []
     for item in media or []:
         if item.get("kind") in {"image", "video"} and item.get("data"):
-            parts.append(
+            media_parts.append(
                 {
                     "inline_data": {
                         "mime_type": item.get("mime") or "application/octet-stream",
@@ -280,69 +286,93 @@ def _run_google(
                     }
                 }
             )
-    body = json.dumps(
-        {
-            "systemInstruction": {"parts": [{"text": system}]},
-            "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {
-                "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
-            },
-        }
-    ).encode("utf-8")
+    generation = {
+        "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
+    }
     headers = {
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
         "Accept-Encoding": "identity",
     }
-    connection = _connect(scheme, host, port, int(provider.get("timeout") or 300))
-    answer_chunks: list[str] = []
-    thought_chunks: list[str] = []
-    usage: dict[str, Any] | None = None
+    last_error: RuntimeError | None = None
 
-    def emit_display() -> None:
-        if on_text is None:
-            return
-        answer = "".join(answer_chunks)
-        thoughts = "".join(thought_chunks).strip()
-        if thoughts:
-            on_text(f"Размышления:\n{thoughts}\n\n{answer}")
+    for with_system in (True, False):
+        if with_system:
+            content_parts = [{"text": prompt}, *media_parts]
+            payload: dict[str, Any] = {
+                "systemInstruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "user", "parts": content_parts}],
+                "generationConfig": generation,
+            }
         else:
-            on_text(answer)
+            merged = f"{system}\n\n{prompt}".strip()
+            content_parts = [{"text": merged}, *media_parts]
+            payload = {
+                "contents": [{"role": "user", "parts": content_parts}],
+                "generationConfig": generation,
+            }
+        body = json.dumps(payload).encode("utf-8")
+        connection = _connect(scheme, host, port, int(provider.get("timeout") or 300))
+        answer_chunks: list[str] = []
+        thought_chunks: list[str] = []
+        usage: dict[str, Any] | None = None
 
-    try:
-        connection.request("POST", path, body=body, headers=headers)
-        response = connection.getresponse()
-        if response.status >= 400:
-            raise RuntimeError(_error(response, "Google"))
-        for event in _sse_lines(response, should_stop):
-            if isinstance(event.get("usageMetadata"), dict):
-                meta = event["usageMetadata"]
-                usage = {
-                    "input_tokens": meta.get("promptTokenCount", 0),
-                    "output_tokens": meta.get("candidatesTokenCount", 0),
-                    "total_tokens": meta.get("totalTokenCount", 0),
-                }
-            candidates = event.get("candidates")
-            if not isinstance(candidates, list):
-                continue
-            for candidate in candidates:
-                if not isinstance(candidate, dict):
+        def emit_display() -> None:
+            if on_text is None:
+                return
+            answer = "".join(answer_chunks)
+            thoughts = "".join(thought_chunks).strip()
+            if thoughts:
+                on_text(f"Размышления:\n{thoughts}\n\n{answer}")
+            else:
+                on_text(answer)
+
+        try:
+            connection.request("POST", path, body=body, headers=headers)
+            response = connection.getresponse()
+            if response.status >= 400:
+                body_text = response.read(2000).decode("utf-8", errors="replace")
+                error_message = _format_error(response.status, body_text, "Google")
+                if (
+                    with_system
+                    and response.status == 400
+                    and "developer instruction" in body_text.lower()
+                ):
+                    last_error = RuntimeError(error_message)
                     continue
-                content = candidate.get("content")
-                parts = content.get("parts") if isinstance(content, dict) else None
-                if not isinstance(parts, list):
+                raise RuntimeError(error_message)
+            for event in _sse_lines(response, should_stop):
+                if isinstance(event.get("usageMetadata"), dict):
+                    meta = event["usageMetadata"]
+                    usage = {
+                        "input_tokens": meta.get("promptTokenCount", 0),
+                        "output_tokens": meta.get("candidatesTokenCount", 0),
+                        "total_tokens": meta.get("totalTokenCount", 0),
+                    }
+                candidates = event.get("candidates")
+                if not isinstance(candidates, list):
                     continue
-                for part in parts:
-                    text = part.get("text") if isinstance(part, dict) else None
-                    if isinstance(text, str) and text:
-                        if part.get("thought"):
-                            thought_chunks.append(text)
-                        else:
-                            answer_chunks.append(text)
-                        emit_display()
-    finally:
-        connection.close()
-    return ("".join(answer_chunks).strip() or "".join(thought_chunks).strip()), usage
+                for candidate in candidates:
+                    if not isinstance(candidate, dict):
+                        continue
+                    content = candidate.get("content")
+                    parts = content.get("parts") if isinstance(content, dict) else None
+                    if not isinstance(parts, list):
+                        continue
+                    for part in parts:
+                        text = part.get("text") if isinstance(part, dict) else None
+                        if isinstance(text, str) and text:
+                            if part.get("thought"):
+                                thought_chunks.append(text)
+                            else:
+                                answer_chunks.append(text)
+                            emit_display()
+            return (
+                "".join(answer_chunks).strip() or "".join(thought_chunks).strip()
+            ), usage
+        finally:
+            connection.close()
+    raise last_error or RuntimeError("Google API-запрос не выполнен")
 
 
 

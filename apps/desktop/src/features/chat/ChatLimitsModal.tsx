@@ -1,0 +1,221 @@
+import { useEffect, useState } from "react";
+import { Button, Loader, Modal, Text } from "@mantine/core";
+import { ExternalLink, Gauge, RefreshCw } from "lucide-react";
+import { getProviderLimits } from "../../lib/coreClient";
+import type { ProviderInfo, ProviderLimits } from "../../lib/types";
+
+type Props = {
+  opened: boolean;
+  provider: ProviderInfo | null;
+  model: string;
+  onClose: () => void;
+};
+
+function number(value: number | null | undefined): string {
+  if (value === null || value === undefined) return "—";
+  return value.toLocaleString("ru-RU");
+}
+
+function percent(used: number | null | undefined, limit: number | null | undefined) {
+  if (typeof used !== "number" || typeof limit !== "number" || limit <= 0) return null;
+  return Math.max(0, Math.min(100, Math.round((used / limit) * 100)));
+}
+
+async function openExternal(url: string) {
+  try {
+    const { open } = await import("@tauri-apps/plugin-shell");
+    await open(url);
+  } catch {
+    window.open(url, "_blank");
+  }
+}
+
+export default function ChatLimitsModal({ opened, provider, model, onClose }: Props) {
+  const [data, setData] = useState<ProviderLimits | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const load = () => {
+    if (!provider) return;
+    setLoading(true);
+    setError("");
+    setData(null);
+    void getProviderLimits(provider.id, model)
+      .then(setData)
+      .catch((err) => {
+        setData(null);
+        setError(err instanceof Error ? err.message : "Не удалось загрузить лимиты");
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    if (!opened || !provider) return;
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, provider?.id, model]);
+
+  if (!provider) return null;
+
+  const remote = data?.remote ?? null;
+  const remotePercent =
+    remote?.kind === "openrouter" ? percent(remote.used, remote.limit) : null;
+  const budgetPercent = data ? percent(data.project.used, data.project.budget) : null;
+  const cli = data?.provider.kind !== "api";
+
+  return (
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      title="Лимиты и расход"
+      centered
+      size="md"
+      classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+    >
+      <div className="kh-limits">
+        <div className="kh-limits-head">
+          <span className="kh-limits-icon">
+            <Gauge size={18} />
+          </span>
+          <div>
+            <b>{provider.name}</b>
+            <small>{data?.model || model || "Модель не выбрана"}</small>
+          </div>
+          <Button
+            variant="subtle"
+            size="compact-sm"
+            leftSection={<RefreshCw size={12} />}
+            loading={loading}
+            onClick={load}
+          >
+            Обновить
+          </Button>
+        </div>
+
+        {error ? <p className="modal-error">{error}</p> : null}
+
+        {loading && !data ? (
+          <div className="kh-limits-loading">
+            <Loader size="sm" color="kova" />
+            <span>Собираю лимиты…</span>
+          </div>
+        ) : null}
+
+        {data ? (
+          <>
+            <section className="kh-limits-card">
+              <div className="kh-limits-row">
+                <span>В Kova</span>
+                <b>{number(data.local.used)} токенов</b>
+              </div>
+              <div className="kh-limits-sub">
+                <span>Чаты: {number(data.local.chat_tokens)}</span>
+                <span>Запуски: {number(data.local.run_tokens)}</span>
+                <span>Сессий: {number(data.local.chats)}</span>
+              </div>
+              <Text className="kh-limits-note">
+                Это реальный локальный расход Kova. Провайдерские лимиты могут
+                считаться отдельно.
+              </Text>
+            </section>
+
+            <section className="kh-limits-card">
+              <div className="kh-limits-row">
+                <span>Бюджет проекта</span>
+                <b>
+                  {data.project.budget > 0
+                    ? `${number(data.project.used)} / ${number(data.project.budget)}`
+                    : "не задан"}
+                </b>
+              </div>
+              {data.project.budget > 0 ? (
+                <>
+                  <div className="kh-limits-bar">
+                    <i
+                      className={data.project.exhausted ? "is-danger" : ""}
+                      style={{ width: `${budgetPercent ?? 0}%` }}
+                    />
+                  </div>
+                  <div className="kh-limits-sub">
+                    <span>Осталось: {number(data.project.remaining)}</span>
+                    <span>{budgetPercent ?? 0}% использовано</span>
+                  </div>
+                </>
+              ) : (
+                <Text className="kh-limits-note">
+                  Бюджет не задан. Его можно установить в разделе «Агенты → Использование».
+                </Text>
+              )}
+            </section>
+
+            <section className="kh-limits-card">
+              <div className="kh-limits-row">
+                <span>{remote?.label || "Лимит провайдера"}</span>
+                <b>
+                  {remote?.kind === "openrouter" && remote.limit
+                    ? `${number(remote.used ?? 0)} / ${number(remote.limit)}`
+                    : remote?.kind === "openrouter"
+                      ? `${number(remote.used ?? 0)} использовано`
+                      : "нет данных"}
+                </b>
+              </div>
+              {remotePercent !== null ? (
+                <div className="kh-limits-bar">
+                  <i style={{ width: `${remotePercent}%` }} />
+                </div>
+              ) : null}
+              {remote?.kind === "openrouter" && remote.limit ? (
+                <div className="kh-limits-sub">
+                  <span>Осталось: {number(remote.remaining)}</span>
+                  <span>{remote.free ? "free tier" : "платный ключ"}</span>
+                </div>
+              ) : null}
+              {remote?.kind === "deepseek" && Array.isArray(remote.balances) ? (
+                <div className="kh-limits-balances">
+                  {remote.balances.map((item, index) => (
+                    <div key={index}>
+                      <span>{String(item.currency || "Баланс")}</span>
+                      <b>{String(item.total_balance ?? "—")}</b>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {remote?.note ? <Text className="kh-limits-note">{remote.note}</Text> : null}
+              {!remote && data.note ? <Text className="kh-limits-note">{data.note}</Text> : null}
+            </section>
+
+            {cli ? (
+              <section className="kh-limits-card">
+                <div className="kh-limits-row">
+                  <span>5-часовое окно подписки</span>
+                  <b>нет данных от CLI</b>
+                </div>
+                <div className="kh-limits-row">
+                  <span>Недельный лимит</span>
+                  <b>нет данных от CLI</b>
+                </div>
+                <Text className="kh-limits-note">{data.note}</Text>
+              </section>
+            ) : null}
+
+            {data.links.length ? (
+              <div className="kh-limits-links">
+                {data.links.map((link) => (
+                  <Button
+                    key={link.url}
+                    variant="default"
+                    size="compact-sm"
+                    leftSection={<ExternalLink size={12} />}
+                    onClick={() => void openExternal(link.url)}
+                  >
+                    {link.label}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+    </Modal>
+  );
+}

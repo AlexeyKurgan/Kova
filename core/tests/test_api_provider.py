@@ -409,3 +409,61 @@ def test_run_chat_does_not_retry_overloaded_model(monkeypatch) -> None:
     with pytest.raises(RuntimeError):
         api_provider.run_chat(provider, "привет", "key")
     assert len(calls) == 1
+
+
+class _GoogleSystemInstructionHandler(BaseHTTPRequestHandler):
+    def do_POST(self) -> None:
+        length = int(self.headers.get("Content-Length") or 0)
+        body = self.rfile.read(length)
+        if b"systemInstruction" in body:
+            payload = json.dumps(
+                {
+                    "error": {
+                        "code": 400,
+                        "message": "Developer instruction is not enabled for this model",
+                        "status": "INVALID_ARGUMENT",
+                    }
+                }
+            ).encode("utf-8")
+            self.send_response(400)
+        else:
+            payload = (
+                'data: {"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}'
+                + chr(10)
+                + chr(10)
+            ).encode("utf-8")
+            self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def log_message(self, *args) -> None:
+        return
+
+
+def test_google_retries_without_system_instruction() -> None:
+    from kova_core.agents.api_provider import _run_google
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _GoogleSystemInstructionHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        provider = {
+            "api_url": f"http://127.0.0.1:{server.server_port}/v1beta",
+            "api_model": "test-model",
+            "timeout": 10,
+        }
+        output, usage = _run_google(
+            provider,
+            "привет",
+            "key",
+            None,
+            None,
+            system="system prompt",
+        )
+        assert output == "ok"
+        assert usage is None
+    finally:
+        server.shutdown()
+        server.server_close()

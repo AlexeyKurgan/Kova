@@ -103,6 +103,42 @@ export type AgentUsage = {
   }>;
 };
 
+export type ProviderLimits = {
+  provider: {
+    id: string;
+    name: string;
+    kind: string;
+    catalog_id: string;
+  };
+  model: string;
+  local: {
+    used: number;
+    chat_tokens: number;
+    run_tokens: number;
+    chats: number;
+    runs: number;
+  };
+  project: {
+    budget: number;
+    used: number;
+    remaining: number | null;
+    exhausted: boolean;
+  };
+  remote: {
+    kind: string;
+    label?: string;
+    used?: number | null;
+    limit?: number | null;
+    remaining?: number | null;
+    free?: boolean;
+    note?: string;
+    available?: boolean;
+    balances?: Array<Record<string, unknown>>;
+  } | null;
+  links: Array<{ label: string; url: string }>;
+  note: string;
+};
+
 export type Project = {
   schema_version: number;
   name: string;

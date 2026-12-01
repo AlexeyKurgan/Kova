@@ -474,7 +474,7 @@ def test_api_chat_uses_selected_chat_model(tmp_path: Path, monkeypatch) -> None:
 
     def fake_run(provider, prompt, api_key, **kwargs):
         captured["model"] = str(provider.get("api_model") or "")
-        return "ok", None
+        return "ok", {"total_tokens": 42}
 
     monkeypatch.setattr("kova_core.chats.run_api_chat", fake_run)
     client.post(f"/chats/{chat['id']}/messages", json={"text": "привет"})
@@ -486,3 +486,4 @@ def test_api_chat_uses_selected_chat_model(tmp_path: Path, monkeypatch) -> None:
             break
     assert final is not None
     assert captured["model"] == "new-model"
+    assert final["used_tokens"] == 42

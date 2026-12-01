@@ -1,7 +1,10 @@
+import json
 import re
 import subprocess
+import urllib.request
+from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from ...agents.capabilities import clear_capabilities, get_capabilities, probe_provider
@@ -15,6 +18,11 @@ from ...agents.providers import (
     list_providers,
     update_provider,
 )
+from ...agents.usage import usage_summary
+from ...chats import list_chats
+from ...security.secrets import get_secret
+from ...storage.projects import load_project
+from ..deps import require_hub
 
 router = APIRouter(prefix="/providers", tags=["providers"])
 
@@ -229,6 +237,154 @@ def create_provider_route(payload: CreateProviderRequest) -> ProviderInfo:
             if updated is not None:
                 row = updated
     return _provider_info(row)
+
+
+LIMIT_LINKS: dict[str, tuple[str, str]] = {
+    "google": ("Открыть Google AI Studio", "https://aistudio.google.com/"),
+    "openai": ("Открыть лимиты OpenAI", "https://platform.openai.com/usage"),
+    "anthropic": ("Открыть лимиты Anthropic", "https://console.anthropic.com/settings/usage"),
+    "openrouter": ("Открыть ключи OpenRouter", "https://openrouter.ai/settings/keys"),
+    "deepseek": ("Открыть лимиты DeepSeek", "https://platform.deepseek.com/usage"),
+    "xai": ("Открыть консоль xAI", "https://console.x.ai/"),
+    "zai": ("Открыть лимиты Z.AI", "https://open.bigmodel.cn/usercenter/apiusage"),
+    "mistral": ("Открыть лимиты Mistral", "https://console.mistral.ai/usage"),
+    "opencode": ("Открыть OpenCode", "https://opencode.ai/"),
+    "codex": ("Открыть ChatGPT", "https://chatgpt.com/"),
+    "claude": ("Открыть лимиты Claude", "https://claude.ai/settings/usage"),
+    "gemini": ("Открыть лимиты Gemini", "https://gemini.google.com/usage"),
+}
+
+
+def _limit_meta(provider: dict) -> tuple[list[dict[str, str]], str]:
+    catalog_id = str(provider.get("catalog_id") or provider.get("id") or "")
+    label_url = LIMIT_LINKS.get(catalog_id)
+    links = (
+        [{"label": label_url[0], "url": label_url[1]}] if label_url is not None else []
+    )
+    if provider.get("kind") != "api":
+        note = (
+            "Лимиты подписки (5 часов / неделя) хранятся в аккаунте провайдера. "
+            "CLI не отдаёт их через API."
+        )
+        if provider.get("id") == "opencode":
+            note += " Локальная статистика: команда opencode stats."
+        return links, note
+    if provider.get("local_api"):
+        return links, "Локальная модель — внешних лимитов провайдера нет."
+    if catalog_id == "google":
+        return (
+            links,
+            "Google AI Studio не отдаёт остаток квоты по API-ключу. "
+            "Точные лимиты — в AI Studio / Gemini; здесь показан локальный расход Kova.",
+        )
+    return (
+        links,
+        "Провайдер не отдаёт остаток квоты по обычному API-ключу. "
+        "Точные лимиты — в консоли провайдера; здесь показан локальный расход Kova.",
+    )
+
+
+def _json_get(url: str, key: str) -> dict:
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {key}",
+            "Accept": "application/json",
+            "Accept-Encoding": "identity",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=8) as response:
+        payload = json.loads(response.read(2_000_000).decode("utf-8", errors="replace"))
+    return payload if isinstance(payload, dict) else {}
+
+
+def _remote_limits(provider: dict) -> dict | None:
+    if provider.get("kind") != "api" or provider.get("local_api"):
+        return None
+    key = get_secret(str(provider.get("id") or ""))
+    if not key:
+        return {"kind": "unavailable", "note": "API-ключ не сохранён."}
+    url = str(provider.get("api_url") or "")
+    try:
+        if "openrouter.ai" in url:
+            data = _json_get("https://openrouter.ai/api/v1/key", key).get("data") or {}
+            used = data.get("usage")
+            limit = data.get("limit")
+            remaining = data.get("limit_remaining")
+            if remaining is None and isinstance(limit, (int, float)) and isinstance(used, (int, float)):
+                remaining = max(0, float(limit) - float(used))
+            return {
+                "kind": "openrouter",
+                "label": "OpenRouter",
+                "used": used,
+                "limit": limit,
+                "remaining": remaining,
+                "free": data.get("is_free_tier"),
+                "note": "Лимит ключа OpenRouter в долларах." if limit else "Лимит ключа не задан.",
+            }
+        if "deepseek" in url:
+            data = _json_get("https://api.deepseek.com/user/balance", key)
+            balances = data.get("balance_infos")
+            return {
+                "kind": "deepseek",
+                "label": "DeepSeek",
+                "balances": balances if isinstance(balances, list) else [],
+                "available": data.get("is_available"),
+                "note": "Баланс аккаунта DeepSeek.",
+            }
+    except Exception as exc:
+        return {"kind": "error", "note": f"Не удалось получить лимиты: {str(exc)[:180]}"}
+    return None
+
+
+@router.get("/{provider_id}/limits")
+def provider_limits_route(
+    provider_id: str,
+    model: str = "",
+    hub: Path = Depends(require_hub),
+) -> dict:
+    provider = get_provider(provider_id)
+    if provider is None:
+        raise HTTPException(status_code=404, detail="provider not found")
+    project = load_project(hub)
+    usage = usage_summary(hub, int(project.token_budget or 0))
+    run_row = next(
+        (row for row in usage.get("providers", []) if row.get("id") == provider_id),
+        None,
+    )
+    chats = [row for row in list_chats(hub) if row.get("provider_id") == provider_id]
+    chat_tokens = sum(int(row.get("used_tokens") or 0) for row in chats)
+    run_tokens = int((run_row or {}).get("used") or 0)
+    local_tokens = chat_tokens + run_tokens
+    budget = int(usage.get("budget") or 0)
+    project_used = int(usage.get("used") or 0) + chat_tokens
+    links, note = _limit_meta(provider)
+    return {
+        "provider": {
+            "id": provider_id,
+            "name": provider.get("name") or provider_id,
+            "kind": provider.get("kind") or "cli",
+            "catalog_id": provider.get("catalog_id") or "",
+        },
+        "model": model or provider.get("default_model") or provider.get("api_model") or "",
+        "local": {
+            "used": local_tokens,
+            "chat_tokens": chat_tokens,
+            "run_tokens": run_tokens,
+            "chats": len(chats),
+            "runs": int((run_row or {}).get("known_runs") or 0)
+            + int((run_row or {}).get("unknown_runs") or 0),
+        },
+        "project": {
+            "budget": budget,
+            "used": project_used,
+            "remaining": max(0, budget - project_used) if budget > 0 else None,
+            "exhausted": bool(budget > 0 and project_used >= budget),
+        },
+        "remote": _remote_limits(provider),
+        "links": links,
+        "note": note,
+    }
 
 
 @router.get("/catalog")

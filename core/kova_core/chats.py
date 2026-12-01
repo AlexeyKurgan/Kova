@@ -17,6 +17,7 @@ from .agents.activity import extract_activity
 from .agents.chat_safety import harden_chat_args, prepare_chat_env
 from .agents.app_guide import KOVA_APP_GUIDE
 from .agents.api_provider import run_chat as run_api_chat
+from .agents.usage import token_total
 from .domain.ids import new_id
 from .security.secrets import get_secret
 from .security.egress import EgressGuard, apply_guard_env, egress_hosts
@@ -249,6 +250,7 @@ def list_chats(hub: Path) -> list[dict[str, Any]]:
                 "updated_at": chat.get("updated_at") or "",
                 "message_count": len(messages),
                 "last_message": str(messages[-1].get("content") or "")[:160] if messages else "",
+                "used_tokens": int(chat.get("used_tokens") or 0),
             }
         )
     rows.sort(key=lambda row: str(row.get("updated_at") or ""), reverse=True)
@@ -772,6 +774,7 @@ def _finish(
     output: str,
     error: str = "",
     activity: list[dict[str, Any]] | None = None,
+    usage: dict[str, Any] | None = None,
 ) -> None:
     with LOCK:
         chat = get_chat(hub, chat_id)
@@ -789,6 +792,7 @@ def _finish(
                 actions=actions,
                 activity=activity or [],
                 egress=egress,
+                usage=usage or {},
             )
         elif error:
             _append(
@@ -806,6 +810,10 @@ def _finish(
                 activity=activity or [],
                 egress=egress,
             )
+        tokens = token_total(usage)
+        if tokens is not None:
+            chat["used_tokens"] = int(chat.get("used_tokens") or 0) + tokens
+            chat["last_usage"] = usage
         chat["status"] = "failed" if error else "idle"
         chat["error"] = error
         chat["streaming_output"] = ""
@@ -956,7 +964,8 @@ def _run_cli(
         process.wait(timeout=timeout)
         reader.join(timeout=3)
         output = "".join(chunks)
-        display = parse_output(output, provider).get("display") or output
+        parsed = parse_output(output, provider)
+        display = parsed.get("display") or output
         activity = extract_activity(
             output, provider, final=True, project_root=str(hub.parent)
         )
@@ -965,7 +974,7 @@ def _run_cli(
             guard.stop()
             guard = None
         error = "" if process.returncode == 0 else f"CLI завершился с кодом {process.returncode}"
-        _finish(hub, chat_id, display, error, activity)
+        _finish(hub, chat_id, display, error, activity, parsed.get("usage"))
     except subprocess.TimeoutExpired:
         _kill(chat_id)
         _finish(hub, chat_id, "".join(chunks), f"превышен лимит {timeout} секунд")
@@ -1006,7 +1015,7 @@ def _run_api(
         effective = dict(provider)
         if str(model or "").strip():
             effective["api_model"] = str(model).strip()
-        output, _usage = run_api_chat(
+        output, usage = run_api_chat(
             effective,
             prompt,
             key,
@@ -1014,7 +1023,7 @@ def _run_api(
             system=system,
             media=media or [],
         )
-        _finish(hub, chat_id, output)
+        _finish(hub, chat_id, output, usage=usage)
     except Exception as exc:
         _finish(hub, chat_id, "", str(exc)[:1000])
 

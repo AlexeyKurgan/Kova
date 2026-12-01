@@ -2519,3 +2519,170 @@
     opacity: 0;
   }
 }
+
+/* Chat limits */
+.chat-limits-badge {
+  display: inline-flex;
+  height: 28px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  white-space: nowrap;
+}
+
+.chat-limits-badge:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.kh-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-limits-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 9px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-limits-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--kh-bg-hover);
+  color: var(--kh-gold);
+}
+
+.kh-limits-head > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kh-limits-head b {
+  color: var(--kh-text);
+  font-size: calc(11px * var(--kh-font-scale, 1));
+  font-weight: 600;
+}
+
+.kh-limits-head small {
+  overflow: hidden;
+  color: var(--kh-text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-limits-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border: 1px solid var(--kh-border);
+  border-radius: 9px;
+  background: var(--kh-bg-raised);
+}
+
+.kh-limits-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--kh-text-secondary);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+}
+
+.kh-limits-row b {
+  color: var(--kh-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kh-limits-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-limits-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--kh-bg-hover);
+}
+
+.kh-limits-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kh-gold);
+  transition: width 180ms ease;
+}
+
+.kh-limits-bar i.is-danger {
+  background: var(--kh-danger);
+}
+
+.kh-limits-note {
+  margin: 0;
+  color: var(--kh-text-faint) !important;
+  font-size: calc(8.5px * var(--kh-font-scale, 1)) !important;
+  line-height: 1.45;
+}
+
+.kh-limits-balances {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kh-limits-balances > div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.kh-limits-balances b {
+  color: var(--kh-text);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+}
+
+.kh-limits-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kh-limits-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  color: var(--kh-text-muted);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+}

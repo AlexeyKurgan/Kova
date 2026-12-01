@@ -1361,6 +1361,16 @@ export async function getAgentUsage(): Promise<import("./types").AgentUsage> {
   return request<import("./types").AgentUsage>("/ai/usage");
 }
 
+export async function getProviderLimits(
+  providerId: string,
+  model = "",
+): Promise<import("./types").ProviderLimits> {
+  const query = model ? `?model=${encodeURIComponent(model)}` : "";
+  return request<import("./types").ProviderLimits>(
+    `/providers/${encodeURIComponent(providerId)}/limits${query}`,
+  );
+}
+
 export async function applyWorktreeRun(runId: string): Promise<AiRun> {
   return request<AiRun>(`/ai/runs/${encodeURIComponent(runId)}/apply-worktree`, {
     method: "POST",
