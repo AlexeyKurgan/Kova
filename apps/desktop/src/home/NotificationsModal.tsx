@@ -6,6 +6,7 @@ import {
   Box,
   ChevronRight,
   FileClock,
+  MessageSquare,
   Package,
   Star,
   X,
@@ -19,9 +20,19 @@ type Props = {
   events: LedgerEvent[];
   review: ReviewItem[];
   tasks: Task[];
+  chats: ChatNotice[];
   onClose: () => void;
   onOpenReview: () => void;
   onOpenTask: (taskId: string) => void;
+  onOpenChat: (chatId: string) => void;
+};
+
+export type ChatNotice = {
+  id: string;
+  chatId: string;
+  title: string;
+  text: string;
+  at: string;
 };
 
 type Range = "day" | "week" | "month" | "all";
@@ -103,6 +114,7 @@ function eventIcon(type: string) {
   if (type.startsWith("review.")) return Star;
   if (type.startsWith("asset.")) return Box;
   if (type.startsWith("package.")) return Package;
+  if (type === "chat.finished") return MessageSquare;
   if (type.startsWith("ai.") || type.startsWith("agent.")) return Star;
   if (type.startsWith("task.")) return Activity;
   return FileClock;
@@ -113,9 +125,11 @@ export default function NotificationsModal({
   events,
   review,
   tasks,
+  chats,
   onClose,
   onOpenReview,
   onOpenTask,
+  onOpenChat,
 }: Props) {
   const [range, setRange] = useState<Range>("week");
   const [muted, setMuted] = useState<Category[]>(loadMuted);
@@ -130,9 +144,23 @@ export default function NotificationsModal({
       text: string;
       type: string;
       taskId: string;
+      chatId: string;
       review: boolean;
       category: Category;
     }> = [];
+    for (const notice of chats) {
+      rows.push({
+        id: notice.id,
+        at: notice.at,
+        title: notice.title,
+        text: notice.text,
+        type: "chat.finished",
+        taskId: "",
+        chatId: notice.chatId,
+        review: false,
+        category: "ai",
+      });
+    }
     for (const item of review) {
       const task = tasks.find((candidate) => candidate.id === item.task_id);
       rows.push({
@@ -142,6 +170,7 @@ export default function NotificationsModal({
         text: item.summary || "Ждёт проверки",
         type: "review.pending",
         taskId: item.task_id,
+        chatId: "",
         review: true,
         category: "review",
       });
@@ -154,6 +183,7 @@ export default function NotificationsModal({
         text: eventText(event),
         type: event.type,
         taskId: event.subject.startsWith("task_") ? event.subject : "",
+        chatId: "",
         review: event.type.startsWith("review."),
         category: categoryOf(event.type),
       });
@@ -167,7 +197,7 @@ export default function NotificationsModal({
       })
       .sort((left, right) => (Date.parse(right.at) || 0) - (Date.parse(left.at) || 0))
       .slice(0, 80);
-  }, [events, muted, range, review, tasks]);
+  }, [chats, events, muted, range, review, tasks]);
 
   const groups = useMemo(() => {
     const map = new Map<string, typeof notifications>();
@@ -283,7 +313,8 @@ export default function NotificationsModal({
                     className="kh-notify-row"
                     key={row.id}
                     onClick={() => {
-                      if (row.review) onOpenReview();
+                      if (row.chatId) onOpenChat(row.chatId);
+                      else if (row.review) onOpenReview();
                       else if (row.taskId) onOpenTask(row.taskId);
                     }}
                   >

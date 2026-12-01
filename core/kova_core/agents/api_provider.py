@@ -114,7 +114,11 @@ def _run_openai(
             "stream": True,
         }
     ).encode("utf-8")
-    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream",
+        "Accept-Encoding": "identity",
+    }
     if azure:
         if api_key:
             headers["api-key"] = api_key
@@ -190,6 +194,7 @@ def _run_anthropic(
     headers = {
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
+        "Accept-Encoding": "identity",
         "anthropic-version": "2023-06-01",
     }
     if api_key:
@@ -262,6 +267,13 @@ def _run_google(
     media: list[dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, Any] | None]:
     scheme, host, port, path = _google_endpoint(provider, api_key)
+    model = str(provider.get("api_model") or "").strip()
+    if model.startswith("models/"):
+        model = model[len("models/") :]
+    thinking = model.startswith(("gemini-2.5", "gemini-3", "gemini-4")) and not any(
+        marker in model
+        for marker in ("image", "tts", "transcribe", "computer-use", "embedding")
+    )
     parts: list[dict[str, Any]] = [{"text": prompt}]
     for item in media or []:
         if item.get("kind") in {"image", "video"} and item.get("data"):
@@ -273,19 +285,38 @@ def _run_google(
                     }
                 }
             )
+    generation: dict[str, Any] = {
+        "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
+    }
+    if thinking:
+        generation["thinkingConfig"] = {"includeThoughts": True}
     body = json.dumps(
         {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": {
-                "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
-            },
+            "generationConfig": generation,
         }
     ).encode("utf-8")
-    headers = {"Content-Type": "application/json", "Accept": "text/event-stream"}
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "text/event-stream",
+        "Accept-Encoding": "identity",
+    }
     connection = _connect(scheme, host, port, int(provider.get("timeout") or 300))
-    chunks: list[str] = []
+    answer_chunks: list[str] = []
+    thought_chunks: list[str] = []
     usage: dict[str, Any] | None = None
+
+    def emit_display() -> None:
+        if on_text is None:
+            return
+        answer = "".join(answer_chunks)
+        thoughts = "".join(thought_chunks).strip()
+        if thoughts:
+            on_text(f"Размышления:\n{thoughts}\n\n{answer}")
+        else:
+            on_text(answer)
+
     try:
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
@@ -312,12 +343,14 @@ def _run_google(
                 for part in parts:
                     text = part.get("text") if isinstance(part, dict) else None
                     if isinstance(text, str) and text:
-                        chunks.append(text)
-                        if on_text is not None:
-                            on_text("".join(chunks))
+                        if part.get("thought"):
+                            thought_chunks.append(text)
+                        else:
+                            answer_chunks.append(text)
+                        emit_display()
     finally:
         connection.close()
-    return "".join(chunks).strip(), usage
+    return ("".join(answer_chunks).strip() or "".join(thought_chunks).strip()), usage
 
 
 
@@ -388,6 +421,7 @@ def _run_vertex(
     headers = {
         "Content-Type": "application/json",
         "Accept": "text/event-stream",
+        "Accept-Encoding": "identity",
         "Authorization": f"Bearer {token}",
     }
     connection = _connect("https", host, 443, int(provider.get("timeout") or 300))

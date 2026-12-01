@@ -257,6 +257,7 @@ type Props = {
   launch?: { text: string; key: number; chatId: string; attachments?: ChatAttachmentInput[] } | null;
   onChatChange?: (chat: ChatSession | null) => void;
   onChatsChanged?: (chats: ChatSummary[]) => void;
+  onChatFinished?: (chat: ChatSession) => void;
   onLaunchHandled?: (key: number) => void;
 };
 
@@ -280,6 +281,7 @@ export default function ChatScreen({
   launch = null,
   onChatChange,
   onChatsChanged,
+  onChatFinished,
   onLaunchHandled,
 }: Props) {
   const confirm = useConfirm();
@@ -318,12 +320,14 @@ export default function ChatScreen({
   const [accessOpen, setAccessOpen] = useState(false);
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
+  const [runningSeconds, setRunningSeconds] = useState(0);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const speech = useSpeechRecognition();
   const selectionRef = useRef(0);
   const launchRef = useRef(0);
   const consentAutoRef = useRef("");
+  const previousChatStatus = useRef<{ id: string; status: string } | null>(null);
 
   const syncChats = async () => {
     try {
@@ -378,7 +382,10 @@ ${seed.text}` : seed.text));
       source.onmessage = (event) => {
         try {
           const payload = JSON.parse(event.data) as { type?: string; chats?: ChatSummary[] };
-          if (payload.type === "chats" && payload.chats) setChats(payload.chats);
+          if (payload.type === "chats" && payload.chats) {
+            setChats(payload.chats);
+            onChatsChanged?.(payload.chats);
+          }
         } catch {
           // ignore malformed events
         }
@@ -452,6 +459,39 @@ ${seed.text}` : seed.text));
     const node = threadRef.current;
     if (node) node.scrollTop = node.scrollHeight;
   }, [visible]);
+
+  useEffect(() => {
+    if (chat?.status !== "running") {
+      setRunningSeconds(0);
+      return;
+    }
+    const parsed = chat.run_started_at ? Date.parse(chat.run_started_at) : Number.NaN;
+    const started = Number.isFinite(parsed) ? parsed : Date.now();
+    const tick = () =>
+      setRunningSeconds(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [chat?.id, chat?.status, chat?.run_started_at]);
+
+  useEffect(() => {
+    if (!chat) {
+      previousChatStatus.current = null;
+      return;
+    }
+    const previous = previousChatStatus.current;
+    previousChatStatus.current = { id: chat.id, status: chat.status };
+    if (
+      previous &&
+      previous.id === chat.id &&
+      previous.status === "running" &&
+      chat.status !== "running" &&
+      !visible
+    ) {
+      onChatFinished?.(chat);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chat?.id, chat?.status, visible]);
 
   useEffect(() => {
     const node = composerRef.current;
@@ -1437,7 +1477,12 @@ ${seed.text}` : seed.text));
                     />
                   </span>
                   <div className="chat-bubble chat-bubble-activity">
-                    <ChatActivityPanel activity={chat.activity ?? []} running />
+                    <ChatActivityPanel
+                      activity={chat.activity ?? []}
+                      running
+                      elapsedSeconds={runningSeconds}
+                      streaming={chat.streaming_output}
+                    />
                   </div>
                 </article>
               ) : null}

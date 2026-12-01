@@ -95,7 +95,7 @@ import KovaLogo from "../components/KovaLogo";
 import AttachmentPreviewModal, { type PreviewAttachment } from "../components/AttachmentPreviewModal";
 import ChatScreen from "../features/chat/ChatScreen";
 import ChatHistoryModal from "./ChatHistoryModal";
-import NotificationsModal from "./NotificationsModal";
+import NotificationsModal, { type ChatNotice } from "./NotificationsModal";
 import ConnectionsPopover from "./ConnectionsPopover";
 import OnboardingModal from "../features/onboarding/OnboardingModal";
 import { ChatSessions, ProjectPulse } from "./HomeDock";
@@ -608,6 +608,8 @@ export default function HomePreview() {
   const [homeModelQuery, setHomeModelQuery] = useState("");
   const [chatHistoryOpen, setChatHistoryOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [chatNotices, setChatNotices] = useState<ChatNotice[]>([]);
+  const chatNoticeRef = useRef("");
   const [ledger, setLedger] = useState<LedgerEvent[]>([]);
   const [reviewQueue, setReviewQueue] = useState<ReviewItem[]>([]);
   const [onboardingOpen, setOnboardingOpen] = useState(false);
@@ -634,9 +636,13 @@ export default function HomePreview() {
   const [activePreset, setActivePreset] = useState(loadPreset);
   const [customizeModal, setCustomizeModal] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
-  const [toast, setToast] = useState<{ id: number; text: string; undo?: () => void } | null>(
-    null,
-  );
+  const [toast, setToast] = useState<{
+    id: number;
+    text: string;
+    undo?: () => void;
+    actionLabel?: string;
+    onAction?: () => void;
+  } | null>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectEngine, setNewProjectEngine] = useState<Engine>("godot");
@@ -821,7 +827,7 @@ export default function HomePreview() {
   const activeTasks = tasks.filter((task) => ["working", "checking"].includes(task.status));
   const reviewTasks = tasks.filter((task) => task.status === "review");
   const blockedTasks = tasks.filter((task) => task.status === "blocked");
-  const alertCount = reviewTasks.length + blockedTasks.length;
+  const alertCount = reviewTasks.length + blockedTasks.length + chatNotices.length;
   const completedTasks = tasks.filter((task) => task.status === "done");
   const canvasTask = canvasTaskId
     ? tasks.find((task) => task.id === canvasTaskId) ?? null
@@ -1383,6 +1389,7 @@ export default function HomePreview() {
   };
 
   const openChatSession = (id: string) => {
+    setChatNotices((current) => current.filter((item) => item.chatId !== id));
     setCanvasTaskId(null);
     setTasksOpen(false);
     setFilesOpen(false);
@@ -1399,6 +1406,43 @@ export default function HomePreview() {
     setChatSelection({ id, key: nextSignal() });
     setChatMode(true);
     setWorkflowsOpen(false);
+  };
+
+  const notifyChatFinished = (finished: ChatSession) => {
+    const key = `${finished.id}:${finished.updated_at}`;
+    if (chatNoticeRef.current === key) return;
+    chatNoticeRef.current = key;
+    const error = (finished.error || "").trim();
+    const stopped = error.toLowerCase().includes("останов");
+    const failed = !stopped && (finished.status === "failed" || Boolean(error));
+    const last = [...finished.messages]
+      .reverse()
+      .find((message) => message.role === "assistant")?.content;
+    const snippet = (error || last || "").replace(/\s+/g, " ").trim().slice(0, 140);
+    const title = stopped ? "Чат остановлен" : failed ? "Ошибка в чате" : "Новый ответ";
+    const at = finished.updated_at || new Date().toISOString();
+    setChatNotices((current) =>
+      [
+        {
+          id: key,
+          chatId: finished.id,
+          title,
+          text: `${finished.title}${snippet ? ` · ${snippet}` : ""}`,
+          at,
+        },
+        ...current.filter((item) => item.chatId !== finished.id),
+      ].slice(0, 20),
+    );
+    setToast({
+      id: Date.now(),
+      text: stopped
+        ? `Чат «${finished.title}» остановлен`
+        : failed
+          ? `Ошибка в чате «${finished.title}»`
+          : `Kova ответила в чате «${finished.title}»`,
+      actionLabel: "Открыть",
+      onAction: () => openChatSession(finished.id),
+    });
   };
 
   const beginChat = async (
@@ -1791,6 +1835,7 @@ export default function HomePreview() {
       onOpenTask={(taskId) => openTaskCanvas(taskId, "chat")}
       onTaskCreated={(taskId) => openTaskCanvas(taskId, "chat")}
       onTasksChanged={() => void load()}
+      onChatFinished={notifyChatFinished}
     />
   );
 
@@ -2967,6 +3012,7 @@ export default function HomePreview() {
         events={ledger}
         review={reviewQueue}
         tasks={tasks}
+        chats={chatNotices}
         onClose={() => setNotificationsOpen(false)}
         onOpenReview={() => {
           setNotificationsOpen(false);
@@ -2975,6 +3021,10 @@ export default function HomePreview() {
         onOpenTask={(taskId) => {
           setNotificationsOpen(false);
           openTaskCanvas(taskId, "home");
+        }}
+        onOpenChat={(chatId) => {
+          setNotificationsOpen(false);
+          openChatSession(chatId);
         }}
       />
 
@@ -3022,6 +3072,17 @@ export default function HomePreview() {
               }}
             >
               Отменить
+            </button>
+          ) : null}
+          {toast.onAction ? (
+            <button
+              type="button"
+              onClick={() => {
+                toast.onAction?.();
+                setToast(null);
+              }}
+            >
+              {toast.actionLabel || "Открыть"}
             </button>
           ) : null}
           <button

@@ -2480,3 +2480,42 @@
   color: var(--text-faint);
   font-size: calc(7.5px * var(--kh-font-scale, 1));
 }
+
+/* Live activity timer and streamed answer */
+.chat-activity-elapsed {
+  flex: none;
+  color: var(--text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.chat-streaming-text {
+  max-height: 320px;
+  margin-top: 2px;
+  padding: 8px 10px 9px;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: calc(11px * var(--kh-font-scale, 1));
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-streaming-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--accent-strong);
+  vertical-align: -2px;
+  animation: chat-streaming-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes chat-streaming-blink {
+  50% {
+    opacity: 0;
+  }
+}

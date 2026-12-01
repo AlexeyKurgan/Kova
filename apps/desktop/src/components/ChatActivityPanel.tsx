@@ -93,12 +93,22 @@ type Props = {
   activity: ChatActivity[];
   egress?: ChatEgress;
   running?: boolean;
+  elapsedSeconds?: number;
+  streaming?: string;
 };
+
+function formatElapsed(seconds: number): string {
+  if (seconds < 60) return `${seconds} с`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
 
 export default function ChatActivityPanel({
   activity,
   egress,
   running = false,
+  elapsedSeconds = 0,
+  streaming = "",
 }: Props) {
   const [open, setOpen] = useState(running);
 
@@ -118,12 +128,23 @@ export default function ChatActivityPanel({
         <div className="chat-activity-head">
           <Loader2 size={14} className="chat-activity-spin" />
           <span>{t("Kova работает")}</span>
+          {elapsedSeconds > 0 ? (
+            <span className="chat-activity-elapsed">
+              {formatElapsed(elapsedSeconds)}
+            </span>
+          ) : null}
           <span className="chat-activity-dots">
             <i />
             <i />
             <i />
           </span>
         </div>
+        {streaming ? (
+          <div className="chat-streaming-text">
+            {streaming}
+            <i className="chat-streaming-caret" />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -144,6 +165,11 @@ export default function ChatActivityPanel({
           <Wrench size={13} />
         )}
         <span>{running ? t("Kova работает") : t("Действия ({count})", { count: activity.length })}</span>
+        {running && elapsedSeconds > 0 ? (
+          <span className="chat-activity-elapsed">
+            {formatElapsed(elapsedSeconds)}
+          </span>
+        ) : null}
         {flagged ? (
           <span className={`chat-activity-warning${flagged ? " is-visible" : ""}`}>
             <ShieldAlert size={11} />
@@ -192,6 +218,12 @@ export default function ChatActivityPanel({
               {item.output ? <pre>{item.output}</pre> : null}
             </details>
           ))}
+        </div>
+      ) : null}
+      {running && streaming ? (
+        <div className="chat-streaming-text">
+          {streaming}
+          <i className="chat-streaming-caret" />
         </div>
       ) : null}
     </div>
