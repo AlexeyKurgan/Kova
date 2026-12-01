@@ -1612,6 +1612,11 @@ ${seed.text}` : seed.text));
                       <X size={15} />
                     </button>
                   </div>
+                  {/503|429|перегруж|developer instruction/i.test(chat.error || "") ? (
+                    <div className="chat-picker-note">
+                      {t("Эта модель не сработала. Выбери другую — список отфильтрован для чата.")}
+                    </div>
+                  ) : null}
                   <label className="chat-picker-label">
                     {t("Провайдер")}
                     <select

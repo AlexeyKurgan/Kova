@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
+from ...agents.api_provider import last_limits
 from ...agents.capabilities import clear_capabilities, get_capabilities, probe_provider
 from ...agents.model_catalog import catalog_for_provider
 from ...agents.providers import (
@@ -334,6 +335,14 @@ def _remote_limits(provider: dict) -> dict | None:
             }
     except Exception as exc:
         return {"kind": "error", "note": f"Не удалось получить лимиты: {str(exc)[:180]}"}
+    observed = last_limits(str(provider.get("id") or ""))
+    if observed:
+        return {
+            "kind": "headers",
+            "label": str(provider.get("name") or provider.get("id") or "Провайдер"),
+            "observed": observed,
+            "note": "Данные из последнего ответа API. Обновляются после каждого запроса.",
+        }
     return None
 
 

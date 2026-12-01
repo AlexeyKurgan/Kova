@@ -21,6 +21,55 @@ function percent(used: number | null | undefined, limit: number | null | undefin
   return Math.max(0, Math.min(100, Math.round((used / limit) * 100)));
 }
 
+type RateWindow = {
+  limit?: number | null;
+  remaining?: number | null;
+  reset?: string;
+};
+
+type ObservedLimits = {
+  at?: string;
+  requests?: RateWindow;
+  tokens?: RateWindow;
+  input_tokens?: RateWindow;
+  output_tokens?: RateWindow;
+};
+
+function RateRow({
+  label,
+  window,
+}: {
+  label: string;
+  window: RateWindow;
+}) {
+  if (window.limit == null && window.remaining == null) return null;
+  const used =
+    typeof window.limit === "number" && typeof window.remaining === "number"
+      ? Math.max(0, window.limit - window.remaining)
+      : null;
+  const value = percent(used, window.limit);
+  return (
+    <div className="kh-limits-rate">
+      <div className="kh-limits-row">
+        <span>{label}</span>
+        <b>
+          {typeof window.remaining === "number"
+            ? `${number(window.remaining)}${typeof window.limit === "number" ? ` / ${number(window.limit)}` : ""}`
+            : "—"}
+        </b>
+      </div>
+      {value !== null ? (
+        <div className="kh-limits-bar">
+          <i style={{ width: `${value}%` }} />
+        </div>
+      ) : null}
+      {window.reset ? (
+        <div className="kh-limits-sub">Сброс: {window.reset}</div>
+      ) : null}
+    </div>
+  );
+}
+
 async function openExternal(url: string) {
   try {
     const { open } = await import("@tauri-apps/plugin-shell");
@@ -58,6 +107,7 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
   if (!provider) return null;
 
   const remote = data?.remote ?? null;
+  const observed = (remote?.observed ?? null) as ObservedLimits | null;
   const remotePercent =
     remote?.kind === "openrouter" ? percent(remote.used, remote.limit) : null;
   const budgetPercent = data ? percent(data.project.used, data.project.budget) : null;
@@ -156,7 +206,9 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
                     ? `${number(remote.used ?? 0)} / ${number(remote.limit)}`
                     : remote?.kind === "openrouter"
                       ? `${number(remote.used ?? 0)} использовано`
-                      : "нет данных"}
+                      : remote?.kind === "headers"
+                        ? "из последнего ответа"
+                        : "нет данных"}
                 </b>
               </div>
               {remotePercent !== null ? (
@@ -178,6 +230,19 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
                       <b>{String(item.total_balance ?? "—")}</b>
                     </div>
                   ))}
+                </div>
+              ) : null}
+              {remote?.kind === "headers" && observed ? (
+                <div className="kh-limits-rates">
+                  <RateRow label="Запросы" window={observed.requests ?? {}} />
+                  <RateRow label="Токены" window={observed.tokens ?? {}} />
+                  <RateRow label="Input-токены" window={observed.input_tokens ?? {}} />
+                  <RateRow label="Output-токены" window={observed.output_tokens ?? {}} />
+                  {observed.at ? (
+                    <div className="kh-limits-sub">
+                      Обновлено: {new Date(observed.at).toLocaleString("ru-RU")}
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               {remote?.note ? <Text className="kh-limits-note">{remote.note}</Text> : null}

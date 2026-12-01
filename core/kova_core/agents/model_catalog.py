@@ -109,6 +109,36 @@ def _find_meta(
     return {}, prefix
 
 
+NON_CHAT_MARKERS = (
+    "image",
+    "tts",
+    "transcribe",
+    "embedding",
+    "computer-use",
+    "robotics",
+    "lyria",
+    "nano-banana",
+    "deep-research",
+    "antigravity",
+    "veo",
+    "imagen",
+    "whisper",
+    "dall-e",
+    "moderation",
+    "realtime",
+)
+
+
+def is_chat_model(model: str, meta: dict[str, Any] | None = None) -> bool:
+    value = model.lower()
+    if any(marker in value for marker in NON_CHAT_MARKERS):
+        return False
+    modalities = _modalities(meta or {})
+    if modalities and "text" not in {item.lower() for item in modalities}:
+        return False
+    return True
+
+
 def catalog_for_provider(provider: dict[str, Any]) -> list[dict[str, Any]]:
     models = [str(item) for item in provider.get("models") or [] if str(item).strip()]
     if not models:
@@ -118,6 +148,8 @@ def catalog_for_provider(provider: dict[str, Any]) -> list[dict[str, Any]]:
     for model in models:
         prefix, key = _split_model(model)
         meta, meta_provider = _find_meta(catalog, str(provider.get("id") or ""), prefix, key)
+        if not is_chat_model(model, meta):
+            continue
         group_id = prefix or meta_provider or str(provider.get("id") or "other")
         group = groups.get(group_id)
         if group is None:

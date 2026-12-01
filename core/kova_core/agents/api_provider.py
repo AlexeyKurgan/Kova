@@ -2,6 +2,7 @@ import http.client
 import json
 import time
 import ssl
+from datetime import datetime, timezone
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -13,6 +14,75 @@ SYSTEM_PROMPT = (
 
 class RunCancelled(Exception):
     pass
+
+
+LAST_LIMITS: dict[str, dict[str, Any]] = {}
+
+
+def _integer_header(headers: Any, *names: str) -> int | None:
+    for name in names:
+        value = headers.get(name)
+        if value is None:
+            continue
+        try:
+            return int(float(str(value).strip()))
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
+def _text_header(headers: Any, *names: str) -> str:
+    for name in names:
+        value = headers.get(name)
+        if value is not None and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
+def _capture_limits(provider: dict[str, Any], headers: Any) -> None:
+    provider_id = str(provider.get("id") or "")
+    if not provider_id:
+        return
+    requests = {
+        "limit": _integer_header(headers, "x-ratelimit-limit-requests", "anthropic-ratelimit-requests-limit"),
+        "remaining": _integer_header(headers, "x-ratelimit-remaining-requests", "anthropic-ratelimit-requests-remaining"),
+        "reset": _text_header(headers, "x-ratelimit-reset-requests", "anthropic-ratelimit-requests-reset"),
+    }
+    tokens = {
+        "limit": _integer_header(headers, "x-ratelimit-limit-tokens", "anthropic-ratelimit-tokens-limit"),
+        "remaining": _integer_header(headers, "x-ratelimit-remaining-tokens", "anthropic-ratelimit-tokens-remaining"),
+        "reset": _text_header(headers, "x-ratelimit-reset-tokens", "anthropic-ratelimit-tokens-reset"),
+    }
+    input_tokens = {
+        "limit": _integer_header(headers, "anthropic-ratelimit-input-tokens-limit"),
+        "remaining": _integer_header(headers, "anthropic-ratelimit-input-tokens-remaining"),
+        "reset": _text_header(headers, "anthropic-ratelimit-input-tokens-reset"),
+    }
+    output_tokens = {
+        "limit": _integer_header(headers, "anthropic-ratelimit-output-tokens-limit"),
+        "remaining": _integer_header(headers, "anthropic-ratelimit-output-tokens-remaining"),
+        "reset": _text_header(headers, "anthropic-ratelimit-output-tokens-reset"),
+    }
+    if not any(
+        value is not None
+        for window in (requests, tokens, input_tokens, output_tokens)
+        for value in window.values()
+    ) and not _text_header(headers, "retry-after"):
+        return
+    LAST_LIMITS[provider_id] = {
+        "at": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+        "style": str(provider.get("api_style") or ""),
+        "requests": requests,
+        "tokens": tokens,
+        "input_tokens": input_tokens,
+        "output_tokens": output_tokens,
+        "retry_after": _text_header(headers, "retry-after"),
+    }
+
+
+def last_limits(provider_id: str) -> dict[str, Any] | None:
+    value = LAST_LIMITS.get(provider_id)
+    return dict(value) if value else None
 
 
 def _split_url(raw: str, default_path: str) -> tuple[str, str, int, str, dict[str, list[str]]]:
@@ -140,6 +210,7 @@ def _run_openai(
     try:
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
+        _capture_limits(provider, response.headers)
         if response.status >= 400:
             raise RuntimeError(_error(response, "OpenAI"))
         for event in _sse_lines(response, should_stop):
@@ -215,6 +286,7 @@ def _run_anthropic(
     try:
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
+        _capture_limits(provider, response.headers)
         if response.status >= 400:
             raise RuntimeError(_error(response, "Anthropic"))
         for event in _sse_lines(response, should_stop):
@@ -330,6 +402,7 @@ def _run_google(
         try:
             connection.request("POST", path, body=body, headers=headers)
             response = connection.getresponse()
+            _capture_limits(provider, response.headers)
             if response.status >= 400:
                 body_text = response.read(2000).decode("utf-8", errors="replace")
                 error_message = _format_error(response.status, body_text, "Google")
@@ -452,6 +525,7 @@ def _run_vertex(
     try:
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
+        _capture_limits(provider, response.headers)
         if response.status >= 400:
             raise RuntimeError(_error(response, "Vertex"))
         for event in _sse_lines(response, should_stop):
@@ -571,6 +645,7 @@ def _run_bedrock(
     try:
         connection.request("POST", path, body=body, headers=headers)
         response = connection.getresponse()
+        _capture_limits(provider, response.headers)
         raw = response.read().decode("utf-8", errors="replace")
     finally:
         connection.close()

@@ -134,6 +134,7 @@ export type ProviderLimits = {
     note?: string;
     available?: boolean;
     balances?: Array<Record<string, unknown>>;
+    observed?: Record<string, unknown>;
   } | null;
   links: Array<{ label: string; url: string }>;
   note: string;

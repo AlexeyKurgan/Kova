@@ -467,3 +467,25 @@ def test_google_retries_without_system_instruction() -> None:
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_capture_rate_limit_headers() -> None:
+    from kova_core.agents.api_provider import _capture_limits, last_limits
+
+    _capture_limits(
+        {"id": "rate-test", "api_style": "openai"},
+        {
+            "x-ratelimit-limit-requests": "100",
+            "x-ratelimit-remaining-requests": "97",
+            "x-ratelimit-reset-requests": "20s",
+            "x-ratelimit-limit-tokens": "200000",
+            "x-ratelimit-remaining-tokens": "150000",
+        },
+    )
+    limits = last_limits("rate-test")
+    assert limits is not None
+    assert limits["requests"]["limit"] == 100
+    assert limits["requests"]["remaining"] == 97
+    assert limits["requests"]["reset"] == "20s"
+    assert limits["tokens"]["limit"] == 200000
+    assert limits["tokens"]["remaining"] == 150000

@@ -1053,6 +1053,17 @@
   color: var(--text-primary);
 }
 
+.chat-picker-note {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid rgba(224, 164, 92, 0.24);
+  border-radius: 6px;
+  background: rgba(224, 164, 92, 0.06);
+  color: var(--text-secondary);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
 .chat-picker-label {
   display: flex;
   flex-direction: column;
@@ -2685,4 +2696,17 @@
   padding: 14px 8px;
   color: var(--kh-text-muted);
   font-size: calc(9.5px * var(--kh-font-scale, 1));
+}
+
+.kh-limits-rates {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 3px;
+}
+
+.kh-limits-rate {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
