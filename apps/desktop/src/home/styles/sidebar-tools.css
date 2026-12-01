@@ -57,24 +57,32 @@
 /* Home: quick actions stay separate from pinned tools */
 .kh-quick-actions {
   display: flex;
+  width: min(780px, 100%);
   align-items: center;
-  gap: 10px;
-  margin: 2px 2px 10px;
+  gap: 8px;
+  margin: 12px auto 10px;
+  padding: 5px 7px 5px 10px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 11px;
+  background: var(--kh-bg-inset);
 }
 
 .kh-quick-actions > span {
   flex: none;
+  padding-right: 10px;
+  border-right: 1px solid var(--kh-border);
   color: var(--kh-text-faint);
-  font-size: calc(8px * var(--kh-font-scale, 1));
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .kh-quick-actions > div {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 4px;
 }
 
 .kh-quick-actions button {
@@ -82,23 +90,48 @@
   height: 28px;
   align-items: center;
   gap: 6px;
-  padding: 0 10px;
-  border: 1px solid var(--kh-border);
-  border-radius: 999px;
-  background: var(--kh-bg-inset);
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--kh-text-secondary);
   font: inherit;
-  font-size: calc(10px * var(--kh-font-scale, 1));
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
+  transition:
+    background 140ms ease,
+    color 140ms ease;
 }
 
 .kh-quick-actions button:hover {
-  border-color: var(--kh-border-hover);
   background: var(--kh-bg-hover);
   color: var(--kh-text);
 }
 
 .kh-quick-actions button svg {
   color: var(--kh-gold);
+}
+
+@media (max-width: 620px) {
+  .kh-quick-actions {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 8px;
+  }
+
+  .kh-quick-actions > span {
+    padding: 0 4px;
+    border-right: 0;
+  }
+
+  .kh-quick-actions > div {
+    width: 100%;
+  }
+
+  .kh-quick-actions button {
+    height: 30px;
+    padding: 0 9px;
+  }
 }
 
 /* Tool catalog */
