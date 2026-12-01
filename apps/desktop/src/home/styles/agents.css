@@ -2393,3 +2393,74 @@ button.kh-agent-run-row:hover {
   color: var(--kh-gold-strong);
   font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
+
+/* Agent card model and reasoning picker */
+.kh-agent-model-trigger {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 7px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-secondary);
+  font: inherit;
+  text-align: left;
+}
+
+.kh-agent-model-trigger:hover:not(:disabled) {
+  border-color: var(--kh-border-hover);
+  background: var(--kh-bg-hover);
+}
+
+.kh-agent-model-trigger:disabled {
+  opacity: 0.55;
+}
+
+.kh-agent-model-trigger > span {
+  flex: none;
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-agent-model-trigger > b {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--kh-text);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-agent-model-trigger > small {
+  margin-left: auto;
+  flex: none;
+  color: var(--kh-text-muted);
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.kh-agent-model-trigger > svg {
+  flex: none;
+  color: var(--kh-text-muted);
+}
+
+.kh-agent-model-picker {
+  display: flex;
+  max-height: calc(100vh - 190px);
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.kh-agent-model-picker .chat-model-list {
+  max-height: 260px;
+}
+
+.kh-agent-picker-busy {
+  color: var(--kh-text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}

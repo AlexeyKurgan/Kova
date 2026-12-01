@@ -487,3 +487,19 @@ def test_api_chat_uses_selected_chat_model(tmp_path: Path, monkeypatch) -> None:
     assert final is not None
     assert captured["model"] == "new-model"
     assert final["used_tokens"] == 42
+
+
+def test_chat_prompt_avoids_repeating_project_read(tmp_path: Path, monkeypatch) -> None:
+    from kova_core.chats import _prompt, get_chat
+
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game), "name": "Prompt Game"})
+    chat = client.post("/chats", json={"title": "Prompt"}).json()
+    hub = Path(client.get("/project").json()["path"]) / ".hub"
+    stored = get_chat(hub, chat["id"])
+    assert stored is not None
+    system, _prompt_text = _prompt(hub, stored)
+    assert "не начинай с отчёта" in system.lower()
+    assert "проверил папку" in system.lower()

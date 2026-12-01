@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActionIcon, Button, Menu, Modal, Select, Text, Tooltip } from "@mantine/core";
+import { ActionIcon, Button, Menu, Modal, Text, Tooltip } from "@mantine/core";
 import {
   Bot,
   Boxes,
@@ -44,6 +44,7 @@ import type {
   ProviderInfo,
 } from "../lib/types";
 import AgentCreateModal from "./AgentCreateModal";
+import AgentModelPicker from "./AgentModelPicker";
 import McpPanel from "./McpPanel";
 import ProviderAdvanced from "./ProviderAdvanced";
 import ProviderCatalogModal from "./ProviderCatalogModal";
@@ -71,20 +72,6 @@ const RUN_LABELS: Record<string, string> = {
   interrupted: "Прерван",
 };
 
-function effortOptions(provider: ProviderInfo): string[] {
-  const values =
-    provider.id === "opencode"
-      ? ["auto", "low", "medium", "high", "max"]
-      : provider.id === "codex"
-        ? ["auto", "low", "medium", "high", "xhigh"]
-        : provider.id === "claude"
-          ? ["auto", "low", "medium", "high", "xhigh", "max"]
-          : ["auto"];
-  if (provider.default_effort && !values.includes(provider.default_effort)) {
-    values.push(provider.default_effort);
-  }
-  return values;
-}
 
 export default function AgentsPreview({
   providers,
@@ -103,6 +90,9 @@ export default function AgentsPreview({
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [chooserOpen, setChooserOpen] = useState(false);
   const [connectPreset, setConnectPreset] = useState<ProviderCatalogItem | null>(
+    null,
+  );
+  const [modelPickerProvider, setModelPickerProvider] = useState<ProviderInfo | null>(
     null,
   );
   const [createMode, setCreateMode] = useState<"cli" | "api" | null>(null);
@@ -616,11 +606,6 @@ export default function AgentsPreview({
           })
           .map((provider) => {
           const main = provider.id === defaultProvider || provider.default;
-          const options = effortOptions(provider);
-          const modelOptions = provider.models.map((model) => ({
-            value: model,
-            label: model.split("/").pop() || model,
-          }));
           return (
             <article
               id={`kh-agent-${provider.id}`}
@@ -657,45 +642,19 @@ export default function AgentsPreview({
                 ) : null}
               </div>
 
-              <div className="kh-agent-fields">
-                <label>
-                  <span>Модель по умолчанию</span>
-                  <Select
-                    data={modelOptions}
-                    value={provider.default_model || null}
-                    searchable
-                    disabled={!provider.installed || !modelOptions.length}
-                    placeholder="Выбери модель"
-                    onChange={(value) =>
-                      value &&
-                      void save(
-                        provider,
-                        { default_model: value },
-                        `model-${provider.id}`,
-                      )
-                    }
-                    classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
-                  />
-                </label>
-                <label>
-                  <span>Effort</span>
-                  <Select
-                    data={options}
-                    value={provider.default_effort || "auto"}
-                    allowDeselect={false}
-                    disabled={!provider.installed}
-                    onChange={(value) =>
-                      value &&
-                      void save(
-                        provider,
-                        { default_effort: value },
-                        `effort-${provider.id}`,
-                      )
-                    }
-                    classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
-                  />
-                </label>
-              </div>
+              <button
+                type="button"
+                className="kh-agent-model-trigger"
+                disabled={!provider.installed || !provider.models.length}
+                onClick={() => setModelPickerProvider(provider)}
+              >
+                <span>Модель и рассуждение</span>
+                <b>{provider.default_model || "Выбери модель"}</b>
+                <small>
+                  {provider.default_effort || "auto"} · {provider.models.length} моделей
+                </small>
+                <ChevronDown size={14} />
+              </button>
 
               <div className="kh-agent-meta">
                 <span>{provider.models.length} моделей</span>
@@ -1154,6 +1113,13 @@ export default function AgentsPreview({
           )}
         </div>
       )}
+
+      <AgentModelPicker
+        opened={modelPickerProvider !== null}
+        provider={modelPickerProvider}
+        onClose={() => setModelPickerProvider(null)}
+        onSaved={onRefresh}
+      />
 
       <ProviderCatalogModal
         opened={catalogOpen}

@@ -140,7 +140,7 @@ export default function ChatActivityPanel({
   const [open, setOpen] = useState(running);
 
   useEffect(() => {
-    if (running) setOpen(true);
+    setOpen(running);
   }, [running]);
 
   if (!activity.length) {
