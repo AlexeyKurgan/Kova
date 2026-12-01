@@ -110,10 +110,11 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
 
   const create = async () => {
     if (busy) return;
+    const cleanReason = (reason.trim() || "Ручной снапшот").slice(0, 200);
     setBusy("create");
     setError("");
     try {
-      await createSnapshot(reason.trim() || "Ручной снапшот");
+      await createSnapshot(cleanReason);
       setReason("");
       setCreateOpen(false);
       setNotice("Снапшот создан.");
@@ -411,7 +412,9 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
             autosize
             minRows={2}
             maxRows={4}
+            maxLength={200}
             label="Причина"
+            description={`${reason.length}/200 символов`}
             placeholder="Например: перед переделкой анимации"
             classNames={{ input: "kh-canvas-textarea" }}
           />

@@ -115,7 +115,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     let detail = `${init.method ?? "GET"} ${path}: ${response.status}`;
     try {
       const data = (await response.json()) as { detail?: unknown };
-      if (typeof data.detail === "string") detail = data.detail;
+      if (typeof data.detail === "string") {
+        detail = data.detail;
+      } else if (Array.isArray(data.detail)) {
+        const rows = data.detail
+          .map((item) => {
+            if (!item || typeof item !== "object") return "";
+            const row = item as { loc?: unknown; msg?: unknown };
+            const loc = Array.isArray(row.loc) ? row.loc.slice(1).join(".") : "";
+            const message = typeof row.msg === "string" ? row.msg : "";
+            return loc && message ? `${loc}: ${message}` : message;
+          })
+          .filter(Boolean);
+        if (rows.length) detail = rows.join("; ");
+      }
     } catch {
       detail = `${init.method ?? "GET"} ${path}: ${response.status}`;
     }
