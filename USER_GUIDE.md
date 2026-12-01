@@ -200,6 +200,33 @@ Writes, deletions and commands require approval.
 Every check has a **Replay** button. Kova records the environment
 (OS, Python, git commit), reruns the command and compares status and output.
 
+## 8.2. Chat
+
+Start a chat from **Home** or **Chat**. Kova keeps project context, task links,
+attachments and the selected provider/model in the chat.
+
+- **External provider consent.** The first request to a remote provider asks for
+  permission. Consent is stored per project and provider; local models do not ask.
+- **Model picker.** Choose provider, model and effort in the composer. The list
+  contains chat-capable models only; image, TTS, embedding and research models
+  are hidden.
+- **Live progress.** While Kova answers, the bubble shows a timer and streamed
+  text when the provider sends partial chunks. If the provider returns one final
+  chunk, the timer still shows how long the request took.
+- **Overloaded model.** `503` means the provider's model is busy, not a Kova
+  quota. The error includes **Сменить модель**; choose another model and retry.
+  `429` means a provider rate limit.
+- **Limits.** The **Лимиты** button in the chat header shows local Kova token
+  usage, project budget, and any limits the provider exposes. OpenAI/Anthropic
+  rate-limit headers are captured from real responses; OpenRouter and DeepSeek
+  balances are queried directly. Google AI Studio and CLI subscriptions do not
+  expose remaining quota through their APIs.
+- **Notifications.** When a chat finishes while you are on another page, Kova
+  shows an in-app toast, a bell badge and a notification-center entry. If the
+  window is unfocused or minimized, Windows also shows a system notification.
+- **Attachments and voice.** Use the paperclip, drag-and-drop or `Ctrl+V` for a
+  screenshot. The microphone starts voice input.
+
 ## 9. Review
 
 Review shows:
