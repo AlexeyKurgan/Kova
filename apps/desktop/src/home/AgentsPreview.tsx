@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ActionIcon, Button, Menu, Modal, Select, Text } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
+import { ActionIcon, Button, Menu, Modal, Select, Text, Tooltip } from "@mantine/core";
 import {
   Bot,
   Boxes,
@@ -56,7 +56,7 @@ type Props = {
   providers: ProviderInfo[];
   defaultProvider: string;
   project?: ProjectResponse | null;
-  onRefresh: () => void;
+  onRefresh: () => Promise<unknown> | void;
   onOpenPackages?: (query?: string) => void;
   onOpenTask?: (taskId: string) => void;
 };
@@ -97,6 +97,7 @@ export default function AgentsPreview({
   const confirm = useConfirm();
   const [tab, setTab] = useState<AgentsTab>("providers");
   const [busy, setBusy] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
   const [catalogOpen, setCatalogOpen] = useState(false);
@@ -130,6 +131,8 @@ export default function AgentsPreview({
   const [cleanupBusy, setCleanupBusy] = useState(false);
   const [historyNote, setHistoryNote] = useState("");
   const [insightsVersion, setInsightsVersion] = useState(0);
+  const [mcpRefreshKey, setMcpRefreshKey] = useState(0);
+  const insightsManual = useRef(false);
 
   useEffect(() => {
     if (!notice) return;
@@ -154,6 +157,10 @@ export default function AgentsPreview({
       setUsage(usageData);
       setRuns(runRows);
       setInsightsBusy(false);
+      if (insightsManual.current) {
+        insightsManual.current = false;
+        setNotice("Данные обновлены.");
+      }
     });
     return () => {
       alive = false;
@@ -254,6 +261,7 @@ export default function AgentsPreview({
   };
 
   const refreshInsights = () => {
+    insightsManual.current = true;
     setInsightsVersion((value) => value + 1);
   };
 
@@ -374,6 +382,32 @@ export default function AgentsPreview({
     }
   };
 
+  const refreshAll = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    setError("");
+    const started = Date.now();
+    try {
+      const result = await onRefresh();
+      if (result === false) {
+        setError("Не удалось обновить данные. Проверь соединение с ядром.");
+        return;
+      }
+      const wait = Math.max(0, 450 - (Date.now() - started));
+      if (wait > 0) {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, wait));
+      }
+      setNotice("Данные обновлены.");
+      setNoticeHelp(false);
+      setMcpRefreshKey((value) => value + 1);
+      setInsightsVersion((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Не удалось обновить данные");
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
     <section className="kh-agents">
       <header className="kh-agents-head">
@@ -387,14 +421,23 @@ export default function AgentsPreview({
             Модель, effort и статус провайдеров. Для конкретной задачи профиль
             можно переопределить в Task Canvas.
           </p>
+          <button
+            type="button"
+            className="kh-agents-help-link"
+            onClick={() => setHelpOpen(true)}
+          >
+            <CircleHelp size={12} />
+            Не видит CLI?
+          </button>
         </div>
         <div className="kh-agents-actions">
           <Menu position="bottom-end" width={300} shadow="md">
             <Menu.Target>
               <Button
                 color="kova"
-                leftSection={<Plus size={14} />}
-                rightSection={<ChevronDown size={13} />}
+                size="compact-md"
+                leftSection={<Plus size={13} />}
+                rightSection={<ChevronDown size={12} />}
               >
                 Добавить
               </Button>
@@ -464,27 +507,25 @@ export default function AgentsPreview({
           </Menu>
           <Button
             variant="default"
-            leftSection={<Sparkles size={14} />}
+            size="compact-md"
+            leftSection={<Sparkles size={13} />}
             loading={slotsBusy}
             disabled={!project}
             onClick={() => void applySafeDefaults()}
           >
             Настроить за меня
           </Button>
-          <Button
-            variant="subtle"
-            leftSection={<CircleHelp size={14} />}
-            onClick={() => setHelpOpen(true)}
-          >
-            Не видит CLI?
-          </Button>
-          <Button
-            variant="default"
-            leftSection={<RefreshCw size={14} />}
-            onClick={onRefresh}
-          >
-            Обновить
-          </Button>
+          <Tooltip label="Обновить данные">
+            <ActionIcon
+              variant="default"
+              size={30}
+              loading={refreshing}
+              aria-label="Обновить данные"
+              onClick={() => void refreshAll()}
+            >
+              <RefreshCw size={14} />
+            </ActionIcon>
+          </Tooltip>
         </div>
       </header>
 
@@ -1057,7 +1098,7 @@ export default function AgentsPreview({
           )}
         </div>
       ) : tab === "mcp" ? (
-        <McpPanel onOpenPackages={onOpenPackages} />
+        <McpPanel onOpenPackages={onOpenPackages} refreshKey={mcpRefreshKey} />
       ) : (
         <div className="kh-agents-panel">
           <div className="kh-agents-panel-head">

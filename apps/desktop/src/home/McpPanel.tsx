@@ -29,6 +29,7 @@ import type { McpPreset } from "./mcpPresets";
 
 type Props = {
   onOpenPackages?: (query?: string) => void;
+  refreshKey?: number;
 };
 
 function splitArgs(value: string): string[] {
@@ -36,7 +37,7 @@ function splitArgs(value: string): string[] {
   return matches.map((item) => item.replace(/^"|"$/g, ""));
 }
 
-export default function McpPanel({ onOpenPackages }: Props) {
+export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
   const confirm = useConfirm();
   const [servers, setServers] = useState<McpServerInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -61,11 +62,23 @@ export default function McpPanel({ onOpenPackages }: Props) {
   const [callResult, setCallResult] = useState("");
   const [callBusy, setCallBusy] = useState(false);
 
-  const load = async () => {
+  const load = async (announce = false) => {
+    const started = Date.now();
     setLoading(true);
     setError("");
     try {
-      setServers(await listMcpServers());
+      const rows = await listMcpServers();
+      setServers(rows);
+      if (announce) {
+        const wait = Math.max(0, 450 - (Date.now() - started));
+        if (wait > 0) {
+          await new Promise<void>((resolve) => window.setTimeout(resolve, wait));
+        }
+        const enabledCount = rows.filter((server) => server.installed).length;
+        setNotice(
+          `Обновлено: серверов ${rows.length}, команд ${enabledCount}.`,
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Не удалось загрузить MCP-серверы");
     } finally {
@@ -75,7 +88,7 @@ export default function McpPanel({ onOpenPackages }: Props) {
 
   useEffect(() => {
     void load();
-  }, []);
+  }, [refreshKey]);
 
   useEffect(() => {
     if (!notice) return;
@@ -254,16 +267,16 @@ export default function McpPanel({ onOpenPackages }: Props) {
         <div className="kh-mcp-head-actions">
           <Button
             variant="default"
-            size="xs"
+            size="compact-md"
             leftSection={<RefreshCw size={13} />}
             loading={loading}
-            onClick={() => void load()}
+            onClick={() => void load(true)}
           >
             Обновить
           </Button>
           <Button
             variant="default"
-            size="xs"
+            size="compact-md"
             leftSection={<Boxes size={13} />}
             onClick={() => setPresetOpen(true)}
           >
@@ -271,7 +284,7 @@ export default function McpPanel({ onOpenPackages }: Props) {
           </Button>
           <Button
             color="kova"
-            size="xs"
+            size="compact-md"
             leftSection={<Plus size={13} />}
             onClick={() => {
               setPresetNote("");

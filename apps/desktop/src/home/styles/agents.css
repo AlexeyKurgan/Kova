@@ -31,6 +31,24 @@
   line-height: 1.55;
 }
 
+.kh-agents-help-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kh-text-muted);
+  font: inherit;
+  font-size: calc(var(--kh-fs) * 0.72);
+  font-weight: 500;
+}
+
+.kh-agents-help-link:hover {
+  color: var(--kh-gold-strong);
+}
+
 .kh-agents-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -183,6 +201,11 @@
   .kh-agents-head {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .kh-agents-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
   }
 
   .kh-agent-fields {
@@ -1551,8 +1574,29 @@ button.kh-agent-run-row:hover {
 }
 
 .kh-agents-actions {
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
+}
+
+.kh-app .kh-agents-actions .mantine-Button-root,
+.kh-app .kh-mcp-head-actions .mantine-Button-root {
+  height: 30px;
+  padding: 0 10px;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+}
+
+@media (max-width: 980px) {
+  .kh-agents-head,
+  .kh-agents-panel-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .kh-agents-actions,
+  .kh-mcp-head-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 /* Asset passport depth */

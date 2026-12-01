@@ -2176,7 +2176,7 @@ export default function HomePreview() {
                   providers={providers}
                   defaultProvider={defaultProvider}
                   project={project}
-                  onRefresh={() => void load()}
+                  onRefresh={() => load()}
                   onOpenPackages={openPackages}
                   onOpenTask={(taskId) => openTaskCanvas(taskId, "home")}
                 />
