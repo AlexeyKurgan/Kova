@@ -690,6 +690,8 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         + "Если для ответа нужен другой внешний путь или действие — скажи об этом и предложи отдельную задачу."
         + _actions_hint()
     )
+    from .project_context import links_guide, prompt_context
+
     system += (
         chr(10) * 2
         + "## Справка по Kova"
@@ -698,16 +700,24 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         + "отвечай по этой справке, а не по внутренней структуре .hub."
         + chr(10)
         + KOVA_APP_GUIDE
+        + chr(10) * 2
+        + links_guide()
     )
-    context = _task_context(hub, chat) + chr(10) * 2 + _settings_context(hub, chat)
-    budget = max(4_000, MAX_PROMPT_CHARS - len(context) - len(system) - 400)
-    history = _history(chat, budget)
     nl = chr(10)
     request_text = ""
     for message in reversed(chat.get("messages") or []):
         if message.get("role") == "user":
             request_text = str(message.get("content") or "")
             break
+    materials = prompt_context(hub, request_text)
+    context = (
+        _task_context(hub, chat)
+        + nl * 2
+        + _settings_context(hub, chat)
+        + (nl * 2 + materials if materials else "")
+    )
+    budget = max(4_000, MAX_PROMPT_CHARS - len(context) - len(system) - 400)
+    history = _history(chat, budget)
     prompt = (
         "## Контекст проекта" + nl + context + nl + nl
         + "## История чата" + nl + (history or "пусто") + nl + nl

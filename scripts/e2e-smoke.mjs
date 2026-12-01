@@ -84,6 +84,20 @@ await check("Главная загружается", async () => {
   );
 });
 
+await check("Главная: готовность проекта", async () => {
+  const card = await page.$(".kh-readiness-card");
+  assert(card, "Нет карточки готовности проекта");
+  await card.evaluate((node) =>
+    node.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+  );
+  await waitText("Готовность проекта", ".kh-modal-title");
+  const note = await page.evaluate(
+    () => document.querySelector(".kh-readiness-note")?.textContent || "",
+  );
+  assert(note.includes("Kova работает сразу после установки"), "Нет пояснения про Kova");
+  await closeModal();
+});
+
 await check("Агенты: вкладки и меню «Добавить»", async () => {
   await clickNav("Агенты");
   await waitText("Провайдеры", ".kh-agents-tabs");
@@ -215,6 +229,19 @@ await check("Чат: фильтр моделей и лимиты", async () => {
   );
   assert(bad.length === 0, `В чате остались не-чат модели: ${bad.slice(0, 4).join(", ")}`);
   await closeModal();
+});
+
+await check("Документация: готовность и CLI", async () => {
+  await clickNav("Документация");
+  await waitText("Готовность проекта", ".kh-docs");
+  await waitText("CLI-провайдеры", ".kh-docs");
+  const cards = await page.evaluate(() =>
+    [...document.querySelectorAll(".kh-doc-card h3")].map((item) =>
+      (item.textContent || "").trim(),
+    ),
+  );
+  assert(cards.includes("Готовность проекта"), "Нет раздела готовности");
+  assert(cards.includes("CLI-провайдеры"), "Нет раздела CLI");
 });
 
 await check("Возврат на Главную", async () => {

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button } from "@mantine/core";
-import { ExternalLink, KeyRound, Terminal } from "lucide-react";
+import { Check, Copy, ExternalLink, KeyRound, Terminal } from "lucide-react";
 import type { ProviderInfo } from "../lib/types";
 
 type Props = {
@@ -31,7 +31,18 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
   const [gcpProject, setGcpProject] = useState(provider.gcp_project || "");
   const [gcpRegion, setGcpRegion] = useState(provider.gcp_region || "us-central1");
   const [awsRegion, setAwsRegion] = useState(provider.aws_region || "us-east-1");
+  const [copied, setCopied] = useState("");
   const isApi = provider.kind === "api";
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(value);
+      window.setTimeout(() => setCopied(""), 1600);
+    } catch {
+      setCopied("");
+    }
+  };
 
   const openUrl = async () => {
     if (!provider.url) return;
@@ -144,6 +155,20 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           />
         </label>
       </div>
+
+      {!isApi && provider.auth_command ? (
+        <div className="kh-agent-auth-row">
+          <span>Авторизация</span>
+          <code>{provider.auth_command}</code>
+          <button
+            type="button"
+            onClick={() => void copy(provider.auth_command)}
+            title="Скопировать команду авторизации"
+          >
+            {copied === provider.auth_command ? <Check size={13} /> : <Copy size={13} />}
+          </button>
+        </div>
+      ) : null}
 
       {isApi ? (
         <>

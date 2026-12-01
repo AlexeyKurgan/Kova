@@ -160,6 +160,59 @@ export type ProjectResponse = {
   git_repo: boolean;
 };
 
+export type ReadinessTool = {
+  id: string;
+  name: string;
+  required: boolean;
+  installed: boolean;
+  path: string;
+  version: string;
+  url: string;
+  install_hint: string;
+  purpose: string;
+};
+
+export type ReadinessCommand = {
+  id: string;
+  label: string;
+  command: string;
+  kind: "setup" | "run" | "open" | string;
+};
+
+export type ReadinessStack = {
+  id: string;
+  label: string;
+  engine: Engine;
+  language: string;
+  framework: string;
+  version: string;
+  markers: string[];
+  tools: string[];
+  commands: ReadinessCommand[];
+  manager: string;
+};
+
+export type ProjectReadiness = {
+  path: string;
+  name: string;
+  stack: ReadinessStack;
+  tools: ReadinessTool[];
+  missing_tools: string[];
+  dependencies: {
+    installed: boolean | null;
+    marker: string;
+    lockfile: string;
+    hint: string;
+  };
+  commands: ReadinessCommand[];
+  warnings: string[];
+  status: "ready" | "setup" | "blocked" | string;
+  summary: string;
+  kova_ready: boolean;
+  kova_note: string;
+  docs: { title: string; url: string }[];
+};
+
 export type ProjectCard = {
   id: string;
   name: string;
@@ -576,6 +629,8 @@ export type ProviderInfo = {
   builtin: boolean;
   description: string;
   url: string;
+  install_command: string;
+  auth_command: string;
   timeout: number;
   token_budget: number;
   models: string[];

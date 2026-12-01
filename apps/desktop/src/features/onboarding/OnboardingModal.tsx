@@ -18,6 +18,7 @@ import type {
   BlenderStatus,
   CheckResult,
   ProjectCard,
+  ProjectReadiness,
   ProviderInfo,
   RobloxStatus,
 } from "../../lib/types";
@@ -29,6 +30,7 @@ type Props = {
   doctor: CheckResult[];
   blender: BlenderStatus | null;
   roblox: RobloxStatus | null;
+  readiness: ProjectReadiness | null;
   onClose: () => void;
   onOpenProjects: () => void;
   onOpenAgents: () => void;
@@ -36,7 +38,7 @@ type Props = {
   onOpenRoblox: () => void;
 };
 
-const STEPS = ["Добро пожаловать", "Проект", "Окружение", "AI", "Готово"];
+const STEPS = ["Добро пожаловать", "Проект", "Готовность", "Окружение", "AI", "Готово"];
 
 function doctorCheck(checks: CheckResult[], name: string): CheckResult | undefined {
   return checks.find((check) => check.name === name);
@@ -55,6 +57,7 @@ export default function OnboardingModal({
   doctor,
   blender,
   roblox,
+  readiness,
   onClose,
   onOpenProjects,
   onOpenAgents,
@@ -160,6 +163,83 @@ export default function OnboardingModal({
           {step === 2 ? (
             <div className="onb-section">
               <div className="onb-section-head">
+                <Box size={22} />
+                <div>
+                  <h2>{t("Готовность проекта")}</h2>
+                  <p>{t("Kova уже установлена. Здесь — что нужно самому проекту.")}</p>
+                </div>
+              </div>
+              {!activeProject ? (
+                <>
+                  <div className="onb-card">
+                    <div className="onb-card-row">
+                      <span>{t("Проект")}</span>
+                      <b>{t("пока не открыт")}</b>
+                    </div>
+                  </div>
+                  <button type="button" className="btn btn-primary" onClick={onOpenProjects}>
+                    <FolderOpen size={15} />
+                    {t("Открыть проект")}
+                  </button>
+                </>
+              ) : readiness ? (
+                <>
+                  <div className="onb-card">
+                    <div className="onb-card-row">
+                      <span>{t("Стек")}</span>
+                      <b>{readiness.stack.label}</b>
+                    </div>
+                    <div className="onb-card-row">
+                      <span>{t("Статус")}</span>
+                      <b>{readiness.summary}</b>
+                    </div>
+                    <div className="onb-card-row">
+                      <span>{t("Зависимости")}</span>
+                      <b>
+                        {readiness.dependencies.installed === null
+                          ? t("не требуются")
+                          : readiness.dependencies.installed
+                            ? t("установлены")
+                            : t("не установлены")}
+                      </b>
+                    </div>
+                  </div>
+                  {readiness.tools.length ? (
+                    <div className="onb-readiness-list">
+                      {readiness.tools.map((tool) => (
+                        <div key={tool.id} className={tool.installed ? "is-ok" : tool.required ? "is-bad" : "is-warn"}>
+                          <StatusIcon ok={tool.installed} warn={!tool.required} />
+                          <b>{tool.name}</b>
+                          <small>
+                            {tool.installed
+                              ? tool.version || t("установлен")
+                              : tool.install_hint || t("не найден")}
+                          </small>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                  {readiness.commands.length ? (
+                    <div className="onb-readiness-commands">
+                      <span>{t("Команды для терминала")}</span>
+                      {readiness.commands.slice(0, 4).map((item) => (
+                        <code key={item.id}>{item.command}</code>
+                      ))}
+                    </div>
+                  ) : null}
+                  <p className="onb-hint">
+                    {t("Kova не ставит зависимости проекта автоматически: скопируй команды в терминал или попроси CLI-агента. Для пустой папки ничего не нужно.")}
+                  </p>
+                </>
+              ) : (
+                <p className="onb-hint">{t("Проверяю проект…")}</p>
+              )}
+            </div>
+          ) : null}
+
+          {step === 3 ? (
+            <div className="onb-section">
+              <div className="onb-section-head">
                 <Stethoscope size={22} />
                 <div>
                   <h2>{t("Окружение")}</h2>
@@ -228,7 +308,7 @@ export default function OnboardingModal({
             </div>
           ) : null}
 
-          {step === 3 ? (
+          {step === 4 ? (
             <div className="onb-section">
               <div className="onb-section-head">
                 <Bot size={22} />
@@ -261,7 +341,7 @@ export default function OnboardingModal({
             </div>
           ) : null}
 
-          {step === 4 ? (
+          {step === 5 ? (
             <div className="onb-section">
               <div className="onb-section-head">
                 <ShieldCheck size={22} />

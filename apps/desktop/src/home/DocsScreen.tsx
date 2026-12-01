@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Bot,
@@ -6,10 +6,13 @@ import {
   Brain,
   CalendarDays,
   Camera,
+  CircleHelp,
   Code2,
+  Download,
   FileText,
   FolderKanban,
   FolderOpen,
+  Gamepad2,
   KeyRound,
   Layers,
   ListChecks,
@@ -19,20 +22,24 @@ import {
   Paperclip,
   Play,
   Puzzle,
+  Rocket,
   Search,
   Settings,
   ShieldCheck,
   Sparkles,
   Star,
   Stethoscope,
+  Terminal,
   Users,
   Workflow,
 } from "lucide-react";
 import { Button } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
+import { DOCS_VIDEOS } from "./docsVideos";
 
 type Props = {
   onStartOnboarding: () => void;
+  focusTopic?: string | null;
 };
 
 type Topic = {
@@ -65,6 +72,38 @@ const TOPICS: Topic[] = [
       "Выбери провайдера, модель и effort в пилюле рядом с отправкой.",
       "Прикрепи файлы или вставь скриншот через Ctrl+V.",
       "Настрой свой набор инструментов кнопкой «Настроить вид».",
+    ],
+  },
+  {
+    id: "install",
+    group: "Старт",
+    title: "Установка и обновление",
+    icon: Download,
+    summary:
+      "Установщик, обновление поверх, сохранение проектов и что делать с предупреждением Windows.",
+    steps: [
+      "Скачай установщик из GitHub Releases и сверь SHA256 с манифестом релиза.",
+      "Установщик пока без цифровой подписи: Windows SmartScreen может показать предупреждение. Это ожидаемо.",
+      "Для самой Kova не нужны Node.js, Python или пакеты — её core уже внутри установщика.",
+      "Обновление ставится поверх старой версии: проекты, `.hub` и настройки сохраняются.",
+      "Перед крупным обновлением сделай снапшот или резервную копию проекта.",
+      "Удаление Kova не удаляет папки проектов — они лежат отдельно.",
+    ],
+  },
+  {
+    id: "first-project",
+    group: "Старт",
+    title: "Первый проект",
+    icon: Rocket,
+    summary:
+      "Создать проект, открыть ZIP или git clone, проверить готовность и сделать первый шаг.",
+    steps: [
+      "На Главной нажми «Создать проект» или «Открыть папку».",
+      "Можно открыть уже скачанный ZIP-архив после распаковки или папку после git clone.",
+      "Kova создаст служебную папку `.hub`, но не будет менять файлы проекта без запуска задачи.",
+      "Посмотри карточку «Готовность проекта»: она покажет стек, инструменты и зависимости.",
+      "Поставь недостающие инструменты и выполни команды установки зависимостей в терминале.",
+      "Создай задачу или задай вопрос в чате. Перед изменениями сделай снапшот.",
     ],
   },
   {
@@ -184,6 +223,23 @@ const TOPICS: Topic[] = [
     ],
   },
   {
+    id: "engines",
+    group: "Проект",
+    title: "Движки",
+    icon: Gamepad2,
+    summary:
+      "Godot, Unity, Unreal, Roblox, Blender и Web: что установить отдельно и как Kova определяет стек.",
+    steps: [
+      "Godot: проект содержит `project.godot`. Скачай Godot 4 с godotengine.org и добавь папку с `godot.exe` в PATH.",
+      "Unity: проект содержит `ProjectSettings/ProjectVersion.txt`. Поставь Unity Hub и нужную версию редактора.",
+      "Unreal: проект содержит `*.uproject`. Поставь Epic Games Launcher и Unreal Engine.",
+      "Roblox: проект содержит `default.project.json` или `.rbxlx`. Поставь Roblox Studio, Rojo и плагин Rojo.",
+      "Blender: проект содержит `.blend`. Скачай Blender и укажи путь в настройках Kova.",
+      "Web: проект содержит `package.json`. Поставь Node.js LTS и выполни `npm install`.",
+      "Kova не устанавливает движки и не запускает установщики — это делает человек.",
+    ],
+  },
+  {
     id: "files",
     group: "Проект",
     title: "Файлы",
@@ -279,6 +335,53 @@ const TOPICS: Topic[] = [
       "Публикуй срезы с сообщением.",
       "Проверяй входящие изменения и разрешай конфликты.",
       "Применяй срез или откатывай последнее применение.",
+    ],
+  },
+  {
+    id: "readiness",
+    group: "Проект",
+    title: "Готовность проекта",
+    icon: FolderOpen,
+    summary:
+      "Проверка стека, инструментов и зависимостей: что уже есть, чего не хватает и какие команды выполнить.",
+    steps: [
+      "Открой проект — Kova определит стек по файлам: package.json, project.godot, .uproject, ProjectSettings и другим.",
+      "На Главной появится карточка «Готовность проекта»: зелёная — всё есть, жёлтая — нужны зависимости, красная — не хватает инструментов.",
+      "Нажми на карточку, чтобы увидеть путь к инструментам, версии и ссылки на установку.",
+      "Скопируй команды установки зависимостей в терминал. Kova не ставит их автоматически.",
+      "Kova работает сразу после установки — Node.js, Python и пакеты нужны только самому проекту.",
+    ],
+  },
+  {
+    id: "cli",
+    group: "Инструменты",
+    title: "CLI-провайдеры",
+    icon: Terminal,
+    summary:
+      "OpenCode, Codex, Claude Code и другие программы-агенты: установка, вход, PATH и проверка.",
+    steps: [
+      "Установи CLI отдельно: команда установки показана на карточке провайдера в разделе «Агенты».",
+      "Выполни команду входа, например «opencode auth login» или «codex login».",
+      "Полностью перезапусти Kova: PATH читается при старте, кнопка «Обновить» его не перечитывает.",
+      "Нажми «Проверить» на карточке — Kova покажет путь, версию и доступность.",
+      "CLI-агент читает файлы проекта сам, поэтому для работы с кодом он подходит лучше API-чата.",
+    ],
+  },
+  {
+    id: "api",
+    group: "Инструменты",
+    title: "API-провайдеры и лимиты",
+    icon: KeyRound,
+    summary:
+      "Ключи Google, OpenAI, Anthropic, OpenRouter, DeepSeek и локальных моделей; лимиты, 503 и 400.",
+    steps: [
+      "Открой «Агенты → Добавить → Подключить по API-ключу» и выбери провайдера.",
+      "Вставь ключ: он хранится локально и не показывается после сохранения.",
+      "Выбери модель и при необходимости задай лимит токенов на запуск.",
+      "Кнопка «Лимиты» в чате показывает локальный расход и данные провайдера.",
+      "503 — внешняя перегрузка сервиса. Подожди или смени модель/провайдера.",
+      "400 про system instruction — Kova повторяет запрос без системной инструкции, если провайдер её не поддерживает.",
+      "Локальные модели: Ollama или LM Studio на localhost, ключ не нужен.",
     ],
   },
   {
@@ -382,6 +485,22 @@ const TOPICS: Topic[] = [
     ],
   },
   {
+    id: "faq",
+    group: "Инструменты",
+    title: "Частые вопросы",
+    icon: CircleHelp,
+    summary:
+      "Почему CLI читает файлы, где хранятся данные, как сделать бэкап и почему установщик без подписи.",
+    steps: [
+      "Почему OpenCode читает папку? CLI-агент получает инструменты чтения и сам исследует проект. API-чат читает только текст контекста.",
+      "Почему Kova не знает весь проект? В промпт попадают карта проекта, задачи, память, последние сообщения и несколько релевантных документов. Для точного чтения нужен CLI-агент.",
+      "Где данные? Проект и `.hub` — в папке проекта; настройки — в `%APPDATA%\\KovaHub`.",
+      "Как сделать бэкап? Снапшоты в Kova или экспорт проекта в `.kovaproj`.",
+      "Почему установщик без подписи? Код-сигнинг отложен; сверяй SHA256 с релизом.",
+      "Почему нет видео? Видео запишем после стабилизации интерфейса; сейчас в документации пошаговые текстовые инструкции.",
+    ],
+  },
+  {
     id: "settings",
     group: "Инструменты",
     title: "Настройки",
@@ -397,9 +516,21 @@ const TOPICS: Topic[] = [
   },
 ];
 
-export default function DocsScreen({ onStartOnboarding }: Props) {
+export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<Topic["group"] | "Все">("Все");
+
+  useEffect(() => {
+    if (!focusTopic) return;
+    setGroup("Все");
+    setQuery("");
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`doc-${focusTopic}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [focusTopic]);
 
   const visible = useMemo(() => {
     const value = query.trim().toLowerCase();
@@ -489,8 +620,13 @@ export default function DocsScreen({ onStartOnboarding }: Props) {
               <div className="kh-docs-grid">
                 {topics.map((topic) => {
                   const Icon = topic.icon;
+                  const video = DOCS_VIDEOS[topic.id];
                   return (
-                    <article className="kh-doc-card" key={topic.id}>
+                    <article
+                      className={`kh-doc-card${focusTopic === topic.id ? " is-focused" : ""}`}
+                      id={`doc-${topic.id}`}
+                      key={topic.id}
+                    >
                       <header>
                         <span className="kh-doc-icon">
                           <Icon size={18} />
@@ -506,15 +642,31 @@ export default function DocsScreen({ onStartOnboarding }: Props) {
                           <li key={step}>{step}</li>
                         ))}
                       </ul>
-                      <div className="kh-doc-video">
-                        <span>
-                          <Play size={12} />
-                        </span>
-                        <div>
-                          <b>Видео по разделу</b>
-                          <small>Скоро</small>
+                      {video ? (
+                        <div className="kh-doc-video is-ready">
+                          <video
+                            controls
+                            preload="metadata"
+                            src={video.url}
+                            poster={video.poster}
+                            title={video.title}
+                          />
+                          <div>
+                            <b>{video.title}</b>
+                            {video.duration ? <small>{video.duration}</small> : null}
+                          </div>
                         </div>
-                      </div>
+                      ) : (
+                        <div className="kh-doc-video">
+                          <span>
+                            <Play size={12} />
+                          </span>
+                          <div>
+                            <b>Видео по разделу</b>
+                            <small>Скоро</small>
+                          </div>
+                        </div>
+                      )}
                     </article>
                   );
                 })}

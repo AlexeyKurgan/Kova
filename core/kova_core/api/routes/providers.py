@@ -21,6 +21,7 @@ from ...agents.providers import (
 )
 from ...agents.usage import usage_summary
 from ...chats import list_chats
+from ...project_readiness import provider_setup_hint
 from ...security.secrets import get_secret
 from ...storage.projects import load_project
 from ..deps import require_hub
@@ -55,6 +56,8 @@ class ProviderInfo(BaseModel):
     builtin: bool = False
     description: str = ""
     url: str = ""
+    install_command: str = ""
+    auth_command: str = ""
     timeout: int = 1800
     token_budget: int = 0
     models: list[str] = Field(default_factory=list)
@@ -148,8 +151,11 @@ def _slug(name: str) -> str:
 
 
 def _provider_info(row: dict) -> ProviderInfo:
+    setup = provider_setup_hint(row)
     return ProviderInfo(
         **row,
+        install_command=setup["install"],
+        auth_command=setup["auth"],
         capabilities=ProviderCapabilities(**get_capabilities(str(row.get("id") or ""))),
     )
 

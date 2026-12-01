@@ -28,6 +28,7 @@ import type {
   LedgerEvent,
   MemoryResponse,
   ProjectCard,
+  ProjectReadiness,
   ProjectResponse,
   ProjectsResponse,
   ProjectStats,
@@ -1186,6 +1187,10 @@ export async function restoreSnapshot(snapshotId: string): Promise<Snapshot> {
 
 export async function getDoctor(): Promise<CheckResult[]> {
   return request<CheckResult[]>("/doctor");
+}
+
+export async function getProjectReadiness(): Promise<ProjectReadiness> {
+  return request<ProjectReadiness>("/project/readiness");
 }
 
 export async function listProviders(): Promise<ProvidersResponse> {

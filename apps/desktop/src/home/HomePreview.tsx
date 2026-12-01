@@ -116,6 +116,7 @@ import FilesScreen from "./FilesScreen";
 import MemoryScreen from "./MemoryScreen";
 import ReviewScreen from "./ReviewScreen";
 import DocsScreen from "./DocsScreen";
+import ProjectReadinessCard from "./ProjectReadinessCard";
 import SafetyScreen from "./SafetyScreen";
 import SnapshotsScreen from "./SnapshotsScreen";
 import TasksScreen from "./TasksScreen";
@@ -135,6 +136,7 @@ import {
   getDoctor,
   getModelCatalog,
   getProject,
+  getProjectReadiness,
   getRobloxStatus,
   listAssets,
   listChats,
@@ -169,6 +171,7 @@ import type {
   ProjectCard,
   CheckResult,
   ModelCatalogGroup,
+  ProjectReadiness,
   ProjectResponse,
   ProviderInfo,
   ReviewItem,
@@ -606,6 +609,7 @@ export default function HomePreview() {
   const [teamOpen, setTeamOpen] = useState(false);
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [extraPage, setExtraPage] = useState<ExtraPage>("");
+  const [docsFocus, setDocsFocus] = useState<string | null>(null);
   const [packagesQuery, setPackagesQuery] = useState("");
   const [autoCreateTask, setAutoCreateTask] = useState(false);
   const [activeChatId, setActiveChatId] = useState("");
@@ -633,6 +637,8 @@ export default function HomePreview() {
   const [onboardingDoctor, setOnboardingDoctor] = useState<CheckResult[]>([]);
   const [onboardingBlender, setOnboardingBlender] = useState<BlenderStatus | null>(null);
   const [onboardingRoblox, setOnboardingRoblox] = useState<RobloxStatus | null>(null);
+  const [readiness, setReadiness] = useState<ProjectReadiness | null>(null);
+  const [readinessLoading, setReadinessLoading] = useState(false);
   const homeSpeech = useSpeechRecognition();
   const [chatComposerBusy, setChatComposerBusy] = useState(false);
   const signalRef = useRef(0);
@@ -688,11 +694,12 @@ export default function HomePreview() {
         setProviders([]);
         setLedger([]);
         setReviewQueue([]);
+        setReadiness(null);
         setChatMode(false);
         setActiveChatId("");
         return true;
       }
-      const [taskRows, assetRows, chatRows, providerRows, ledgerRows, reviewRows] =
+      const [taskRows, assetRows, chatRows, providerRows, ledgerRows, reviewRows, readinessRow] =
         await Promise.all([
           listTasks(),
           listAssets(),
@@ -700,6 +707,7 @@ export default function HomePreview() {
           listProviders(),
           listLedger(80).catch(() => []),
           listReview().catch(() => []),
+          getProjectReadiness().catch(() => null),
         ]);
       setTasks(taskRows);
       setAssets(assetRows);
@@ -708,6 +716,7 @@ export default function HomePreview() {
       setDefaultProvider(providerRows.default_provider);
       setLedger(ledgerRows);
       setReviewQueue(reviewRows);
+      setReadiness(readinessRow);
       return true;
     } catch (err) {
       if (showError) {
@@ -868,14 +877,27 @@ export default function HomePreview() {
   }, []);
 
   const loadOnboardingDiagnostics = useCallback(async () => {
-    const [checks, blenderStatus, robloxStatus] = await Promise.all([
+    const [checks, blenderStatus, robloxStatus, readinessRow] = await Promise.all([
       getDoctor().catch(() => []),
       getBlenderStatus().catch(() => null),
       getRobloxStatus().catch(() => null),
+      getProjectReadiness().catch(() => null),
     ]);
     setOnboardingDoctor(checks);
     setOnboardingBlender(blenderStatus);
     setOnboardingRoblox(robloxStatus);
+    setReadiness(readinessRow);
+  }, []);
+
+  const refreshReadiness = useCallback(async () => {
+    setReadinessLoading(true);
+    try {
+      setReadiness(await getProjectReadiness());
+    } catch {
+      // keep the previous snapshot; the modal shows a retry button
+    } finally {
+      setReadinessLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -1250,6 +1272,11 @@ export default function HomePreview() {
     setPanelOpen(window.innerWidth >= 1200);
   };
 
+  const openDocs = (topic?: string) => {
+    setDocsFocus(topic?.trim() || null);
+    openExtraPage("docs");
+  };
+
   const openPackages = (query = "") => {
     openExtraPage("packages", { packagesQuery: query });
   };
@@ -1277,6 +1304,40 @@ export default function HomePreview() {
     }
   };
 
+  const openInternalLink = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "kova:") return;
+      const kind = parsed.hostname.toLowerCase();
+      const id = decodeURIComponent(parsed.pathname.replace(/^\/+/, "")).toLowerCase();
+      if (kind === "docs" || kind === "video") {
+        openDocs(id);
+        return;
+      }
+      if (kind !== "screen") return;
+      if (id === "home") return goHome();
+      if (id === "chat") return openChatHistory();
+      if (id === "tasks") return openTasks();
+      if (id === "agents") return openAgents();
+      if (id === "assets") return openAssets();
+      if (id === "review") return openReview();
+      if (id === "snapshots") return openSnapshots();
+      if (id === "memory") return openMemory();
+      if (id === "files") return openFiles();
+      if (id === "team") return openTeam();
+      if (id === "safety") return openSafety();
+      if (id === "workflows") return openWorkflows();
+      if (id === "docs") return openDocs();
+      if (id === "projects") return openExtraPage("projects");
+      if (id === "settings") return openExtraPage("settings");
+      if (id === "night") return openExtraPage("night");
+      if (id === "doctor") return openExtraPage("doctor");
+      if (id === "editor") return openExtraPage("editor");
+    } catch {
+      // ignore malformed internal links
+    }
+  };
+
   const navigateTo = (id: NavId) => {
     if (id === "Home" || id === "Обзор") return goHome();
     if (id === "Workflows") return openWorkflows();
@@ -1290,7 +1351,7 @@ export default function HomePreview() {
     if (id === "Команда проекта") return openTeam();
     if (id === "Safety") return openSafety();
     if (id === "Чат") return openChatHistory();
-    if (id === "Docs") return openExtraPage("docs");
+    if (id === "Docs") return openDocs();
     const page = extraForSection(id);
     if (page) return openExtraPage(page);
     goHome();
@@ -1857,6 +1918,7 @@ export default function HomePreview() {
       onTaskCreated={(taskId) => openTaskCanvas(taskId, "chat")}
       onTasksChanged={() => void load()}
       onChatFinished={notifyChatFinished}
+      onInternalLink={openInternalLink}
     />
   );
 
@@ -2214,9 +2276,16 @@ export default function HomePreview() {
                 Создай новый проект или открой существующий. Kova держит рядом задачи,
                 ассеты, Review и AI — без облака и лишних сервисов.
               </p>
+              <p className="kh-welcome-note">
+                Kova уже работает после установки. Node.js, Python и зависимости нужны
+                только самому проекту — после открытия папки Kova покажет, чего не хватает.
+              </p>
               <div className="kh-welcome-actions">
                 <Button color="kova" leftSection={<Plus size={15} />} onClick={() => setNewProjectOpen(true)}>
                   Создать проект
+                </Button>
+                <Button variant="default" leftSection={<FolderOpen size={15} />} onClick={() => void openFolder()}>
+                  Открыть папку
                 </Button>
                 <Button variant="default" leftSection={<FolderKanban size={15} />} onClick={() => openExtraPage("projects")}>
                   Все проекты
@@ -2296,12 +2365,12 @@ export default function HomePreview() {
                   }}
                 />
               ) : extraPage === "docs" ? (
-                <DocsScreen onStartOnboarding={restartOnboarding} />
+                <DocsScreen onStartOnboarding={restartOnboarding} focusTopic={docsFocus} />
               ) : extraPage === "settings" ? (
                 <SettingsPage
                   onChatPreferences={setChatPreferences}
                   onOpenSnapshots={openSnapshots}
-                  onOpenHelp={() => openExtraPage("docs")}
+                  onOpenHelp={() => openDocs()}
                 />
               ) : tasksOpen ? (
                 <TasksScreen
@@ -2331,6 +2400,13 @@ export default function HomePreview() {
                   Опиши идею, задачу или изменение. Kova уже знает проект и подключит нужные
                   инструменты.
                 </p>
+
+                <ProjectReadinessCard
+                  readiness={readiness}
+                  loading={readinessLoading}
+                  onRefresh={() => void refreshReadiness()}
+                  onOpenDocs={() => openDocs()}
+                />
 
                 <div className="kh-composer">
                   <Textarea
@@ -2966,6 +3042,11 @@ export default function HomePreview() {
             allowDeselect={false}
             classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
           />
+          <Text className="kh-modal-hint">
+            Kova создаст папку и служебный `.hub`. Сам движок и зависимости проекта
+            устанавливаются отдельно — после создания проверь «Готовность проекта»
+            на Главной.
+          </Text>
           <div className="kh-modal-actions">
             <Button variant="default" onClick={() => setNewProjectOpen(false)}>
               Отмена
@@ -3059,6 +3140,7 @@ export default function HomePreview() {
             doctor={onboardingDoctor}
             blender={onboardingBlender}
             roblox={onboardingRoblox}
+            readiness={readiness}
             onClose={finishOnboarding}
             onOpenProjects={() => {
               finishOnboarding();

@@ -1031,6 +1031,14 @@ body {
   margin-top: 22px;
 }
 
+.kh-welcome-note {
+  max-width: 480px !important;
+  margin-top: 10px !important;
+  color: var(--kh-text-muted) !important;
+  font-size: calc(9.5px * var(--kh-font-scale, 1)) !important;
+  line-height: 1.5 !important;
+}
+
 /* Chat panel */
 
 .kh-chat {

@@ -103,6 +103,12 @@ screens.push({
   violations: await audit("Чат", ".chat-main, .chat-empty"),
 });
 
+await clickNav("Документация");
+screens.push({
+  name: "Документация",
+  violations: await audit("Документация", ".kh-docs"),
+});
+
 await clickNav("Главная");
 
 const theme = await page.evaluate(() => document.documentElement.dataset.theme || "dark");
@@ -155,6 +161,11 @@ if (lightToggled) {
   screens.push({
     name: "Чат (светлая)",
     violations: await audit("Чат (светлая)", ".chat-main, .chat-empty"),
+  });
+  await clickNav("Документация");
+  screens.push({
+    name: "Документация (светлая)",
+    violations: await audit("Документация (светлая)", ".kh-docs"),
   });
   await page.evaluate(() => {
     const button = document.querySelector('button[aria-label="Включить тёмную тему"]');

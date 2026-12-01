@@ -503,3 +503,27 @@ def test_chat_prompt_avoids_repeating_project_read(tmp_path: Path, monkeypatch) 
     system, _prompt_text = _prompt(hub, stored)
     assert "не начинай с отчёта" in system.lower()
     assert "проверил папку" in system.lower()
+
+
+def test_chat_prompt_includes_project_materials_and_links(tmp_path: Path, monkeypatch) -> None:
+    from kova_core.chats import _prompt, get_chat
+
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "README.md").write_text(
+        "# Game\n\nЗапуск: npm install, затем npm run dev.\n", encoding="utf-8"
+    )
+    client.post("/project/open", json={"path": str(game), "name": "Prompt Game"})
+    chat = client.post("/chats", json={"title": "Prompt"}).json()
+    hub = Path(client.get("/project").json()["path"]) / ".hub"
+    stored = get_chat(hub, chat["id"])
+    assert stored is not None
+    stored["messages"] = [
+        {"role": "user", "content": "Как запустить проект?", "attachments": []}
+    ]
+    _system, prompt_text = _prompt(hub, stored)
+    assert "Карта проекта" in prompt_text
+    assert "README.md" in prompt_text
+    assert "npm install" in prompt_text
+    assert "kova://docs/readiness" in _system

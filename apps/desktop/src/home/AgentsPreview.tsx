@@ -6,6 +6,8 @@ import {
   Check,
   ChevronDown,
   CircleHelp,
+  Copy,
+  ExternalLink,
   Gauge,
   History,
   KeyRound,
@@ -103,6 +105,7 @@ export default function AgentsPreview({
   const [notice, setNotice] = useState("");
   const [noticeHelp, setNoticeHelp] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [copied, setCopied] = useState("");
   const [routing, setRouting] = useState<AgentRouting>({ rules: [], roles: [] });
   const [usage, setUsage] = useState<AgentUsage | null>(null);
   const [runs, setRuns] = useState<AiRun[]>([]);
@@ -347,6 +350,26 @@ export default function AgentsPreview({
       setError(err instanceof Error ? err.message : "Не удалось сохранить настройки");
     } finally {
       setBusy("");
+    }
+  };
+
+  const copy = async (value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(value);
+      window.setTimeout(() => setCopied(""), 1600);
+    } catch {
+      setCopied("");
+    }
+  };
+
+  const openUrl = async (url: string) => {
+    if (!url) return;
+    try {
+      const { open } = await import("@tauri-apps/plugin-shell");
+      await open(url);
+    } catch {
+      window.open(url, "_blank");
     }
   };
 
@@ -642,6 +665,58 @@ export default function AgentsPreview({
                 ) : null}
               </div>
 
+              {provider.kind !== "api" && !provider.installed ? (
+                <div className="kh-agent-setup">
+                  <b>Как подключить</b>
+                  {provider.install_command ? (
+                    <button
+                      type="button"
+                      className="kh-agent-setup-row"
+                      onClick={() => void copy(provider.install_command)}
+                      title="Скопировать команду установки"
+                    >
+                      <span>Установка</span>
+                      <code>{provider.install_command}</code>
+                      {copied === provider.install_command ? (
+                        <Check size={12} />
+                      ) : (
+                        <Copy size={12} />
+                      )}
+                    </button>
+                  ) : null}
+                  {provider.auth_command ? (
+                    <button
+                      type="button"
+                      className="kh-agent-setup-row"
+                      onClick={() => void copy(provider.auth_command)}
+                      title="Скопировать команду авторизации"
+                    >
+                      <span>Вход</span>
+                      <code>{provider.auth_command}</code>
+                      {copied === provider.auth_command ? (
+                        <Check size={12} />
+                      ) : (
+                        <Copy size={12} />
+                      )}
+                    </button>
+                  ) : null}
+                  {provider.url ? (
+                    <button
+                      type="button"
+                      className="kh-agent-setup-docs"
+                      onClick={() => void openUrl(provider.url)}
+                    >
+                      Документация и установка
+                      <ExternalLink size={12} />
+                    </button>
+                  ) : null}
+                  <small>
+                    После установки полностью перезапусти Kova — PATH читается
+                    при старте.
+                  </small>
+                </div>
+              ) : null}
+
               <button
                 type="button"
                 className="kh-agent-model-trigger"
@@ -663,6 +738,11 @@ export default function AgentsPreview({
                 </span>
                 {provider.token_budget > 0 ? (
                   <span>бюджет {provider.token_budget.toLocaleString("ru-RU")}</span>
+                ) : null}
+                {provider.path ? (
+                  <span className="kh-agent-path" title={provider.path}>
+                    {provider.path}
+                  </span>
                 ) : null}
               </div>
 

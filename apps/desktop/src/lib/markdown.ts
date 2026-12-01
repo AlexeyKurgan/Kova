@@ -20,6 +20,10 @@ export function renderMarkdown(value: string): string {
       /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
       '<a href="$2" target="_blank" rel="noreferrer">$1</a>',
     );
+    html = html.replace(
+      /\[([^\]]+)\]\((kova:\/\/[^)\s]+)\)/g,
+      '<a href="$2" class="chat-internal-link" data-kova-link="$2">$1</a>',
+    );
     return html;
   };
   const isSeparator = (line: string): boolean =>

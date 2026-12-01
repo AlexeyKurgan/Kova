@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from ...domain.enums import Engine, IsolationMode
 from ...domain.project import Project
+from ...project_readiness import detect_project
 from ...storage.projects import (
     clear_active_hub,
     demo_project,
@@ -52,6 +53,66 @@ class BackupResult(BaseModel):
     engine: str
 
 
+class ReadinessTool(BaseModel):
+    id: str
+    name: str
+    required: bool
+    installed: bool
+    path: str = ""
+    version: str = ""
+    url: str = ""
+    install_hint: str = ""
+    purpose: str = ""
+
+
+class ReadinessCommand(BaseModel):
+    id: str
+    label: str
+    command: str
+    kind: str = "run"
+
+
+class ReadinessStack(BaseModel):
+    id: str
+    label: str
+    engine: str = "generic"
+    language: str = ""
+    framework: str = ""
+    version: str = ""
+    markers: list[str] = Field(default_factory=list)
+    tools: list[str] = Field(default_factory=list)
+    commands: list[ReadinessCommand] = Field(default_factory=list)
+    manager: str = ""
+
+
+class ReadinessDependencies(BaseModel):
+    installed: bool | None = None
+    marker: str = ""
+    lockfile: str = ""
+    hint: str = ""
+
+
+class ReadinessDoc(BaseModel):
+    title: str
+    url: str
+
+
+class ProjectReadiness(BaseModel):
+    path: str
+    name: str
+    stack: ReadinessStack
+    tools: list[ReadinessTool]
+    missing_tools: list[str]
+    dependencies: ReadinessDependencies
+    commands: list[ReadinessCommand]
+    warnings: list[str]
+    status: str
+    summary: str
+    kova_ready: bool = True
+    kova_note: str = ""
+    docs: list[ReadinessDoc] = Field(default_factory=list)
+
+
 def _response(project: Project, hub: Path) -> ProjectResponse:
     from ...agents.worktrees import is_git_repo
 
@@ -96,6 +157,14 @@ def update_project_route(payload: UpdateProjectRequest) -> ProjectResponse:
         )[:50]
     save_project(hub, project)
     return _response(project, hub)
+
+
+@router.get("/readiness", response_model=ProjectReadiness)
+def project_readiness_route() -> ProjectReadiness:
+    hub = read_active_hub()
+    if hub is None:
+        raise HTTPException(status_code=404, detail="no active project")
+    return ProjectReadiness(**detect_project(hub.parent))
 
 
 @router.post("/backup", response_model=BackupResult)

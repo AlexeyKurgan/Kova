@@ -489,3 +489,13 @@ def test_capture_rate_limit_headers() -> None:
     assert limits["requests"]["reset"] == "20s"
     assert limits["tokens"]["limit"] == 200000
     assert limits["tokens"]["remaining"] == 150000
+
+
+def test_builtin_providers_include_setup_hints(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("KOVA_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.delenv("KOVA_CORE_TOKEN", raising=False)
+    client = TestClient(create_app())
+    rows = {row["id"]: row for row in client.get("/providers").json()["providers"]}
+    assert rows["opencode"]["install_command"] == "npm i -g opencode-ai"
+    assert rows["opencode"]["auth_command"] == "opencode auth login"
+    assert rows["opencode"]["url"] == "https://opencode.ai"

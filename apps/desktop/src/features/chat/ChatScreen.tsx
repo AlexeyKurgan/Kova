@@ -268,6 +268,7 @@ type Props = {
   onChatsChanged?: (chats: ChatSummary[]) => void;
   onChatFinished?: (chat: ChatSession) => void;
   onLaunchHandled?: (key: number) => void;
+  onInternalLink?: (url: string) => void;
 };
 
 export default function ChatScreen({
@@ -292,6 +293,7 @@ export default function ChatScreen({
   onChatsChanged,
   onChatFinished,
   onLaunchHandled,
+  onInternalLink,
 }: Props) {
   const confirm = useConfirm();
   const available = useMemo(
@@ -1306,6 +1308,15 @@ ${seed.text}` : seed.text));
                     ) : null}
                     <div
                       className="chat-bubble-text"
+                      onClick={(event) => {
+                        const anchor = (event.target as HTMLElement).closest?.(
+                          "a[data-kova-link]",
+                        );
+                        if (!anchor || !onInternalLink) return;
+                        event.preventDefault();
+                        const href = anchor.getAttribute("data-kova-link");
+                        if (href) onInternalLink(href);
+                      }}
                       dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }}
                     />
                     {message.attachments?.length ? (

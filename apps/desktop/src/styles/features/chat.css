@@ -2749,3 +2749,21 @@
   font-size: calc(8px * var(--kh-font-scale, 1));
   white-space: nowrap;
 }
+
+.chat-bubble-text a.chat-internal-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
+  border-radius: 5px;
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--accent-strong);
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.chat-bubble-text a.chat-internal-link:hover {
+  background: rgba(var(--accent-rgb), 0.16);
+  text-decoration: none;
+}

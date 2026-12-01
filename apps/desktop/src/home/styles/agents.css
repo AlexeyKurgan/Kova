@@ -2464,3 +2464,134 @@ button.kh-agent-run-row:hover {
   color: var(--kh-text-muted);
   font-size: calc(8px * var(--kh-font-scale, 1));
 }
+
+/* CLI setup help on provider cards */
+.kh-agent-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 9px;
+  border: 1px dashed var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-agent-setup > b {
+  color: var(--kh-text-secondary);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kh-agent-setup-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 6px;
+  background: var(--kh-bg-raised);
+  color: var(--kh-text-muted);
+  font: inherit;
+  text-align: left;
+}
+
+.kh-agent-setup-row:hover {
+  border-color: var(--kh-border-hover);
+}
+
+.kh-agent-setup-row > span {
+  flex: none;
+  color: var(--kh-text-faint);
+  font-size: calc(7px * var(--kh-font-scale, 1));
+  text-transform: uppercase;
+}
+
+.kh-agent-setup-row > code {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--kh-text);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-agent-setup-row > svg {
+  flex: none;
+  color: var(--kh-text-muted);
+}
+
+.kh-agent-setup-docs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-gold);
+  font: inherit;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-agent-setup-docs:hover {
+  text-decoration: underline;
+}
+
+.kh-agent-setup > small {
+  color: var(--kh-text-faint);
+  font-size: calc(7px * var(--kh-font-scale, 1));
+  line-height: 1.45;
+}
+
+.kh-agent-path {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kh-text-faint);
+  font-size: calc(7px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-agent-auth-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 8px;
+  border: 1px dashed var(--kh-border);
+  border-radius: 7px;
+  color: var(--kh-text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-agent-auth-row > span {
+  flex: none;
+  color: var(--kh-text-faint);
+  text-transform: uppercase;
+}
+
+.kh-agent-auth-row > code {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--kh-text);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-agent-auth-row > button {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 5px;
+  background: var(--kh-bg-raised);
+  color: var(--kh-text-muted);
+}
