@@ -1444,6 +1444,16 @@ ${seed.text}` : seed.text));
                       )}
                       {message.role === "assistant" ? (
                         <span className="chat-message-actions">
+                          {/^(Ошибка|Error)/.test(message.content) ? (
+                            <button
+                              type="button"
+                              className="agent-link"
+                              onClick={() => setPickerOpen(true)}
+                            >
+                              <Sparkles size={11} />
+                              {t("Сменить модель")}
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             className={`agent-link${copiedMessage === message.id ? " is-copied" : ""}`}

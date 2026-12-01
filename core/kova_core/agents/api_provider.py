@@ -67,7 +67,9 @@ def _error(response: http.client.HTTPResponse, style: str) -> str:
     elif status == 403:
         prefix = "Доступ запрещён (403). Проверь права ключа и выбранную модель"
     elif status == 429:
-        prefix = "Лимит запросов провайдера (429). Подожди и попробуй снова"
+        prefix = "Лимит запросов провайдера (429). Подожди или выбери другую модель в пилюле чата"
+    elif status == 503:
+        prefix = "Модель перегружена (503). Выбери другую модель в пилюле чата или попробуй позже"
     elif status >= 500:
         prefix = f"Провайдер временно недоступен ({status}). Попробуй позже"
     else:
@@ -267,13 +269,6 @@ def _run_google(
     media: list[dict[str, Any]] | None = None,
 ) -> tuple[str, dict[str, Any] | None]:
     scheme, host, port, path = _google_endpoint(provider, api_key)
-    model = str(provider.get("api_model") or "").strip()
-    if model.startswith("models/"):
-        model = model[len("models/") :]
-    thinking = model.startswith(("gemini-2.5", "gemini-3", "gemini-4")) and not any(
-        marker in model
-        for marker in ("image", "tts", "transcribe", "computer-use", "embedding")
-    )
     parts: list[dict[str, Any]] = [{"text": prompt}]
     for item in media or []:
         if item.get("kind") in {"image", "video"} and item.get("data"):
@@ -285,16 +280,13 @@ def _run_google(
                     }
                 }
             )
-    generation: dict[str, Any] = {
-        "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
-    }
-    if thinking:
-        generation["thinkingConfig"] = {"includeThoughts": True}
     body = json.dumps(
         {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": parts}],
-            "generationConfig": generation,
+            "generationConfig": {
+                "maxOutputTokens": int(provider.get("api_max_tokens") or 4096)
+            },
         }
     ).encode("utf-8")
     headers = {
@@ -583,6 +575,11 @@ def run_chat(
     if not str(provider.get("api_model") or "").strip():
         raise RuntimeError("не задана API-модель")
     style = str(provider.get("api_style") or "openai")
+    provider = dict(provider)
+    try:
+        provider["timeout"] = min(int(provider.get("timeout") or 60), 60)
+    except (TypeError, ValueError):
+        provider["timeout"] = 60
 
     def call(emit: Callable[[str], None] | None):
         if style == "vertex":
@@ -626,23 +623,27 @@ def run_chat(
         except RuntimeError as exc:
             last_error = exc
             message = str(exc).lower()
-            retryable = any(
+            capacity = any(
                 token in message
                 for token in (
                     "429",
-                    "500",
-                    "502",
                     "503",
-                    "504",
-                    "timed out",
-                    "timeout",
-                    "connection reset",
-                    "econnreset",
                     "temporarily",
+                    "high demand",
                     "временно недоступен",
                 )
             )
-            if emitted or not retryable or attempt >= 2:
+            transient = any(
+                token in message
+                for token in (
+                    "500",
+                    "502",
+                    "504",
+                    "connection reset",
+                    "econnreset",
+                )
+            )
+            if emitted or capacity or not transient or attempt >= 1:
                 raise
             time.sleep(1.2 * (attempt + 1))
     raise last_error or RuntimeError("API-запрос не выполнен")

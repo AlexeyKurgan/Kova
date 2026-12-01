@@ -1,5 +1,7 @@
 import json
 import threading
+
+import pytest
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -385,3 +387,25 @@ def test_sigv4_headers(monkeypatch) -> None:
     )
     assert headers["Authorization"].startswith("AWS4-HMAC-SHA256 Credential=AKIATEST/")
     assert "x-amz-content-sha256" in headers
+
+
+def test_run_chat_does_not_retry_overloaded_model(monkeypatch) -> None:
+    from kova_core.agents import api_provider
+
+    calls: list[int] = []
+
+    def fake_run(*args, **kwargs):
+        calls.append(1)
+        raise RuntimeError(
+            'Google API вернул 503: {"error":{"status":"UNAVAILABLE"}}'
+        )
+
+    monkeypatch.setattr(api_provider, "_run_google", fake_run)
+    provider = {
+        "api_model": "gemini-3.5-flash",
+        "api_style": "google",
+        "timeout": 1800,
+    }
+    with pytest.raises(RuntimeError):
+        api_provider.run_chat(provider, "привет", "key")
+    assert len(calls) == 1
