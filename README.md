@@ -387,11 +387,15 @@ python -m pytest -q
 cd ..
 npm run typecheck
 npm run e2e:smoke
+npm run a11y:audit
+npm run perf:audit
 ```
 
 `e2e:smoke` проверяет запущенное приложение через CDP-порт `9229`:
 Главная, вкладки Агентов, меню «Добавить», MCP-обновление, лимит причины
-снапшота, фильтр чат-моделей и панель лимитов.
+снапшота, фильтр чат-моделей и панель лимитов. `a11y:audit` прогоняет axe-core
+по ключевым экранам в тёмной и светлой теме. `perf:audit` проверяет скорость
+переключения экранов и перезагрузки.
 
 Current suite: **135 Python tests**, plus TypeScript typecheck and the desktop
 E2E smoke test.

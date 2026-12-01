@@ -80,7 +80,7 @@
 }
 
 .settings-chat-preview b {
-  color: #e8c37a;
+  color: var(--kh-gold-strong);
 }
 
 .settings-chat-preview span {

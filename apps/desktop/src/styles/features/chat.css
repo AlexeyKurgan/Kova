@@ -1923,7 +1923,7 @@
 }
 
 .chat-bubble-text strong {
-  color: #e8c37a;
+  color: var(--kh-gold-strong);
   font-weight: 650;
 }
 
