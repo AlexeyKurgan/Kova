@@ -17,7 +17,6 @@ import {
   Settings2,
   Sparkles,
   Star,
-  Store,
   Terminal,
   Trash2,
 } from "lucide-react";
@@ -48,6 +47,8 @@ import AgentCreateModal from "./AgentCreateModal";
 import McpPanel from "./McpPanel";
 import ProviderAdvanced from "./ProviderAdvanced";
 import ProviderCatalogModal from "./ProviderCatalogModal";
+import ProviderChooserModal from "./ProviderChooserModal";
+import ProviderConnectModal from "./ProviderConnectModal";
 
 type AgentsTab = "providers" | "routing" | "usage" | "history" | "mcp";
 
@@ -99,6 +100,10 @@ export default function AgentsPreview({
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState("");
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [chooserOpen, setChooserOpen] = useState(false);
+  const [connectPreset, setConnectPreset] = useState<ProviderCatalogItem | null>(
+    null,
+  );
   const [createMode, setCreateMode] = useState<"cli" | "api" | null>(null);
   const [createPreset, setCreatePreset] = useState<ProviderCatalogItem | null>(
     null,
@@ -313,9 +318,16 @@ export default function AgentsPreview({
   };
 
   const openCatalogPreset = (preset: ProviderCatalogItem) => {
-    setCreatePreset(preset);
-    setCreateApiUrl(preset.api_url);
-    setCreateMode("api");
+    setCatalogOpen(false);
+    const local = ["ollama", "lmstudio", "vllm"].includes(preset.id);
+    const simple = ["openai", "anthropic", "google"].includes(preset.style) && !local;
+    if (!simple) {
+      setCreatePreset(preset);
+      setCreateApiUrl(preset.api_url);
+      setCreateMode("api");
+      return;
+    }
+    setConnectPreset(preset);
   };
 
   const openProvider = (providerId: string) => {
@@ -388,14 +400,14 @@ export default function AgentsPreview({
               </Button>
             </Menu.Target>
             <Menu.Dropdown className="kh-menu kh-add-menu">
-              <Menu.Label>Интеграции</Menu.Label>
+              <Menu.Label>AI-модели</Menu.Label>
               <Menu.Item
-                leftSection={<Store size={15} />}
+                leftSection={<KeyRound size={15} />}
                 onClick={() => setCatalogOpen(true)}
               >
                 <span className="kh-add-item">
-                  <b>Из каталога</b>
-                  <small>OpenAI, Anthropic, Google и другие</small>
+                  <b>Подключить по API-ключу</b>
+                  <small>Google, OpenAI, Claude, DeepSeek и другие</small>
                 </span>
               </Menu.Item>
               <Menu.Item
@@ -403,17 +415,17 @@ export default function AgentsPreview({
                 onClick={() => openCreate("cli")}
               >
                 <span className="kh-add-item">
-                  <b>CLI-агент</b>
-                  <small>Codex, Claude, OpenCode или своя команда</small>
+                  <b>Установленный CLI</b>
+                  <small>OpenCode, Codex, Claude Code, Gemini CLI</small>
                 </span>
               </Menu.Item>
               <Menu.Item
-                leftSection={<KeyRound size={15} />}
+                leftSection={<Settings2 size={15} />}
                 onClick={() => openCreate("api")}
               >
                 <span className="kh-add-item">
-                  <b>API-провайдер</b>
-                  <small>OpenAI-совместимый endpoint и ключ</small>
+                  <b>Своя API-модель</b>
+                  <small>Свой endpoint, прокси, self-hosted</small>
                 </span>
               </Menu.Item>
               <Menu.Item
@@ -423,18 +435,29 @@ export default function AgentsPreview({
                 }
               >
                 <span className="kh-add-item">
-                  <b>Локальный коннектор</b>
-                  <small>Ollama / LM Studio на localhost, без ключа</small>
+                  <b>Локальная модель</b>
+                  <small>Ollama / LM Studio, без ключа</small>
                 </span>
               </Menu.Item>
               <Menu.Divider />
+              <Menu.Label>Инструменты</Menu.Label>
               <Menu.Item
                 leftSection={<Boxes size={15} />}
                 onClick={() => setTab("mcp")}
               >
                 <span className="kh-add-item">
-                  <b>MCP-сервер</b>
-                  <small>Подключить локальный stdio MCP</small>
+                  <b>MCP-инструменты</b>
+                  <small>Браузер, Git, файлы — не модель</small>
+                </span>
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                leftSection={<CircleHelp size={15} />}
+                onClick={() => setChooserOpen(true)}
+              >
+                <span className="kh-add-item">
+                  <b>Помоги выбрать</b>
+                  <small>Подскажем, что подходит именно тебе</small>
                 </span>
               </Menu.Item>
             </Menu.Dropdown>
@@ -504,6 +527,43 @@ export default function AgentsPreview({
 
       {tab === "providers" ? (
         <>
+      {providers.length === 0 ? (
+        <div className="kh-agents-onboarding">
+          <b>С чего начать?</b>
+          <p>
+            Сначала подключи AI-модель. MCP-инструменты можно добавить позже —
+            для работы с проектом они не обязательны.
+          </p>
+          <div>
+            <Button
+              color="kova"
+              size="xs"
+              leftSection={<KeyRound size={13} />}
+              onClick={() => setCatalogOpen(true)}
+            >
+              Подключить по API-ключу
+            </Button>
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<Terminal size={13} />}
+              onClick={() => openCreate("cli")}
+            >
+              У меня установлен CLI
+            </Button>
+            <Button
+              variant="default"
+              size="xs"
+              leftSection={<Server size={13} />}
+              onClick={() =>
+                openCreate("api", "http://127.0.0.1:11434/v1/chat/completions")
+              }
+            >
+              Локальная модель
+            </Button>
+          </div>
+        </div>
+      ) : null}
       <div className="kh-agents-grid">
         {[...providers]
           .sort((left, right) => {
@@ -1062,6 +1122,32 @@ export default function AgentsPreview({
         onCustom={() => openCreate("api")}
       />
 
+      <ProviderConnectModal
+        opened={connectPreset !== null}
+        preset={connectPreset}
+        onClose={() => setConnectPreset(null)}
+        onConnected={(provider) => {
+          setNotice(
+            provider.models.length
+              ? `${provider.name} подключён. Загружено моделей: ${provider.models.length}.`
+              : `${provider.name} сохранён, но модели не загрузились. Проверь ключ и доступ к API.`,
+          );
+          setNoticeHelp(provider.models.length === 0);
+          onRefresh();
+        }}
+      />
+
+      <ProviderChooserModal
+        opened={chooserOpen}
+        onClose={() => setChooserOpen(false)}
+        onCatalog={() => setCatalogOpen(true)}
+        onCli={() => openCreate("cli")}
+        onLocal={() =>
+          openCreate("api", "http://127.0.0.1:11434/v1/chat/completions")
+        }
+        onMcp={() => setTab("mcp")}
+      />
+
       <AgentCreateModal
         opened={createMode !== null}
         mode={createMode ?? "cli"}
@@ -1126,9 +1212,9 @@ export default function AgentsPreview({
           <div>
             <b>4</b>
             <span>
-              Если это совсем новый CLI — «Добавить → CLI-агент»: имя, команда и
-              аргументы запуска. Для OpenCode, Codex, Claude и остальных из
-              списка аргументы уже настроены в готовых карточках.
+              Если это совсем новый CLI — «Добавить → Установленный CLI»: имя,
+              команда и аргументы запуска. Для OpenCode, Codex, Claude и
+              остальных из списка аргументы уже настроены в готовых карточках.
             </span>
           </div>
         </div>

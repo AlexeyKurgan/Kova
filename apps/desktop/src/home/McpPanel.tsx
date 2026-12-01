@@ -247,8 +247,8 @@ export default function McpPanel({ onOpenPackages }: Props) {
         <div>
           <h2>MCP-серверы</h2>
           <p>
-            Локальные MCP-серверы по stdio. Kova запускает их по требованию,
-            получает список инструментов и умеет вызывать tool вручную.
+            MCP — это инструменты, а не модель: браузер, Git, файлы, база.
+            Сначала подключи AI-модель, здесь — только stdio-серверы.
           </p>
         </div>
         <div className="kh-mcp-head-actions">

@@ -9,6 +9,7 @@ import {
 } from "@mantine/core";
 import { KeyRound, Terminal } from "lucide-react";
 import { createProvider } from "../lib/coreClient";
+import { DEFAULT_API_MODELS } from "./providerDefaults";
 import type { ProviderCatalogItem, ProviderInfo } from "../lib/types";
 
 type Mode = "cli" | "api";
@@ -35,16 +36,6 @@ function parseArgs(text: string) {
   const matches = text.match(/(?:[^\s"]+|"[^"]*")+/g) ?? [];
   return matches.map((item) => item.replace(/^"|"$/g, ""));
 }
-
-const DEFAULT_API_MODELS: Record<string, string> = {
-  google: "gemini-2.5-flash",
-  openai: "gpt-4o-mini",
-  anthropic: "claude-sonnet-4-5",
-  deepseek: "deepseek-chat",
-  openrouter: "openai/gpt-4o-mini",
-  xai: "grok-3-mini",
-  zai: "glm-4.5",
-};
 
 function apiPlaceholder(style: string) {
   if (style === "anthropic") return "https://api.anthropic.com/v1/messages";
@@ -116,10 +107,10 @@ export default function AgentCreateModal({
   const title = preset
     ? `Подключить ${preset.name}`
     : isLocal
-      ? "Локальный коннектор"
+      ? "Локальная модель"
       : isApi
-        ? "Свой API-провайдер"
-        : "Свой CLI-агент";
+        ? "Своя API-модель"
+        : "CLI-агент";
   const needsEndpoint =
     isApi && apiStyle !== "vertex" && apiStyle !== "bedrock";
   const canSubmit =

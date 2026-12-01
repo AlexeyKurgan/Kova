@@ -2114,3 +2114,176 @@ button.kh-agent-run-row:hover {
   font-size: calc(9px * var(--kh-font-scale, 1));
   line-height: 1.4;
 }
+
+/* Simple catalog provider connection */
+.kh-connect-provider {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.kh-connect-provider-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-connect-provider-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-raised);
+}
+
+.kh-connect-provider-head > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kh-connect-provider-head b {
+  color: var(--kh-text);
+  font-size: calc(11px * var(--kh-font-scale, 1));
+  font-weight: 600;
+}
+
+.kh-connect-provider-head small {
+  color: var(--kh-text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.kh-provider-key-link {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 4px;
+  margin-top: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--kh-gold-strong);
+  font: inherit;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.kh-provider-key-link:hover {
+  color: var(--kh-gold);
+}
+
+.kh-connect-provider-note {
+  margin: -4px 0 0;
+  color: var(--kh-text-faint) !important;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+/* "Help me choose" provider chooser */
+.kh-provider-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kh-provider-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-provider-choice.is-tool {
+  border-color: rgba(106, 169, 255, 0.24);
+  background: rgba(106, 169, 255, 0.04);
+}
+
+.kh-provider-choice-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: var(--kh-bg-hover);
+  color: var(--kh-gold);
+}
+
+.kh-provider-choice.is-tool .kh-provider-choice-icon {
+  color: var(--kh-info);
+}
+
+.kh-provider-choice > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kh-provider-choice small {
+  color: var(--kh-text-faint);
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.kh-provider-choice b {
+  color: var(--kh-text);
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
+  font-weight: 600;
+}
+
+.kh-provider-choice p {
+  margin: 0;
+  color: var(--kh-text-muted);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
+.kh-provider-choice > .mantine-Button-root {
+  flex: none;
+  align-self: center;
+}
+
+/* Empty onboarding on the providers tab */
+.kh-agents-onboarding {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 14px;
+  border: 1px solid var(--kh-border);
+  border-radius: 9px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-agents-onboarding > b {
+  color: var(--kh-text);
+  font-size: calc(13px * var(--kh-font-scale, 1));
+  font-weight: 600;
+}
+
+.kh-agents-onboarding > p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--kh-text-muted);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  line-height: 1.5;
+}
+
+.kh-agents-onboarding > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
