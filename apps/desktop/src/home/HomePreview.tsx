@@ -424,6 +424,23 @@ function loadDockWidth(): number {
   return Math.min(320, max);
 }
 
+async function sendSystemNotification(title: string, body: string): Promise<void> {
+  if (!document.hidden && document.hasFocus()) return;
+  try {
+    const { isPermissionGranted, requestPermission, sendNotification } =
+      await import("@tauri-apps/plugin-notification");
+    let granted = await isPermissionGranted();
+    if (!granted) {
+      granted = (await requestPermission()) === "granted";
+    }
+    if (granted) {
+      sendNotification({ title, body });
+    }
+  } catch {
+    // OS notifications are optional; the in-app toast remains.
+  }
+}
+
 type HomeChatProfile = {
   provider_id: string;
   model: string;
@@ -1443,6 +1460,10 @@ export default function HomePreview() {
       actionLabel: "Открыть",
       onAction: () => openChatSession(finished.id),
     });
+    void sendSystemNotification(
+      stopped ? "Чат остановлен" : failed ? "Ошибка в чате" : "Kova ответила",
+      finished.title,
+    );
   };
 
   const beginChat = async (
