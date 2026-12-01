@@ -139,7 +139,7 @@ type ConsentRequest = {
   provider: ProviderInfo;
   message: string;
   attachments: ChatAttachmentInput[];
-  pending: LocalAttachment[];
+  attachmentCount: number;
 };
 
 function chatSafety(
@@ -323,6 +323,7 @@ export default function ChatScreen({
   const speech = useSpeechRecognition();
   const selectionRef = useRef(0);
   const launchRef = useRef(0);
+  const consentAutoRef = useRef("");
 
   const syncChats = async () => {
     try {
@@ -712,6 +713,35 @@ ${seed.text}` : seed.text));
   const providerIsRemote = (provider: ProviderInfo): boolean =>
     provider.kind === "api" ? !provider.local_api : true;
 
+  const ensureRemoteConsent = async (
+    provider: ProviderInfo | null,
+    message: string,
+    attachments: ChatAttachmentInput[],
+    attachmentCount: number,
+  ): Promise<boolean> => {
+    if (!provider) return true;
+    if (localOnly && providerIsRemote(provider)) {
+      setError(
+        t("Включён режим только локальных моделей. Выбери локальный API в настройках провайдера."),
+      );
+      return false;
+    }
+    if (!localOnly && providerIsRemote(provider)) {
+      let consents = remoteConsents;
+      try {
+        const fresh = await getProject();
+        consents = fresh?.project.remote_consents ?? consents;
+      } catch {
+        // fall back to the project state already loaded by the screen
+      }
+      if (!consents.includes(provider.id)) {
+        setConsentRequest({ provider, message, attachments, attachmentCount });
+        return false;
+      }
+    }
+    return true;
+  };
+
   const dispatchMessage = async (
     message: string,
     attachments: ChatAttachmentInput[],
@@ -744,9 +774,42 @@ ${seed.text}` : seed.text));
       setText(launch.text);
       return;
     }
-    void dispatchMessage(launch.text, launch.attachments ?? []);
+    const attachments = launch.attachments ?? [];
+    const provider =
+      providers.find((item) => item.id === chat.provider_id) ?? currentProvider;
+    void (async () => {
+      if (
+        !(await ensureRemoteConsent(
+          provider,
+          launch.text,
+          attachments,
+          attachments.length,
+        ))
+      ) {
+        setText(launch.text);
+        return;
+      }
+      await dispatchMessage(launch.text, attachments);
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launch?.key, chat?.id, chat?.status, chat?.messages.length]);
+
+  useEffect(() => {
+    if (!visible || !chat || chat.error !== "consent-required" || consentRequest) return;
+    const key = `${chat.id}:${chat.messages.length}`;
+    if (consentAutoRef.current === key) return;
+    const provider =
+      providers.find((item) => item.id === chat.provider_id) ?? currentProvider;
+    if (!provider || remoteConsents.includes(provider.id)) return;
+    consentAutoRef.current = key;
+    setConsentRequest({
+      provider,
+      message: "",
+      attachments: [],
+      attachmentCount: 0,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, chat?.id, chat?.error, chat?.messages.length, consentRequest]);
 
   const send = async () => {
     if (!chat || chat.status === "running") return;
@@ -759,24 +822,15 @@ ${seed.text}` : seed.text));
     }));
     const provider =
       providers.find((item) => item.id === chat.provider_id) ?? currentProvider;
-    if (provider && localOnly && providerIsRemote(provider)) {
-      setError(
-        t("Включён режим только локальных моделей. Выбери локальный API в настройках провайдера."),
-      );
+    if (
+      !(await ensureRemoteConsent(
+        provider,
+        message,
+        attachments,
+        pending.length,
+      ))
+    ) {
       return;
-    }
-    if (provider && !localOnly && providerIsRemote(provider)) {
-      let consents = remoteConsents;
-      try {
-        const fresh = await getProject();
-        consents = fresh?.project.remote_consents ?? consents;
-      } catch {
-        // fall back to the project state already loaded by the screen
-      }
-      if (!consents.includes(provider.id)) {
-        setConsentRequest({ provider, message, attachments, pending });
-        return;
-      }
     }
     await dispatchMessage(message, attachments);
   };
@@ -794,7 +848,12 @@ ${seed.text}` : seed.text));
       return;
     }
     setConsentRequest(null);
-    await dispatchMessage(request.message, request.attachments);
+    if (request.message || request.attachments.length) {
+      await dispatchMessage(request.message, request.attachments);
+    } else {
+      setBusy(false);
+      window.setTimeout(() => composerRef.current?.focus(), 50);
+    }
   };
 
   const appendPending = (rows: LocalAttachment[]) => {
@@ -1100,17 +1159,23 @@ ${seed.text}` : seed.text));
             {consentRequest ? (
               <div className="chat-consent-overlay" role="dialog" aria-modal="true">
                 <div className="chat-consent-card">
-                  <b>{t("Отправить данные провайдеру?")}</b>
+                  <b>
+                    {consentRequest.message || consentRequest.attachments.length
+                      ? t("Отправить данные провайдеру?")
+                      : t("Разрешить отправку данных?")}
+                  </b>
                   <p>
-                    {t("Kova отправит текст запроса и файлы, которые прочитает агент, в этот сервис. Без этого он не сможет ответить.")}
+                    {consentRequest.message || consentRequest.attachments.length
+                      ? t("Kova отправит текст запроса и файлы, которые прочитает агент, в этот сервис. Без этого он не сможет ответить.")
+                      : t("Kova запомнит согласие для этого провайдера. После этого отправь сообщение ещё раз — оно уйдёт в сервис.")}
                   </p>
                   <div className="chat-consent-target">
                     <strong>{consentRequest.provider.name}</strong>
                     <span>{providerHost(consentRequest.provider)}</span>
                   </div>
                   <small>
-                    {consentRequest.pending.length
-                      ? t("Вложений: {count}. ", { count: consentRequest.pending.length })
+                    {consentRequest.attachmentCount
+                      ? t("Вложений: {count}. ", { count: consentRequest.attachmentCount })
                       : ""}
                     {t("Согласие запоминается для проекта и провайдера — повторно спрашивать не будем.")}
                   </small>
@@ -1128,7 +1193,9 @@ ${seed.text}` : seed.text));
                       disabled={busy}
                       onClick={() => void confirmConsent()}
                     >
-                      {t("Разрешить и отправить")}
+                      {consentRequest.message || consentRequest.attachments.length
+                        ? t("Разрешить и отправить")
+                        : t("Разрешить")}
                     </button>
                   </div>
                 </div>

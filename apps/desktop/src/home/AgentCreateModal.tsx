@@ -245,7 +245,7 @@ export default function AgentCreateModal({
                     : apiStyle === "bedrock"
                       ? "anthropic.claude-3-5-sonnet-20241022-v2:0"
                       : apiStyle === "vertex"
-                        ? "например: gemini-2.5-flash"
+                        ? "например: gemini-3.5-flash"
                         : "например: gpt-4o-mini"
                 }
               />
@@ -309,7 +309,7 @@ export default function AgentCreateModal({
                   <>
                     {" "}
                     Ключ Google AI Studio: aistudio.google.com/apikey. Для Gemini
-                    подойдёт модель <code>gemini-2.5-flash</code>.
+                    подойдёт модель <code>gemini-3.5-flash</code>.
                   </>
                 ) : null}
               </span>

@@ -448,3 +448,41 @@ def test_empty_cli_output_still_adds_assistant_message(tmp_path: Path, monkeypat
     assert final is not None
     assert [message["role"] for message in final["messages"]] == ["user", "assistant"]
     assert "без текстового ответа" in final["messages"][-1]["content"]
+
+
+def test_api_chat_uses_selected_chat_model(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game), "name": "Model Game"})
+    provider = client.post(
+        "/providers",
+        json={
+            "name": "Local API",
+            "kind": "api",
+            "api_url": "http://127.0.0.1:9/v1/chat/completions",
+            "api_model": "old-model",
+            "api_style": "openai",
+        },
+    ).json()
+    assert provider["installed"] is True
+    chat = client.post(
+        "/chats",
+        json={"provider_id": provider["id"], "model": "new-model"},
+    ).json()
+    captured: dict[str, str] = {}
+
+    def fake_run(provider, prompt, api_key, **kwargs):
+        captured["model"] = str(provider.get("api_model") or "")
+        return "ok", None
+
+    monkeypatch.setattr("kova_core.chats.run_api_chat", fake_run)
+    client.post(f"/chats/{chat['id']}/messages", json={"text": "привет"})
+    final = None
+    for _ in range(100):
+        time.sleep(0.1)
+        final = client.get(f"/chats/{chat['id']}").json()
+        if final["status"] != "running":
+            break
+    assert final is not None
+    assert captured["model"] == "new-model"

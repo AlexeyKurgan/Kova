@@ -213,12 +213,17 @@ def create_provider_route(payload: CreateProviderRequest) -> ProviderInfo:
         except (RuntimeError, OSError, subprocess.SubprocessError):
             models = []
         if models:
+            preferred = str(
+                row.get("api_model") or row.get("default_model") or ""
+            ).strip()
+            if preferred not in models:
+                preferred = models[0]
             updated = update_provider(
                 provider_id,
                 {
                     "models": models,
-                    "default_model": row.get("default_model") or models[0],
-                    "api_model": row.get("api_model") or models[0],
+                    "default_model": preferred,
+                    "api_model": row.get("api_model") or preferred,
                 },
             )
             if updated is not None:

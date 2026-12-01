@@ -1003,8 +1003,11 @@ def _run_api(
             _save(hub, chat)
 
     try:
+        effective = dict(provider)
+        if str(model or "").strip():
+            effective["api_model"] = str(model).strip()
         output, _usage = run_api_chat(
-            provider,
+            effective,
             prompt,
             key,
             on_text=on_text,
