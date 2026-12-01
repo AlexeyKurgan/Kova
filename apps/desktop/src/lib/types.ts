@@ -295,6 +295,7 @@ export type Task = {
   run_timeout: number;
   run_token_budget: number;
   parent_task_id: string;
+  depends_on: string[];
   source_artifact_path: string;
   workflow: WorkflowStep[];
   asset_ids: string[];
@@ -320,6 +321,7 @@ export type CreateTaskInput = {
   run_timeout?: number;
   run_token_budget?: number;
   parent_task_id?: string;
+  depends_on?: string[];
   source_artifact_path?: string;
 };
 
@@ -335,6 +337,7 @@ export type UpdateTaskInput = {
   run_model?: string;
   run_effort?: string;
   skills?: string[];
+  depends_on?: string[];
   validation_mode?: ValidationMode;
   role_id?: string;
 };

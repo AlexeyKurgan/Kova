@@ -85,6 +85,18 @@ screens.push({
   violations: await audit("Снапшоты", ".kh-snapshots-head"),
 });
 
+await page.evaluate(() => {
+  const node = [...document.querySelectorAll(".kh-nav-item")].find((item) =>
+    (item.textContent || "").trim().startsWith("Ночная смена"),
+  );
+  node?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+});
+await sleep(700);
+screens.push({
+  name: "Ночная смена",
+  violations: await audit("Ночная смена", ".night-screen"),
+});
+
 await clickNav("Чаты");
 screens.push({
   name: "Чат",
@@ -127,6 +139,17 @@ if (lightToggled) {
   screens.push({
     name: "Снапшоты (светлая)",
     violations: await audit("Снапшоты (светлая)", ".kh-snapshots-head"),
+  });
+  await page.evaluate(() => {
+    const node = [...document.querySelectorAll(".kh-nav-item")].find((item) =>
+      (item.textContent || "").trim().startsWith("Ночная смена"),
+    );
+    node?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+  await sleep(700);
+  screens.push({
+    name: "Ночная смена (светлая)",
+    violations: await audit("Ночная смена (светлая)", ".night-screen"),
   });
   await clickNav("Чаты");
   screens.push({

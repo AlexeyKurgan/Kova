@@ -46,19 +46,51 @@ def start_night_shift(
     thread.start()
 
 
+def _ordered_tasks(hub: Path, task_ids: list[str], max_tasks: int) -> list:
+    order: list[str] = []
+    visiting: set[str] = set()
+    visited: set[str] = set()
+
+    def visit(task_id: str) -> None:
+        if task_id in visited:
+            return
+        if task_id in visiting:
+            raise ValueError("task dependency cycle")
+        task = get_task(hub, task_id)
+        if task is None:
+            raise ValueError(f"task not found: {task_id}")
+        visiting.add(task_id)
+        for dependency in task.depends_on:
+            visit(dependency)
+        visiting.discard(task_id)
+        visited.add(task_id)
+        order.append(task_id)
+
+    for task_id in task_ids:
+        visit(task_id)
+    ordered = []
+    for task_id in order:
+        task = get_task(hub, task_id)
+        if task is None or task.status.value in {"done", "archived"}:
+            continue
+        ordered.append(task)
+        if len(ordered) >= max_tasks:
+            break
+    return ordered
+
+
 def begin_run(
     hub: Path,
     provider_id: str,
     task_ids: list[str],
     stop_on_error: bool,
+    max_tasks: int = 5,
 ) -> None:
     state = load_night(hub)
-    entries = []
-    for task_id in task_ids:
-        task = get_task(hub, task_id)
-        if task is None:
-            continue
-        entries.append(NightEntry(task_id=task.id, task_title=task.title))
+    entries = [
+        NightEntry(task_id=task.id, task_title=task.title)
+        for task in _ordered_tasks(hub, task_ids, max_tasks)
+    ]
     if not entries:
         return
     state.config.task_ids = [entry.task_id for entry in entries]
@@ -92,8 +124,9 @@ def scheduler_loop() -> None:
                             begin_run(
                                 hub,
                                 config.provider_id,
-                                config.task_ids[: config.max_tasks],
+                                config.task_ids,
                                 config.stop_on_error,
+                                config.max_tasks,
                             )
         except Exception:
             pass
@@ -129,6 +162,33 @@ def _execute(
                 entry.status = "skipped"
                 entry.message = "Задача не найдена"
                 _save(hub, state)
+                continue
+            if task.status.value in {"done", "archived"}:
+                entry.status = "skipped"
+                entry.message = "Задача уже выполнена"
+                _save(hub, state)
+                continue
+            waiting: list[str] = []
+            for dependency in task.depends_on:
+                dependency_task = get_task(hub, dependency)
+                if dependency_task is not None and dependency_task.status.value == "done":
+                    continue
+                dependency_entry = next(
+                    (row for row in run.entries if row.task_id == dependency),
+                    None,
+                )
+                if dependency_entry is not None and dependency_entry.status == "succeeded":
+                    continue
+                waiting.append(
+                    dependency_task.title if dependency_task is not None else dependency
+                )
+            if waiting:
+                entry.status = "blocked"
+                entry.message = "Ждёт: " + ", ".join(waiting[:4])
+                failed = True
+                _save(hub, state)
+                if stop_on_error:
+                    break
                 continue
             active = [
                 row

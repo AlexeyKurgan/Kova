@@ -50,6 +50,7 @@ class CreateTaskRequest(BaseModel):
     run_timeout: int = 0
     run_token_budget: int = 0
     parent_task_id: str = ""
+    depends_on: list[str] = Field(default_factory=list)
     source_artifact_path: str = ""
 
 
@@ -76,6 +77,7 @@ class UpdateTaskRequest(BaseModel):
     run_timeout: int | None = None
     run_token_budget: int | None = None
     parent_task_id: str | None = None
+    depends_on: list[str] | None = None
     source_artifact_path: str | None = None
 
 
@@ -141,6 +143,39 @@ class ImportResponseResult(BaseModel):
     artifact_path: str
 
 
+def _clean_dependencies(
+    hub: Path,
+    depends_on: list[str] | None,
+    task_id: str = "",
+) -> list[str]:
+    cleaned = list(dict.fromkeys(str(item).strip() for item in (depends_on or []) if str(item).strip()))
+    tasks = {task.id: task for task in list_tasks(hub)}
+    for dependency in cleaned:
+        if dependency == task_id:
+            raise HTTPException(status_code=400, detail="task cannot depend on itself")
+        if dependency not in tasks:
+            raise HTTPException(status_code=400, detail=f"task dependency not found: {dependency}")
+    if task_id:
+        visiting: set[str] = set()
+        visited: set[str] = set()
+
+        def walk(node: str) -> None:
+            if node in visited:
+                return
+            if node in visiting:
+                raise HTTPException(status_code=400, detail="task dependency cycle")
+            visiting.add(node)
+            task = tasks.get(node)
+            dependencies = cleaned if node == task_id else (task.depends_on if task else [])
+            for dependency in dependencies:
+                walk(dependency)
+            visiting.discard(node)
+            visited.add(node)
+
+        walk(task_id)
+    return cleaned
+
+
 def _validate_skills(names: list[str]) -> list[str]:
     known = {str(row["path"]) for row in list_skills()}
     unknown = [name for name in names if name not in known]
@@ -188,6 +223,7 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         run_timeout=payload.run_timeout,
         run_token_budget=payload.run_token_budget,
         parent_task_id=payload.parent_task_id,
+        depends_on=_clean_dependencies(hub, payload.depends_on),
         source_artifact_path=payload.source_artifact_path,
     )
     for asset_id in dict.fromkeys(payload.asset_ids):
@@ -224,6 +260,8 @@ def update_task(
         updates["criteria"] = [Criterion(text=text) for text in updates["criteria"]]
     if "skills" in updates:
         updates["skills"] = _validate_skills(updates["skills"] or [])
+    if "depends_on" in updates:
+        updates["depends_on"] = _clean_dependencies(hub, updates["depends_on"], task_id)
 
     previous_status = task.status
     for key, value in updates.items():

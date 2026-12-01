@@ -66,6 +66,7 @@ class Task(DomainModel):
     run_timeout: int = 0
     run_token_budget: int = 0
     parent_task_id: str = ""
+    depends_on: list[str] = Field(default_factory=list)
     source_artifact_path: str = ""
     workflow: list[WorkflowStep] = Field(default_factory=list)
     asset_ids: list[str] = Field(default_factory=list)

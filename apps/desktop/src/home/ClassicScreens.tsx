@@ -123,13 +123,15 @@ export function NightShiftPage({
   tasks,
   providers,
   onOpenTask,
-}: TaskProps & { providers: ProviderInfo[] }) {
+  onChanged,
+}: TaskProps & { providers: ProviderInfo[]; onChanged: () => void }) {
   return (
     <Frame>
       <NightShiftScreen
         tasks={tasks}
         providers={providers}
         onOpenTask={onOpenTask}
+        onChanged={onChanged}
       />
     </Frame>
   );

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CheckCircle2,
   Clock3,
+  GitBranch,
   ListChecks,
   Moon,
   Play,
@@ -15,16 +16,19 @@ import {
   startNightShift,
   stopNightShift,
   updateNightShift,
+  updateTask,
 } from "../../lib/coreClient";
 import { formatDate } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
 import { TASK_STATUS_LABELS } from "../../lib/labels";
+import { Button, Checkbox, Modal } from "@mantine/core";
 import type { NightShiftState, ProviderInfo, Task } from "../../lib/types";
 
 type Props = {
   tasks: Task[];
   providers: ProviderInfo[];
   onOpenTask: (taskId: string) => void;
+  onChanged: () => void;
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -37,16 +41,17 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: "Отменено",
   interrupted: "Прервано",
   skipped: "Пропущено",
+  blocked: "Заблокировано",
 };
 
 function statusTone(status: string) {
   if (status === "succeeded" || status === "done") return "is-done";
-  if (status === "failed" || status === "cancelled" || status === "interrupted") return "is-blocked";
+  if (status === "failed" || status === "blocked" || status === "cancelled" || status === "interrupted") return "is-blocked";
   if (status === "running" || status === "queued") return "is-review";
   return "is-draft";
 }
 
-export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props) {
+export default function NightShiftScreen({ tasks, providers, onOpenTask, onChanged }: Props) {
   const [state, setState] = useState<NightShiftState | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [startAt, setStartAt] = useState("23:00");
@@ -57,6 +62,10 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [depsOpen, setDepsOpen] = useState(false);
+  const [depsTask, setDepsTask] = useState<Task | null>(null);
+  const [depsSelected, setDepsSelected] = useState<string[]>([]);
+  const [depsBusy, setDepsBusy] = useState(false);
 
   const applyConfig = (value: NightShiftState) => {
     setState(value);
@@ -102,6 +111,68 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props
   const run = state?.run ?? null;
   const running = Boolean(run && (run.status === "queued" || run.status === "running"));
   const canStart = selected.length > 0 && installedProviders.length > 0 && !running && !busy;
+  const taskMap = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
+  const graphTasks = useMemo(() => {
+    const ids = new Set(selected);
+    const queue = [...selected];
+    while (queue.length) {
+      const task = taskMap.get(queue.shift() as string);
+      if (!task) continue;
+      for (const dependency of task.depends_on) {
+        if (!ids.has(dependency)) {
+          ids.add(dependency);
+          queue.push(dependency);
+        }
+      }
+    }
+    return tasks.filter((task) => ids.has(task.id));
+  }, [selected, taskMap, tasks]);
+  const dagLevels = useMemo(() => {
+    const selectedSet = new Set(graphTasks.map((task) => task.id));
+    const cache = new Map<string, number>();
+    const levelOf = (id: string, stack: Set<string>): number => {
+      const cached = cache.get(id);
+      if (cached !== undefined) return cached;
+      const task = taskMap.get(id);
+      if (!task || stack.has(id)) return 0;
+      const next = new Set(stack);
+      next.add(id);
+      const dependencies = task.depends_on.filter((dependency) => selectedSet.has(dependency));
+      const level = dependencies.length
+        ? 1 + Math.max(...dependencies.map((dependency) => levelOf(dependency, next)))
+        : 0;
+      cache.set(id, level);
+      return level;
+    };
+    const groups = new Map<number, Task[]>();
+    for (const task of graphTasks) {
+      const level = levelOf(task.id, new Set());
+      groups.set(level, [...(groups.get(level) ?? []), task]);
+    }
+    return [...groups.entries()].sort((left, right) => left[0] - right[0]);
+  }, [graphTasks, taskMap]);
+
+  const openDeps = (task: Task) => {
+    setDepsTask(task);
+    setDepsSelected(task.depends_on);
+    setDepsOpen(true);
+  };
+
+  const saveDeps = async () => {
+    if (!depsTask || depsBusy) return;
+    setDepsBusy(true);
+    setError("");
+    try {
+      await updateTask(depsTask.id, { depends_on: depsSelected });
+      setDepsOpen(false);
+      setNote(t("Зависимости сохранены"));
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить зависимости"));
+    } finally {
+      setDepsBusy(false);
+    }
+  };
 
   const toggleTask = (taskId: string) => {
     setSelected((current) =>
@@ -287,8 +358,27 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props
                   />
                   <span>
                     <b>{task.title}</b>
-                    <small>{TASK_STATUS_LABELS[task.status]}</small>
+                    <small>
+                      {TASK_STATUS_LABELS[task.status]}
+                      {task.depends_on.length
+                        ? ` · ждёт: ${task.depends_on
+                            .map((id) => taskMap.get(id)?.title ?? id)
+                            .join(", ")
+                            .slice(0, 90)}`
+                        : ""}
+                    </small>
                   </span>
+                  <button
+                    type="button"
+                    className="agent-link night-task-deps"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      openDeps(task);
+                    }}
+                  >
+                    {t("Связи")}
+                  </button>
                 </label>
               ))}
             </div>
@@ -298,6 +388,43 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props
           </p>
         </article>
       </div>
+
+      <article className="night-card night-dag">
+        <div className="night-card-head">
+          <h2><GitBranch size={14} /> {t("Граф очереди")}</h2>
+          <span>{graphTasks.length} {t("задач")}</span>
+        </div>
+        {graphTasks.length === 0 ? (
+          <p className="night-empty">
+            {t("Выбери задачи — зависимости добавятся в граф автоматически.")}
+          </p>
+        ) : (
+          <div className="night-dag-levels">
+            {dagLevels.map(([level, levelTasks]) => (
+              <div className="night-dag-level" key={level}>
+                <span>{t("Уровень {level}", { level: level + 1 })}</span>
+                <div>
+                  {levelTasks.map((task) => (
+                    <button
+                      type="button"
+                      className={`night-dag-task${selected.includes(task.id) ? " is-selected" : ""}`}
+                      key={task.id}
+                      onClick={() => onOpenTask(task.id)}
+                      title={task.depends_on.length ? `${t("Ждёт")}: ${task.depends_on.map((id) => taskMap.get(id)?.title ?? id).join(", ")}` : t("Без зависимостей")}
+                    >
+                      <b>{task.title}</b>
+                      <small>{TASK_STATUS_LABELS[task.status]}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="night-hint">
+          {t("Зависимости выполняются раньше задач. Если зависимость не выполнена, задача блокируется и попадает в отчёт.")}
+        </p>
+      </article>
 
       <article className="night-card night-report">
         <div className="night-card-head">
@@ -356,6 +483,50 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask }: Props
           </>
         )}
       </article>
+
+      <Modal
+        opened={depsOpen}
+        onClose={() => setDepsOpen(false)}
+        title={depsTask ? `${t("Зависимости")}: ${depsTask.title}` : t("Зависимости")}
+        centered
+        size="md"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <p className="kh-modal-hint">
+          {t("Выбранные задачи должны выполниться раньше. Циклы и несуществующие связи не сохранятся.")}
+        </p>
+        <div className="night-deps-list">
+          {selectableTasks
+            .filter((task) => task.id !== depsTask?.id)
+            .map((task) => (
+              <label className="night-deps-item" key={task.id}>
+                <Checkbox
+                  color="kova"
+                  checked={depsSelected.includes(task.id)}
+                  onChange={(event) =>
+                    setDepsSelected((current) =>
+                      event.currentTarget.checked
+                        ? [...current, task.id]
+                        : current.filter((id) => id !== task.id),
+                    )
+                  }
+                />
+                <span>
+                  <b>{task.title}</b>
+                  <small>{TASK_STATUS_LABELS[task.status]}</small>
+                </span>
+              </label>
+            ))}
+        </div>
+        <div className="kh-modal-actions">
+          <Button variant="default" onClick={() => setDepsOpen(false)} disabled={depsBusy}>
+            {t("Отмена")}
+          </Button>
+          <Button color="kova" loading={depsBusy} onClick={() => void saveDeps()}>
+            {t("Сохранить")}
+          </Button>
+        </div>
+      </Modal>
     </section>
   );
 }

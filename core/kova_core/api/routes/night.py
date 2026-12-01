@@ -72,16 +72,20 @@ def start_night(
         task_id
         for task_id in dict.fromkeys(payload.task_ids or state.config.task_ids)
         if get_task(hub, task_id) is not None
-    ][: state.config.max_tasks]
+    ]
     if not task_ids:
         raise HTTPException(status_code=400, detail="queue is empty")
 
-    night.begin_run(
-        hub,
-        provider_id,
-        task_ids,
-        state.config.stop_on_error,
-    )
+    try:
+        night.begin_run(
+            hub,
+            provider_id,
+            task_ids,
+            state.config.stop_on_error,
+            state.config.max_tasks,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     return load_night(hub)
 
 

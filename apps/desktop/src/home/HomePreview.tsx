@@ -2284,6 +2284,7 @@ export default function HomePreview() {
                   tasks={tasks}
                   providers={providers}
                   onOpenTask={(taskId) => openTaskCanvas(taskId, "night")}
+                  onChanged={() => void load()}
                 />
               ) : extraPage === "doctor" ? (
                 <DoctorPage />

@@ -38,6 +38,8 @@ const browser = await puppeteer.connect({
 const pages = await browser.pages();
 const page = pages.find((item) => item.url().includes("tauri")) ?? pages[0];
 assert(page, "Не найдена страница Tauri");
+const pageErrors = [];
+page.on("pageerror", (error) => pageErrors.push(error.message));
 
 const clickText = (text, selector = "button") =>
   page.evaluate(
@@ -148,6 +150,39 @@ await check("Снапшоты: лимит причины 200", async () => {
   assert(maxLength === 200, `Ожидался maxLength=200, получено ${maxLength}`);
   await clickText("Отмена", ".kh-modal-actions button");
   await closeModal();
+});
+
+await check("Ночная смена: DAG и очередь", async () => {
+  await page.waitForFunction(() => !document.querySelector(".kh-modal"), {
+    timeout: 5000,
+  });
+  await sleep(300);
+  const clicked = await page.evaluate(() => {
+    const node = [...document.querySelectorAll(".kh-nav-item")].find((item) =>
+      (item.textContent || "").trim().startsWith("Ночная смена"),
+    );
+    node?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    return Boolean(node);
+  });
+  assert(clicked, "В сайдбаре нет пункта «Ночная смена»");
+  try {
+    await page.waitForSelector(".night-screen", { timeout: 15000 });
+  } catch (error) {
+    const info = await page.evaluate(() => ({
+      screen: document.querySelector(".kh-breadcrumbs b")?.textContent?.trim(),
+      night: Boolean(document.querySelector(".night-screen")),
+      modals: document.querySelectorAll(".kh-modal").length,
+      body: document.body.innerText.slice(0, 220),
+    }));
+    throw new Error(
+      `${error.message} | screen=${info.screen} night=${info.night} modals=${info.modals} errors=${pageErrors.join(" | ")} body=${info.body}`,
+    );
+  }
+  const current = await screen();
+  assert(current === "Ночная смена", `Открылся экран «${current}»`);
+  await waitText("Граф очереди", ".night-dag");
+  await waitText("Расписание", ".night-layout");
+  await waitText("Очередь", ".night-layout");
 });
 
 await check("Чат: фильтр моделей и лимиты", async () => {

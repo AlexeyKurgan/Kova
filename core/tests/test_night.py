@@ -57,3 +57,33 @@ def test_night_shift_config(tmp_path: Path, monkeypatch) -> None:
     stopped = client.post("/night/stop")
     assert stopped.status_code == 200
     assert stopped.json()["run"] is None
+
+
+def test_task_dependencies_are_ordered_and_cycles_rejected(tmp_path: Path, monkeypatch) -> None:
+    from kova_core.agents.night import _ordered_tasks
+
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game)})
+    first = client.post("/tasks", json={"title": "First"}).json()
+    second = client.post(
+        "/tasks",
+        json={"title": "Second", "depends_on": [first["id"]]},
+    ).json()
+    assert second["depends_on"] == [first["id"]]
+
+    cycle = client.patch(
+        f"/tasks/{first['id']}",
+        json={"depends_on": [second["id"]]},
+    )
+    assert cycle.status_code == 400
+    self_cycle = client.patch(
+        f"/tasks/{first['id']}",
+        json={"depends_on": [first["id"]]},
+    )
+    assert self_cycle.status_code == 400
+
+    hub = Path(client.get("/project").json()["path"]) / ".hub"
+    ordered = _ordered_tasks(hub, [second["id"]], 10)
+    assert [task.id for task in ordered] == [first["id"], second["id"]]
