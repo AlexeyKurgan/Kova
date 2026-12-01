@@ -10,6 +10,7 @@
     "dev": "npm run dev --workspace @kova/desktop",
     "build": "npm run build --workspace @kova/desktop",
     "typecheck": "npm run typecheck --workspace @kova/desktop",
+    "e2e:smoke": "node scripts/e2e-smoke.mjs",
     "tauri": "npm run tauri --workspace @kova/desktop",
     "core:install": "python -m pip install -e ./core",
     "core:dev": "python -m kova_core"
