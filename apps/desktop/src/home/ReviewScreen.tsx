@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -56,6 +56,14 @@ const QUALITY_LABELS: Record<string, string> = {
   failed: "Проверки не пройдены",
 };
 
+function formatTime(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "0:00";
+  const total = Math.floor(value);
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
 export default function ReviewScreen({
   tasks,
   onOpenTask,
@@ -85,7 +93,13 @@ export default function ReviewScreen({
     x: number;
     y: number;
     versionId: string;
+    timestamp?: number | null;
+    frame?: number | null;
   } | null>(null);
+  const [frameSelection, setFrameSelection] = useState<Record<string, number>>({});
+  const [videoTimes, setVideoTimes] = useState<Record<string, number>>({});
+  const [videoDurations, setVideoDurations] = useState<Record<string, number>>({});
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [opinion, setOpinion] = useState("");
   const [opinionOpen, setOpinionOpen] = useState(false);
   const [opinionBusy, setOpinionBusy] = useState("");
@@ -216,6 +230,8 @@ export default function ReviewScreen({
         version_id: pendingPin.versionId || undefined,
         x: pendingPin.x,
         y: pendingPin.y,
+        timestamp: pendingPin.timestamp ?? undefined,
+        frame: pendingPin.frame ?? undefined,
       });
       setComments((current) => ({
         ...current,
@@ -230,12 +246,23 @@ export default function ReviewScreen({
     }
   };
 
+  const seekPin = (itemId: string, comment: ReviewComment) => {
+    if (comment.frame != null) {
+      setFrameSelection((current) => ({ ...current, [itemId]: comment.frame as number }));
+    }
+    if (comment.timestamp != null) {
+      setVideoTimes((current) => ({ ...current, [itemId]: comment.timestamp as number }));
+      if (videoRef.current) {
+        videoRef.current.currentTime = comment.timestamp;
+      }
+    }
+  };
+
   const resolveComment = async (
     reviewId: string,
     comment: ReviewComment,
     resolved: boolean,
-  ) => {
-    try {
+  ) => {    try {
       const updated = await updateReviewComment(reviewId, comment.id, { resolved });
       setComments((current) => ({
         ...current,
@@ -393,16 +420,51 @@ export default function ReviewScreen({
                 null
               : null;
             const previewPath = reviewVersion?.preview || reviewAsset?.preview || "";
+            const previewFrames =
+              reviewVersion?.preview_frames?.length
+                ? reviewVersion.preview_frames
+                : reviewAsset?.preview_frames ?? [];
+            const isVideo = reviewAsset?.type === "video";
+            const hasFrames = !isVideo && previewFrames.length > 0;
+            const firstFrame = previewFrames[0]?.frame ?? 0;
+            const lastFrame = previewFrames[previewFrames.length - 1]?.frame ?? firstFrame;
+            const selectedFrame = hasFrames
+              ? frameSelection[item.id] ?? firstFrame
+              : null;
             const previewSrc =
               reviewAsset && previewPath
-                ? mediaUrl(`/assets/${reviewAsset.id}/preview`, {
+                ? hasFrames && selectedFrame !== null
+                  ? mediaUrl(`/assets/${reviewAsset.id}/preview`, {
+                      version_id: reviewVersion?.id,
+                      frame: selectedFrame,
+                    })
+                  : mediaUrl(`/assets/${reviewAsset.id}/preview`, {
+                      version_id: reviewVersion?.id,
+                      v: previewPath,
+                    })
+                : "";
+            const videoSrc =
+              isVideo && reviewAsset
+                ? mediaUrl(`/assets/${reviewAsset.id}/file`, {
                     version_id: reviewVersion?.id,
-                    v: previewPath,
                   })
                 : "";
-            const pins = (comments[item.id] ?? []).filter(
-              (comment) => comment.x !== 0 || comment.y !== 0,
+            const videoTime = videoTimes[item.id] ?? 0;
+            const videoDuration = videoDurations[item.id] ?? 0;
+            const allPins = (comments[item.id] ?? []).filter(
+              (comment) =>
+                comment.x !== 0 ||
+                comment.y !== 0 ||
+                comment.frame != null ||
+                comment.timestamp != null,
             );
+            const imagePins = allPins.filter(
+              (comment) => comment.frame == null && comment.timestamp == null,
+            );
+            const temporalPins = allPins.filter(
+              (comment) => comment.frame != null || comment.timestamp != null,
+            );
+            const isTemporal = isVideo || hasFrames;
             return (
               <article className={`kh-review-item${open ? " is-open" : ""}`} key={item.id}>
                 <button
@@ -448,7 +510,7 @@ export default function ReviewScreen({
                           <div className="kh-review-preview-actions">
                             <span>
                               {reviewVersion?.label ?? "текущая версия"}
-                              {pins.length ? ` · ${pins.length} пинов` : ""}
+                              {allPins.length ? ` · ${allPins.length} пинов` : ""}
                             </span>
                             {!isArchive ? (
                               <button
@@ -456,12 +518,24 @@ export default function ReviewScreen({
                                 className={`kh-review-pin-toggle${
                                   pinMode[item.id] ? " is-active" : ""
                                 }`}
-                                onClick={() =>
+                                onClick={() => {
+                                  if (isTemporal) {
+                                    setPendingPin({
+                                      reviewId: item.id,
+                                      x: 0.5,
+                                      y: 0.5,
+                                      versionId: reviewVersion?.id ?? "",
+                                      timestamp: isVideo ? videoTime : null,
+                                      frame: hasFrames ? selectedFrame : null,
+                                    });
+                                    setPinText("");
+                                    return;
+                                  }
                                   setPinMode((current) => ({
                                     ...current,
                                     [item.id]: !current[item.id],
-                                  }))
-                                }
+                                  }));
+                                }}
                               >
                                 <Pin size={12} />
                                 {pinMode[item.id] ? "Готово" : "Пин"}
@@ -471,10 +545,10 @@ export default function ReviewScreen({
                         </div>
                         <div
                           className={`kh-review-preview-stage${
-                            pinMode[item.id] ? " is-pinning" : ""
+                            pinMode[item.id] && !isTemporal ? " is-pinning" : ""
                           }`}
                           onClick={(event) => {
-                            if (!pinMode[item.id] || !reviewAsset) return;
+                            if (!pinMode[item.id] || !reviewAsset || isTemporal) return;
                             const rect = event.currentTarget.getBoundingClientRect();
                             setPendingPin({
                               reviewId: item.id,
@@ -491,7 +565,29 @@ export default function ReviewScreen({
                             setPinText("");
                           }}
                         >
-                          {previewSrc ? (
+                          {isVideo ? (
+                            <video
+                              ref={videoRef}
+                              className="kh-review-video"
+                              src={videoSrc}
+                              controls
+                              onLoadedMetadata={(event) => {
+                                const duration = event.currentTarget.duration;
+                                if (Number.isFinite(duration)) {
+                                  setVideoDurations((current) => ({
+                                    ...current,
+                                    [item.id]: duration,
+                                  }));
+                                }
+                              }}
+                              onTimeUpdate={(event) =>
+                                setVideoTimes((current) => ({
+                                  ...current,
+                                  [item.id]: event.currentTarget.currentTime,
+                                }))
+                              }
+                            />
+                          ) : previewSrc ? (
                             <img src={previewSrc} alt={reviewAsset.name} />
                           ) : (
                             <span className="kh-review-preview-empty">
@@ -503,7 +599,7 @@ export default function ReviewScreen({
                               Превью ещё нет
                             </span>
                           )}
-                          {pins.map((comment) => (
+                          {imagePins.map((comment) => (
                             <button
                               type="button"
                               key={comment.id}
@@ -521,8 +617,91 @@ export default function ReviewScreen({
                             </button>
                           ))}
                         </div>
+                        {isTemporal ? (
+                          <div className="kh-review-timeline">
+                            <div className="kh-review-timeline-head">
+                              <span>
+                                {isVideo
+                                  ? `${formatTime(videoTime)} / ${formatTime(videoDuration)}`
+                                  : `Кадр ${selectedFrame ?? firstFrame} · ${firstFrame}–${lastFrame}`}
+                              </span>
+                              <small>{temporalPins.length} пинов</small>
+                            </div>
+                            <input
+                              type="range"
+                              className="kh-review-timeline-range"
+                              min={isVideo ? 0 : firstFrame}
+                              max={isVideo ? Math.max(videoDuration, 0.1) : lastFrame}
+                              step={isVideo ? 0.05 : 1}
+                              value={
+                                isVideo
+                                  ? Math.min(videoTime, Math.max(videoDuration, 0.1))
+                                  : selectedFrame ?? firstFrame
+                              }
+                              onChange={(event) => {
+                                const next = Number(event.currentTarget.value);
+                                if (isVideo) {
+                                  setVideoTimes((current) => ({ ...current, [item.id]: next }));
+                                  if (videoRef.current) videoRef.current.currentTime = next;
+                                } else {
+                                  setFrameSelection((current) => ({
+                                    ...current,
+                                    [item.id]: next,
+                                  }));
+                                }
+                              }}
+                            />
+                            <div className="kh-review-timeline-pins">
+                              {temporalPins.map((comment) => {
+                                const position = isVideo
+                                  ? videoDuration > 0 && comment.timestamp != null
+                                    ? Math.min(
+                                        100,
+                                        Math.max(0, (comment.timestamp / videoDuration) * 100),
+                                      )
+                                    : 0
+                                  : lastFrame > firstFrame && comment.frame != null
+                                    ? Math.min(
+                                        100,
+                                        Math.max(
+                                          0,
+                                          ((comment.frame - firstFrame) /
+                                            (lastFrame - firstFrame)) *
+                                            100,
+                                        ),
+                                      )
+                                    : 0;
+                                return (
+                                  <button
+                                    type="button"
+                                    key={comment.id}
+                                    className={`kh-review-timeline-pin${
+                                      comment.resolved ? " is-resolved" : ""
+                                    }`}
+                                    style={{ left: `${position}%` }}
+                                    title={
+                                      comment.frame != null
+                                        ? `Кадр ${comment.frame}: ${comment.body}`
+                                        : `${formatTime(comment.timestamp ?? 0)}: ${comment.body}`
+                                    }
+                                    onClick={() => seekPin(item.id, comment)}
+                                  />
+                                );
+                              })}
+                            </div>
+                          </div>
+                        ) : null}
                         {pendingPin?.reviewId === item.id ? (
                           <div className="kh-review-pin-form">
+                            {pendingPin.frame != null ? (
+                              <small className="kh-review-pin-context">
+                                Кадр {pendingPin.frame}
+                              </small>
+                            ) : pendingPin.timestamp != null ? (
+                              <small className="kh-review-pin-context">
+                                {formatTime(pendingPin.timestamp)}
+                              </small>
+                            ) : null}
                             <Textarea
                               value={pinText}
                               onChange={(event) => setPinText(event.currentTarget.value)}
@@ -620,36 +799,63 @@ export default function ReviewScreen({
                         <div
                           className={`kh-review-comment${
                             comment.resolved ? " is-resolved" : ""
-                          }${comment.x !== 0 || comment.y !== 0 ? " is-pin" : ""}`}
+                          }${
+                            comment.x !== 0 ||
+                            comment.y !== 0 ||
+                            comment.frame != null ||
+                            comment.timestamp != null
+                              ? " is-pin"
+                              : ""
+                          }`}
                           key={comment.id}
                         >
                           <div className="kh-review-comment-head">
                             <span>{comment.author || "Kova"}</span>
-                            {comment.x !== 0 || comment.y !== 0 ? (
+                            {comment.frame != null ? (
+                              <i>
+                                <Pin size={9} />
+                                кадр {comment.frame}
+                              </i>
+                            ) : comment.timestamp != null ? (
+                              <i>
+                                <Pin size={9} />
+                                {formatTime(comment.timestamp)}
+                              </i>
+                            ) : comment.x !== 0 || comment.y !== 0 ? (
                               <i>
                                 <Pin size={9} />
                                 пин
                               </i>
                             ) : null}
-                            {!isArchive ? (
-                              <div>
+                            <div>
+                              {comment.frame != null || comment.timestamp != null ? (
                                 <button
                                   type="button"
-                                  onClick={() =>
-                                    void resolveComment(item.id, comment, !comment.resolved)
-                                  }
+                                  onClick={() => seekPin(item.id, comment)}
                                 >
-                                  {comment.resolved ? "Вернуть" : "Решить"}
+                                  Перейти
                                 </button>
-                                <button
-                                  type="button"
-                                  title="Удалить комментарий"
-                                  onClick={() => void removeComment(item.id, comment.id)}
-                                >
-                                  <Trash2 size={11} />
-                                </button>
-                              </div>
-                            ) : null}
+                              ) : null}
+                              {!isArchive ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void resolveComment(item.id, comment, !comment.resolved)
+                                    }
+                                  >
+                                    {comment.resolved ? "Вернуть" : "Решить"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Удалить комментарий"
+                                    onClick={() => void removeComment(item.id, comment.id)}
+                                  >
+                                    <Trash2 size={11} />
+                                  </button>
+                                </>
+                              ) : null}
+                            </div>
                           </div>
                           <p>{comment.body}</p>
                         </div>

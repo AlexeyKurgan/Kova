@@ -302,12 +302,18 @@ def get_asset_media(
 
 
 @router.get("/{asset_id}/file")
-def get_asset_file(asset_id: str, hub: Path = Depends(require_hub)) -> FileResponse:
+def get_asset_file(
+    asset_id: str,
+    version_id: str | None = None,
+    hub: Path = Depends(require_hub),
+) -> FileResponse:
     asset = get_asset(hub, asset_id)
     if asset is None or not asset.path:
         raise HTTPException(status_code=404, detail="file not found")
+    version = _pick_version(asset, version_id)
+    asset_path = version.path if version and version.path else asset.path
     try:
-        path = resolve_inside(hub.parent, asset.path)
+        path = resolve_inside(hub.parent, asset_path)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail="file not found") from exc
     if not path.is_file():
@@ -320,6 +326,15 @@ def get_asset_file(asset_id: str, hub: Path = Depends(require_hub)) -> FileRespo
         ".jpg": "image/jpeg",
         ".jpeg": "image/jpeg",
         ".webp": "image/webp",
+        ".mp4": "video/mp4",
+        ".webm": "video/webm",
+        ".mov": "video/quicktime",
+        ".mkv": "video/x-matroska",
+        ".avi": "video/x-msvideo",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
+        ".ogg": "audio/ogg",
+        ".m4a": "audio/mp4",
     }.get(path.suffix.lower(), "application/octet-stream")
     return FileResponse(path, media_type=media, headers={"Cache-Control": "no-store"})
 
