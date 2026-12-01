@@ -17,8 +17,33 @@ import { t } from "../lib/i18n";
 
 function formatDuration(value: number): string {
   if (!value) return "";
-  if (value < 1000) return `${value}ms`;
-  return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)}s`;
+  if (value < 1000) return `${value} мс`;
+  return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)} с`;
+}
+
+function cleanOutput(value: string): string {
+  const text = (value || "").trim();
+  if (!text) return "";
+  if (!text.startsWith("{") && !text.startsWith("[")) return text;
+  try {
+    const parsed = JSON.parse(text) as unknown;
+    const take = (item: unknown): string => {
+      if (typeof item === "string") return item.trim();
+      if (Array.isArray(item)) {
+        return item.map(take).filter(Boolean).join("\n");
+      }
+      if (!item || typeof item !== "object") return "";
+      const row = item as Record<string, unknown>;
+      for (const key of ["text", "message", "content", "output", "part", "data", "delta"]) {
+        const found = take(row[key]);
+        if (found) return found;
+      }
+      return "";
+    };
+    return take(parsed);
+  } catch {
+    return text;
+  }
 }
 
 const FLAG_LABELS: Record<string, string> = {
@@ -94,6 +119,7 @@ type Props = {
   egress?: ChatEgress;
   running?: boolean;
   elapsedSeconds?: number;
+  durationMs?: number;
   streaming?: string;
 };
 
@@ -108,6 +134,7 @@ export default function ChatActivityPanel({
   egress,
   running = false,
   elapsedSeconds = 0,
+  durationMs = 0,
   streaming = "",
 }: Props) {
   const [open, setOpen] = useState(running);
@@ -170,6 +197,9 @@ export default function ChatActivityPanel({
             {formatElapsed(elapsedSeconds)}
           </span>
         ) : null}
+        {!running && durationMs > 0 ? (
+          <span className="chat-activity-elapsed">{formatDuration(durationMs)}</span>
+        ) : null}
         {flagged ? (
           <span className={`chat-activity-warning${flagged ? " is-visible" : ""}`}>
             <ShieldAlert size={11} />
@@ -191,33 +221,36 @@ export default function ChatActivityPanel({
       {egress ? <EgressBlock egress={egress} /> : null}
       {open ? (
         <div className="chat-activity-list">
-          {activity.map((item) => (
-            <details className={`chat-activity-row is-${item.status}`} key={item.id}>
-              <summary>
-                <span className="chat-activity-icon">
-                  <ActivityIcon activity={item} />
-                </span>
-                <span className="chat-activity-copy">
-                  <b>
-                    {item.label}
-                    {item.flags?.map((flag) => (
-                      <span className={`chat-activity-flag is-${flag}`} key={flag}>
-                        {t(FLAG_LABELS[flag] || flag)}
-                      </span>
-                    ))}
-                  </b>
-                  {item.detail ? <small>{item.detail}</small> : null}
-                </span>
-                {item.duration_ms ? (
-                  <span className="chat-activity-time">
-                    {formatDuration(item.duration_ms)}
+          {activity.map((item) => {
+            const output = cleanOutput(item.output || "");
+            return (
+              <details className={`chat-activity-row is-${item.status}`} key={item.id}>
+                <summary>
+                  <span className="chat-activity-icon">
+                    <ActivityIcon activity={item} />
                   </span>
-                ) : null}
-                {item.output ? <ChevronDown size={12} /> : <span />}
-              </summary>
-              {item.output ? <pre>{item.output}</pre> : null}
-            </details>
-          ))}
+                  <span className="chat-activity-copy">
+                    <b>
+                      {item.label}
+                      {item.flags?.map((flag) => (
+                        <span className={`chat-activity-flag is-${flag}`} key={flag}>
+                          {t(FLAG_LABELS[flag] || flag)}
+                        </span>
+                      ))}
+                    </b>
+                    {item.detail ? <small>{item.detail}</small> : null}
+                  </span>
+                  {item.duration_ms ? (
+                    <span className="chat-activity-time">
+                      {formatDuration(item.duration_ms)}
+                    </span>
+                  ) : null}
+                  {output ? <ChevronDown size={12} /> : <span />}
+                </summary>
+                {output ? <pre>{output}</pre> : null}
+              </details>
+            );
+          })}
         </div>
       ) : null}
       {running && streaming ? (

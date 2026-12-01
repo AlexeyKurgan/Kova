@@ -449,6 +449,7 @@ export type ChatMessage = {
   activity?: ChatActivity[];
   egress?: ChatEgress;
   attachments?: ChatAttachment[];
+  duration_ms?: number;
   created_at: string;
 };
 

@@ -127,6 +127,13 @@ function effortLabel(value?: string): string {
   return value && value !== "auto" ? value : "Auto";
 }
 
+function formatElapsed(value: number): string {
+  const seconds = Math.max(0, Math.round(value / 1000));
+  if (seconds < 60) return `${seconds} с`;
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 function fallbackEfforts(providerId?: string): string[] {
   if (providerId === "codex") return ["low", "medium", "high", "xhigh"];
   if (providerId === "claude") return ["low", "medium", "high", "xhigh", "max"];
@@ -1294,6 +1301,7 @@ ${seed.text}` : seed.text));
                       <ChatActivityPanel
                         activity={message.activity ?? []}
                         egress={message.egress}
+                        durationMs={message.duration_ms}
                       />
                     ) : null}
                     <div
@@ -1454,6 +1462,16 @@ ${seed.text}` : seed.text));
                       ) : (
                         <span />
                       )}
+                      {message.role === "assistant" &&
+                      message.duration_ms &&
+                      !message.activity?.length ? (
+                        <small
+                          className="chat-message-duration"
+                          title={t("Время ответа")}
+                        >
+                          {formatElapsed(message.duration_ms)}
+                        </small>
+                      ) : null}
                       {message.role === "assistant" ? (
                         <span className="chat-message-actions">
                           {/^(Ошибка|Error)/.test(message.content) ? (
@@ -1502,7 +1520,6 @@ ${seed.text}` : seed.text));
                     <ChatActivityPanel
                       activity={chat.activity ?? []}
                       running
-                      elapsedSeconds={runningSeconds}
                       streaming={chat.streaming_output}
                     />
                   </div>
@@ -1579,6 +1596,21 @@ ${seed.text}` : seed.text));
                     </button>
                   </div>
                 ))}
+              </div>
+            ) : null}
+
+            {chat.status === "running" ? (
+              <div className="chat-running-bar">
+                <KovaAvatar state="thinking" size={18} />
+                <span>{t("Kova работает")}</span>
+                <b>{runningSeconds} с</b>
+                <button
+                  type="button"
+                  className="chat-running-stop"
+                  onClick={() => void stop()}
+                >
+                  {t("Остановить")}
+                </button>
               </div>
             ) : null}
 

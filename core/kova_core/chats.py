@@ -782,6 +782,19 @@ def _finish(
             return
         provider = get_provider(str(chat.get("provider_id") or ""))
         egress = _build_egress(chat, provider, activity)
+        duration_ms = 0
+        started_at = str(chat.get("run_started_at") or "")
+        if started_at:
+            try:
+                started = datetime.fromisoformat(started_at)
+                if started.tzinfo is None:
+                    started = started.replace(tzinfo=timezone.utc)
+                duration_ms = max(
+                    0,
+                    int((datetime.now(started.tzinfo) - started).total_seconds() * 1000),
+                )
+            except ValueError:
+                duration_ms = 0
         if output.strip():
             clean, actions = _parse_actions(output.strip())
             _append(
@@ -793,6 +806,7 @@ def _finish(
                 activity=activity or [],
                 egress=egress,
                 usage=usage or {},
+                duration_ms=duration_ms,
             )
         elif error:
             _append(
@@ -801,6 +815,7 @@ def _finish(
                 f"Ошибка: {error}",
                 activity=activity or [],
                 egress=egress,
+                duration_ms=duration_ms,
             )
         else:
             _append(
@@ -809,6 +824,7 @@ def _finish(
                 "CLI завершился без текстового ответа.",
                 activity=activity or [],
                 egress=egress,
+                duration_ms=duration_ms,
             )
         tokens = token_total(usage)
         if tokens is not None:
