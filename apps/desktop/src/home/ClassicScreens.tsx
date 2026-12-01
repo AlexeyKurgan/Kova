@@ -343,9 +343,13 @@ export function SettingsPage({
   };
 
   const updateApp = (value: AppPreferences) => {
+    const languageChanged = value.language !== appPreferences.language;
     setAppPreferences(value);
     saveAppPreferences(value);
     applyAppPreferences(value);
+    if (languageChanged) {
+      window.setTimeout(() => window.location.reload(), 80);
+    }
   };
 
   return (

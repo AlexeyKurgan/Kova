@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@mantine/core";
 import { Check } from "lucide-react";
+import { t } from "../lib/i18n";
 import { getModelCatalog, updateProvider } from "../lib/coreClient";
 import type { ModelCatalogGroup, ProviderInfo } from "../lib/types";
 
@@ -132,7 +133,7 @@ export default function AgentModelPicker({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Модель и рассуждение"
+      title={t("Модель и рассуждение")}
       centered
       size={480}
       classNames={{
@@ -143,23 +144,23 @@ export default function AgentModelPicker({
     >
       <div className="kh-agent-model-picker">
         <label className="chat-picker-label">
-          Провайдер
+          {t("Провайдер")}
           <select value={provider.id} disabled>
             <option value={provider.id}>{provider.name}</option>
           </select>
         </label>
         <label className="chat-picker-label">
-          Модель
+          {t("Модель")}
           <input
             type="search"
             value={query}
-            placeholder="Поиск модели…"
+            placeholder={t("Поиск модели…")}
             onChange={(event) => setQuery(event.currentTarget.value)}
           />
         </label>
 
         <div className="chat-model-list">
-          {loading ? <small>Загрузка моделей…</small> : null}
+          {loading ? <small>{t("Загрузка моделей…")}</small> : null}
           {!loading &&
             groups.map((group) => (
               <div className="chat-model-group" key={group.id}>
@@ -184,8 +185,8 @@ export default function AgentModelPicker({
           {!loading && groups.length === 0 ? (
             <small>
               {catalog.length === 0
-                ? "У провайдера нет списка моделей — используется модель по умолчанию."
-                : "Ничего не найдено."}
+                ? t("У провайдера нет списка моделей — используется модель по умолчанию.")
+                : t("Ничего не найдено.")}
             </small>
           ) : null}
         </div>
@@ -207,16 +208,16 @@ export default function AgentModelPicker({
             </div>
           ) : (
             <small className="chat-effort-note">
-              У этой модели нет отдельных уровней effort — используется Auto.
+              {t("У этой модели нет отдельных уровней effort — используется Auto.")}
             </small>
           )}
         </div>
 
         <button type="button" className="chat-reset-defaults" onClick={reset}>
-          Сбросить к настройкам по умолчанию
+          {t("Сбросить к настройкам по умолчанию")}
         </button>
 
-        {busy ? <small className="kh-agent-picker-busy">Сохраняю…</small> : null}
+        {busy ? <small className="kh-agent-picker-busy">{t("Сохраняю…")}</small> : null}
         {error ? <p className="modal-error">{error}</p> : null}
       </div>
     </Modal>

@@ -52,3 +52,14 @@ def test_readiness_for_empty_folder(tmp_path: Path, monkeypatch) -> None:
 def test_readiness_requires_project(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     assert client.get("/project/readiness").status_code == 404
+
+
+def test_readiness_english_header(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    empty = tmp_path / "empty-en"
+    empty.mkdir()
+    client.post("/project/open", json={"path": str(empty)})
+    data = client.get("/project/readiness", headers={"X-Kova-Language": "en"}).json()
+    assert data["summary"] == "Empty folder — start from scratch."
+    assert data["kova_note"].startswith("Kova works right after installation")
+    assert any("no project files" in item for item in data["warnings"])

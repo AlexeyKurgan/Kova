@@ -953,18 +953,110 @@
 }
 
 .kh-doc-video.is-ready {
-  display: block;
-  padding: 0;
-  overflow: hidden;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 7px 8px;
+  border: 1px solid rgba(224, 164, 92, 0.3);
+  border-radius: 7px;
+  background: rgba(224, 164, 92, 0.06);
+  color: var(--kh-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.kh-doc-video.is-ready video {
+.kh-doc-video.is-ready:hover {
+  border-color: rgba(224, 164, 92, 0.55);
+  background: rgba(224, 164, 92, 0.11);
+}
+
+.kh-doc-video.is-ready > span {
+  border-color: rgba(224, 164, 92, 0.4);
+  color: var(--kh-gold);
+}
+
+.kh-doc-video.is-ready b {
+  color: var(--kh-text-secondary);
+}
+
+.kh-doc-video.is-ready small {
+  color: var(--kh-text-faint);
+}
+
+.kh-docs-video-player {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-docs-video-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kh-docs-video-bar > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--kh-text-faint);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+}
+
+.kh-docs-video-bar > div {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.kh-docs-video-bar small {
+  margin-right: 4px;
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.kh-docs-video-bar button {
+  height: 26px;
+  min-width: 34px;
+  padding: 0 7px;
+  border: 1px solid var(--kh-border);
+  border-radius: 5px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-muted);
+  font: inherit;
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.kh-docs-video-bar button.is-active {
+  border-color: rgba(224, 164, 92, 0.5);
+  background: rgba(224, 164, 92, 0.12);
+  color: var(--kh-gold-strong);
+}
+
+.kh-docs-video-player video {
   display: block;
   width: 100%;
-  max-height: 220px;
+  max-height: min(66vh, 620px);
+  border: 1px solid var(--kh-border);
+  border-radius: 9px;
   background: #000;
 }
 
-.kh-doc-video.is-ready > div {
-  padding: 7px 9px;
+.kh-docs-video-player video::cue {
+  background: rgba(8, 11, 16, 0.82);
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.35;
+}
+
+.kh-docs-video-hint {
+  margin: 0;
+  color: var(--kh-text-faint);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
 }

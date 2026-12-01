@@ -65,6 +65,8 @@ class ProviderInfo(BaseModel):
     default_effort: str = "auto"
     models_args: list[str] = Field(default_factory=list)
     read_only_args: list[str] = Field(default_factory=list)
+    chat_args: list[str] = Field(default_factory=list)
+    prompt_via_stdin: bool = False
     resume_args: list[str] = Field(default_factory=list)
     session_regex: str = ""
     output_mode: str = "auto"

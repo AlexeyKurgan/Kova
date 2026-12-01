@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, Palette, Save, TriangleAlert } from "lucide-react";
 import { getStyle, listStyleViolations, updateStyle } from "../../lib/coreClient";
+import { t } from "../../lib/i18n";
 import type { StyleBible, StyleViolation } from "../../lib/types";
 
 const BUDGETS: Array<{
@@ -103,7 +104,7 @@ export default function StyleBibleCard() {
         </span>
         <div>
           <b>Style Bible</b>
-          <small>Лимиты и правила, по которым Kova проверяет ассеты</small>
+          <small>{t("Лимиты и правила, по которым Kova проверяет ассеты")}</small>
         </div>
         <label className="style-toggle">
           <input
@@ -111,30 +112,30 @@ export default function StyleBibleCard() {
             checked={bible.enabled}
             onChange={(event) => set("enabled", event.target.checked)}
           />
-          Включён
+          {t("Включён")}
         </label>
       </div>
 
       <div className="style-bible-grid">
         <label className="style-field is-wide">
-          <span>Название стиля</span>
+          <span>{t("Название стиля")}</span>
           <input
             value={bible.name}
             onChange={(event) => set("name", event.target.value)}
-            placeholder="Например: Uncharted — low-poly"
+            placeholder={t("Например: Uncharted — low-poly")}
           />
         </label>
         <label className="style-field is-wide">
-          <span>Описание / правила простым языком</span>
+          <span>{t("Описание / правила простым языком")}</span>
           <textarea
             rows={2}
             value={bible.description}
             onChange={(event) => set("description", event.target.value)}
-            placeholder="Например: тёплый металл, минимум мелких деталей, один атлас на объект."
+            placeholder={t("Например: тёплый металл, минимум мелких деталей, один атлас на объект.")}
           />
         </label>
         <label className="style-field is-wide">
-          <span>Палитра (hex через запятую)</span>
+          <span>{t("Палитра (hex через запятую)")}</span>
           <input
             value={palette}
             onChange={(event) => {
@@ -146,7 +147,7 @@ export default function StyleBibleCard() {
         </label>
         {BUDGETS.map((row) => (
           <label className="style-field" key={row.key}>
-            <span>{row.label}</span>
+            <span>{t(row.label)}</span>
             <input
               type="number"
               min={0}
@@ -157,7 +158,7 @@ export default function StyleBibleCard() {
           </label>
         ))}
         <label className="style-field is-wide">
-          <span>Шаблон имени ассета (regex, пусто — не проверять)</span>
+          <span>{t("Шаблон имени ассета (regex, пусто — не проверять)")}</span>
           <input
             value={bible.naming_pattern}
             onChange={(event) => set("naming_pattern", event.target.value)}
@@ -173,14 +174,14 @@ export default function StyleBibleCard() {
             checked={bible.require_license}
             onChange={(event) => set("require_license", event.target.checked)}
           />
-          Требовать указанную лицензию
+          {t("Требовать указанную лицензию")}
         </label>
       </div>
 
       {error ? <p className="modal-error">{error}</p> : null}
       {saved ? (
         <p className="style-saved">
-          <Check size={12} /> Style Bible сохранён
+          <Check size={12} /> {t("Style Bible сохранён")}
         </p>
       ) : null}
 
@@ -209,7 +210,7 @@ export default function StyleBibleCard() {
       <div className="style-bible-actions">
         <button type="button" className="btn btn-primary btn-small" disabled={saving} onClick={() => void save()}>
           <Save size={13} />
-          {saving ? "Сохранение…" : "Сохранить Style Bible"}
+          {saving ? t("Сохранение…") : t("Сохранить Style Bible")}
         </button>
       </div>
     </article>

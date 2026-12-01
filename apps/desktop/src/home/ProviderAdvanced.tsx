@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@mantine/core";
 import { Check, Copy, ExternalLink, KeyRound, Terminal } from "lucide-react";
+import { t } from "../lib/i18n";
 import type { ProviderInfo } from "../lib/types";
 
 type Props = {
@@ -85,18 +86,18 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
       <div className="kh-agent-advanced-head">
         <b>
           <Terminal size={13} />
-          Запуск CLI
+          {t("Запуск CLI")}
         </b>
         {provider.url ? (
           <button type="button" onClick={() => void openUrl()}>
             <ExternalLink size={12} />
-            {provider.installed ? "Документация" : "Установить CLI"}
+            {provider.installed ? t("Документация") : t("Установить CLI")}
           </button>
         ) : null}
       </div>
       <div className="kh-agent-advanced-grid">
         <label>
-          <span>Команда</span>
+          <span>{t("Команда")}</span>
           <input
             value={command}
             onChange={(event) => setCommand(event.currentTarget.value)}
@@ -104,7 +105,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           />
         </label>
         <label>
-          <span>Timeout, мин</span>
+          <span>{t("Timeout, мин")}</span>
           <input
             type="number"
             min={1}
@@ -116,7 +117,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           />
         </label>
         <label>
-          <span>Токены на запуск</span>
+          <span>{t("Токены на запуск")}</span>
           <input
             type="number"
             min={0}
@@ -126,7 +127,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           />
         </label>
         <label>
-          <span>Формат вывода</span>
+          <span>{t("Формат вывода")}</span>
           <select
             value={outputMode}
             onChange={(event) => setOutputMode(event.currentTarget.value)}
@@ -138,7 +139,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           </select>
         </label>
         <label className="is-wide">
-          <span>Аргументы · по одному на строку</span>
+          <span>{t("Аргументы · по одному на строку")}</span>
           <textarea
             value={args}
             onChange={(event) => setArgs(event.currentTarget.value)}
@@ -158,12 +159,12 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
 
       {!isApi && provider.auth_command ? (
         <div className="kh-agent-auth-row">
-          <span>Авторизация</span>
+          <span>{t("Авторизация")}</span>
           <code>{provider.auth_command}</code>
           <button
             type="button"
             onClick={() => void copy(provider.auth_command)}
-            title="Скопировать команду авторизации"
+            title={t("Скопировать команду авторизации")}
           >
             {copied === provider.auth_command ? <Check size={13} /> : <Copy size={13} />}
           </button>
@@ -178,7 +179,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
               API
             </b>
             {provider.has_key ? (
-              <span className="kh-agent-key-state">ключ сохранён</span>
+              <span className="kh-agent-key-state">{t("ключ сохранён")}</span>
             ) : null}
           </div>
           <div className="kh-agent-advanced-grid">
@@ -191,7 +192,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
               />
             </label>
             <label>
-              <span>Модель</span>
+              <span>{t("Модель")}</span>
               <input
                 value={apiModel}
                 onChange={(event) => setApiModel(event.currentTarget.value)}
@@ -199,7 +200,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
               />
             </label>
             <label>
-              <span>Стиль API</span>
+              <span>{t("Стиль API")}</span>
               <select
                 value={apiStyle}
                 onChange={(event) => setApiStyle(event.currentTarget.value)}
@@ -224,7 +225,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
               />
             </label>
             <label className="is-wide">
-              <span>API-ключ</span>
+              <span>{t("API-ключ")}</span>
               <input
                 value={apiKey}
                 onChange={(event) => {
@@ -234,7 +235,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
                 type="password"
                 autoComplete="off"
                 placeholder={
-                  provider.has_key ? "оставь пустым, чтобы не менять" : "вставь ключ"
+                  provider.has_key ? t("оставь пустым, чтобы не менять") : t("вставь ключ")
                 }
               />
             </label>
@@ -248,7 +249,7 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
                     if (event.currentTarget.checked) setApiKey("");
                   }}
                 />
-                <span>Удалить сохранённый ключ</span>
+                <span>{t("Удалить сохранённый ключ")}</span>
               </label>
             ) : null}
             {apiStyle === "vertex" || apiStyle === "google" ? (
@@ -289,12 +290,12 @@ export default function ProviderAdvanced({ provider, busy, onSave }: Props) {
           loading={busy === `advanced-${provider.id}`}
           onClick={save}
         >
-          Сохранить настройки
+          {t("Сохранить настройки")}
         </Button>
         <span>
           {provider.path
-            ? `Найден: ${provider.path}`
-            : "CLI не найден в PATH — укажи команду или установи его."}
+            ? `${t("Найден")}: ${provider.path}`
+            : t("CLI не найден в PATH — укажи команду или установи его.")}
         </span>
       </div>
     </div>

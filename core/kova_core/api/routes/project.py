@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from ...domain.enums import Engine, IsolationMode
@@ -160,11 +160,13 @@ def update_project_route(payload: UpdateProjectRequest) -> ProjectResponse:
 
 
 @router.get("/readiness", response_model=ProjectReadiness)
-def project_readiness_route() -> ProjectReadiness:
+def project_readiness_route(
+    x_kova_language: str = Header(default="ru"),
+) -> ProjectReadiness:
     hub = read_active_hub()
     if hub is None:
         raise HTTPException(status_code=404, detail="no active project")
-    return ProjectReadiness(**detect_project(hub.parent))
+    return ProjectReadiness(**detect_project(hub.parent, x_kova_language))
 
 
 @router.post("/backup", response_model=BackupResult)

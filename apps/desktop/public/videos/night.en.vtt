@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.409 --> 00:00:06.131
+Night Shift: an overnight task queue.
+
+00:00:06.352 --> 00:00:12.063
+Select tasks; dependencies appear in the graph.
+
+00:00:12.291 --> 00:00:18.000
+Tasks with dependencies run in order.
+
+00:00:18.229 --> 00:00:23.935
+Set start time, provider and task limit.
+
+00:00:24.157 --> 00:00:29.862
+In the morning, check the report and Review.

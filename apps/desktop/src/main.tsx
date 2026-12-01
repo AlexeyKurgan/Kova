@@ -5,9 +5,12 @@ import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import TitleBar from "./components/TitleBar";
+import { loadAppPreferences } from "./lib/appPreferences";
 import { ConfirmProvider } from "./components/ConfirmProvider";
 import "./styles/tokens.css";
 import "./styles/global.css";
+
+loadAppPreferences();
 
 const root = ReactDOM.createRoot(document.getElementById("root")!);
 

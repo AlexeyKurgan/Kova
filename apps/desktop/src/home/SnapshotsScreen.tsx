@@ -22,6 +22,7 @@ import {
   snapshotDiff,
 } from "../lib/coreClient";
 import { formatBytes, formatDate } from "../lib/format";
+import { t } from "../lib/i18n";
 import type { ProjectResponse, Snapshot, SnapshotDiff } from "../lib/types";
 
 type Props = {
@@ -203,12 +204,11 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
         <div>
           <span className="kh-eyebrow">
             <Camera size={13} />
-            ТОЧКИ ОТКАТА
+            {t("ТОЧКИ ОТКАТА")}
           </span>
-          <h1>Снапшоты</h1>
+          <h1>{t("Снапшоты")}</h1>
           <p>
-            Состояние проекта целиком. Перед рискованным запуском или крупной
-            правкой можно вернуться в один клик.
+            {t("Состояние проекта целиком. Перед рискованным запуском или крупной правкой можно вернуться в один клик.")}
           </p>
         </div>
         <div className="kh-snapshots-actions">
@@ -219,7 +219,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
               loading={busy === "cleanup"}
               onClick={() => void cleanup()}
             >
-              Очистить старые
+              {t("Очистить старые")}
             </Button>
           ) : null}
           <Button
@@ -227,7 +227,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
             leftSection={<Plus size={15} />}
             onClick={() => setCreateOpen(true)}
           >
-            Создать снапшот
+            {t("Создать снапшот")}
           </Button>
         </div>
       </header>
@@ -242,29 +242,29 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск по причине или автору…"
+            placeholder={t("Поиск по причине или автору…")}
           />
         </label>
-        <span>{snapshots.length} снапшотов</span>
+        <span>{snapshots.length} {t("снапшотов")}</span>
       </div>
 
       {loading ? (
         <div className="kh-assets-empty">
           <Loader2 size={18} className="kh-spin" />
-          <span>Загружаю снапшоты…</span>
+          <span>{t("Загружаю снапшоты…")}</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="kh-assets-empty">
           <Camera size={42} strokeWidth={1.1} />
-          <b>{snapshots.length ? "Ничего не найдено" : "Снапшотов пока нет"}</b>
+          <b>{snapshots.length ? t("Ничего не найдено") : t("Снапшотов пока нет")}</b>
           <span>
             {snapshots.length
-              ? "Попробуй другой запрос."
-              : "Создай точку отката перед следующей крупной правкой."}
+              ? t("Попробуй другой запрос.")
+              : t("Создай точку отката перед следующей крупной правкой.")}
           </span>
           {!snapshots.length ? (
             <Button color="kova" size="xs" onClick={() => setCreateOpen(true)}>
-              Создать снапшот
+              {t("Создать снапшот")}
             </Button>
           ) : null}
         </div>
@@ -290,10 +290,10 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
                   <Camera size={15} />
                 </span>
                 <span className="kh-snapshot-copy">
-                  <b>{snapshot.reason || snapshot.label || "Снапшот"}</b>
+                  <b>{snapshot.reason || snapshot.label || t("Снапшот")}</b>
                   <small>
                     {formatDate(snapshot.created_at)} · {snapshot.created_by} ·{" "}
-                    {snapshot.files.length} файлов
+                    {snapshot.files.length} {t("файлов")}
                   </small>
                 </span>
                 <span className="kh-snapshot-scope">{snapshot.scope}</span>
@@ -314,7 +314,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
                       loading={busy === `restore-${snapshot.id}`}
                       onClick={() => void restore(snapshot)}
                     >
-                      Восстановить
+                      {t("Восстановить")}
                     </Button>
                     <Button
                       variant="subtle"
@@ -324,14 +324,14 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
                       loading={busy === `delete-${snapshot.id}`}
                       onClick={() => void remove(snapshot)}
                     >
-                      Удалить
+                      {t("Удалить")}
                     </Button>
-                    <span>Проект: {project.project.name}</span>
+                    <span>{t("Проект")}: {project.project.name}</span>
                   </div>
 
                   <div className="kh-snapshot-diff">
                     <div className="kh-review-section-head">
-                      <h3>Отличия от текущего проекта</h3>
+                      <h3>{t("Отличия от текущего проекта")}</h3>
                       {diffBusy ? <Loader2 size={13} className="kh-spin" /> : null}
                     </div>
                     {diff ? (
@@ -355,7 +355,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
                                 .length
                             }
                           </span>
-                          {diff.truncated ? <small>список обрезан</small> : null}
+                          {diff.truncated ? <small>{t("список обрезан")}</small> : null}
                         </div>
                         <div className="kh-snapshot-diff-list">
                           {diff.changes.slice(0, 60).map((change) => {
@@ -377,13 +377,13 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
                           {!diff.changes.length ? (
                             <div className="kh-snapshot-same">
                               <CheckCircle2 size={13} />
-                              Проект совпадает со снапшотом.
+                              {t("Проект совпадает со снапшотом.")}
                             </div>
                           ) : null}
                         </div>
                       </>
                     ) : diffBusy ? null : (
-                      <small>Не удалось сравнить снапшот с проектом.</small>
+                      <small>{t("Не удалось сравнить снапшот с проектом.")}</small>
                     )}
                   </div>
                 </div>
@@ -396,15 +396,14 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
       <Modal
         opened={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Новый снапшот"
+        title={t("Новый снапшот")}
         centered
         size="md"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <div className="kh-snapshot-form">
           <p>
-            Kova сохранит все файлы проекта. Позже снапшот можно сравнить с
-            текущим состоянием или восстановить.
+            {t("Kova сохранит все файлы проекта. Позже снапшот можно сравнить с текущим состоянием или восстановить.")}
           </p>
           <Textarea
             value={reason}
@@ -413,9 +412,9 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
             minRows={2}
             maxRows={4}
             maxLength={200}
-            label="Причина"
-            description={`${reason.length}/200 символов`}
-            placeholder="Например: перед переделкой анимации"
+            label={t("Причина")}
+            description={`${reason.length}/200 ${t("символов")}`}
+            placeholder={t("Например: перед переделкой анимации")}
             classNames={{ input: "kh-canvas-textarea" }}
           />
           <Button
@@ -424,7 +423,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
             loading={busy === "create"}
             onClick={() => void create()}
           >
-            Создать
+            {t("Создать")}
           </Button>
         </div>
       </Modal>

@@ -35,11 +35,15 @@ import {
 } from "lucide-react";
 import { Button } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
+import { getLanguage, t } from "../lib/i18n";
+import { DOCS_EN } from "./docsEn";
 import { DOCS_VIDEOS } from "./docsVideos";
+import DocsVideoPlayer from "./DocsVideoPlayer";
 
 type Props = {
   onStartOnboarding: () => void;
   focusTopic?: string | null;
+  focusVideo?: string | null;
 };
 
 type Topic = {
@@ -516,9 +520,22 @@ const TOPICS: Topic[] = [
   },
 ];
 
-export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
+function localizedTopic(topic: Topic): Topic {
+  if (getLanguage() !== "en") return topic;
+  const translated = DOCS_EN[topic.id];
+  return translated ? { ...topic, ...translated } : topic;
+}
+
+function groupLabel(value: string): string {
+  if (getLanguage() === "en" && value === "Старт") return "Start";
+  return t(value);
+}
+
+export default function DocsScreen({ onStartOnboarding, focusTopic, focusVideo }: Props) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<Topic["group"] | "Все">("Все");
+  const [videoTopic, setVideoTopic] = useState<Topic | null>(null);
+  const localized = useMemo(() => TOPICS.map(localizedTopic), []);
 
   useEffect(() => {
     if (!focusTopic) return;
@@ -530,18 +547,24 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     }, 120);
     return () => window.clearTimeout(timer);
-  }, [focusTopic]);
+  }, [focusTopic, localized]);
+
+  useEffect(() => {
+    if (!focusVideo) return;
+    const topic = localized.find((item) => item.id === focusVideo);
+    if (topic && DOCS_VIDEOS[topic.id]) setVideoTopic(topic);
+  }, [focusVideo, localized]);
 
   const visible = useMemo(() => {
     const value = query.trim().toLowerCase();
-    return TOPICS.filter((topic) => {
+    return localized.filter((topic) => {
       if (group !== "Все" && topic.group !== group) return false;
       if (!value) return true;
       return `${topic.title} ${topic.summary} ${topic.steps.join(" ")}`
         .toLowerCase()
         .includes(value);
     });
-  }, [group, query]);
+  }, [localized, group, query]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Topic[]>();
@@ -559,12 +582,11 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
         <div>
           <span className="kh-eyebrow">
             <BookOpen size={13} />
-            БАЗА ЗНАНИЙ
+            {t("БАЗА ЗНАНИЙ")}
           </span>
-          <h1>Документация Kova</h1>
+          <h1>{t("Документация Kova")}</h1>
           <p>
-            Полный справочник по экранам и инструментам. Начни с онбординга, а
-            потом возвращайся сюда за деталями. Видео добавим позже.
+            {t("Полный справочник по экранам и инструментам. Начни с онбординга, а потом возвращайся сюда за деталями. Видео — с субтитрами RU / EN / UK.")}
           </p>
           <div className="kh-docs-hero-actions">
             <Button
@@ -572,9 +594,9 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
               leftSection={<Sparkles size={14} />}
               onClick={onStartOnboarding}
             >
-              Пройти онбординг
+              {t("Пройти онбординг")}
             </Button>
-            <span>{TOPICS.length} разделов</span>
+            <span>{t("{count} разделов", { count: localized.length })}</span>
           </div>
         </div>
       </header>
@@ -586,7 +608,7 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Найти раздел, действие или инструмент…"
+            placeholder={t("Найти раздел, действие или инструмент…")}
           />
         </label>
         <div className="kh-docs-groups">
@@ -597,7 +619,7 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
               className={group === item ? "is-active" : ""}
               onClick={() => setGroup(item)}
             >
-              {item}
+              {groupLabel(item)}
             </button>
           ))}
         </div>
@@ -606,15 +628,15 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
       {visible.length === 0 ? (
         <div className="kh-assets-empty">
           <BookOpen size={40} strokeWidth={1.1} />
-          <b>Ничего не найдено</b>
-          <span>Попробуй другой запрос или сбрось фильтр категории.</span>
+          <b>{t("Ничего не найдено")}</b>
+          <span>{t("Попробуй другой запрос или сбрось фильтр категории.")}</span>
         </div>
       ) : (
         <div className="kh-docs-sections">
           {groups.map(([title, topics]) => (
             <section className="kh-docs-section" key={title}>
               <div className="kh-docs-section-head">
-                <h2>{title}</h2>
+                <h2>{groupLabel(title)}</h2>
                 <span>{topics.length}</span>
               </div>
               <div className="kh-docs-grid">
@@ -632,7 +654,7 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
                           <Icon size={18} />
                         </span>
                         <div>
-                          <small>{topic.group}</small>
+                          <small>{groupLabel(topic.group)}</small>
                           <h3>{topic.title}</h3>
                         </div>
                       </header>
@@ -643,27 +665,30 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
                         ))}
                       </ul>
                       {video ? (
-                        <div className="kh-doc-video is-ready">
-                          <video
-                            controls
-                            preload="metadata"
-                            src={video.url}
-                            poster={video.poster}
-                            title={video.title}
-                          />
+                        <button
+                          type="button"
+                          className="kh-doc-video is-ready"
+                          onClick={() => setVideoTopic(topic)}
+                        >
+                          <span>
+                            <Play size={12} />
+                          </span>
                           <div>
-                            <b>{video.title}</b>
-                            {video.duration ? <small>{video.duration}</small> : null}
+                            <b>{getLanguage() === "en" ? video.titleEn ?? video.title : video.title}</b>
+                            <small>
+                              {video.duration ? `${video.duration} · ` : ""}
+                              RU / EN / UK
+                            </small>
                           </div>
-                        </div>
+                        </button>
                       ) : (
                         <div className="kh-doc-video">
                           <span>
                             <Play size={12} />
                           </span>
                           <div>
-                            <b>Видео по разделу</b>
-                            <small>Скоро</small>
+                            <b>{t("Видео по разделу")}</b>
+                            <small>{t("Скоро")}</small>
                           </div>
                         </div>
                       )}
@@ -676,11 +701,17 @@ export default function DocsScreen({ onStartOnboarding, focusTopic }: Props) {
         </div>
       )}
 
+      <DocsVideoPlayer
+        opened={videoTopic !== null}
+        video={videoTopic ? DOCS_VIDEOS[videoTopic.id] ?? null : null}
+        title={videoTopic?.title ?? ""}
+        onClose={() => setVideoTopic(null)}
+      />
+
       <footer className="kh-docs-foot">
         <FileText size={14} />
         <span>
-          Это живая документация. Новые экраны и настройки добавляются сюда по
-          мере развития Kova.
+          {t("Это живая документация. Новые экраны и настройки добавляются сюда по мере развития Kova.")}
         </span>
       </footer>
     </section>

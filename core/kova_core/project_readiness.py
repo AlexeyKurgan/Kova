@@ -87,6 +87,60 @@ INSTALL_HINTS = {
     "go": "Скачай Go и перезапусти Kova.",
 }
 
+TOOL_PURPOSE_EN = {
+    "node": "runs JavaScript tools and the build",
+    "npm": "installs project dependencies",
+    "pnpm": "installs project dependencies",
+    "yarn": "installs project dependencies",
+    "bun": "installs dependencies and runs the project",
+    "python": "runs Python code and scripts",
+    "git": "history, worktrees and rollbacks",
+    "dotnet": "builds and runs the .NET project",
+    "godot": "opens and runs the Godot project",
+    "rojo": "syncs the Roblox project with Studio",
+    "unity": "opens and runs the Unity project",
+    "unreal": "opens and runs the Unreal project",
+    "blender": "opens .blend files and renders scenes",
+    "cargo": "builds the Rust project",
+    "go": "builds the Go project",
+}
+
+INSTALL_HINTS_EN = {
+    "node": "Download the LTS installer and restart Kova.",
+    "npm": "Installed together with Node.js.",
+    "pnpm": "npm install -g pnpm",
+    "yarn": "npm install -g yarn",
+    "bun": "powershell -c \"irm bun.sh/install.ps1 | iex\"",
+    "python": "Download Python 3.11+ and enable “Add python.exe to PATH”.",
+    "git": "Download Git for Windows and restart Kova.",
+    "dotnet": "Download the .NET SDK and restart Kova.",
+    "godot": "Download Godot 4 and add the folder with godot.exe to PATH.",
+    "rojo": "Download Rojo and add rojo.exe to PATH.",
+    "unity": "Install Unity Hub and the required editor version.",
+    "unreal": "Install Epic Games Launcher and Unreal Engine.",
+    "blender": "Download Blender and set the path in Kova Settings.",
+    "cargo": "Install Rust with rustup.",
+    "go": "Download Go and restart Kova.",
+}
+
+COMMAND_LABELS_EN = {
+    "Открыть в Unity Hub": "Open in Unity Hub",
+    "Открыть .uproject": "Open .uproject",
+    "Открыть в Godot": "Open in Godot",
+    "Открыть в RPG Maker": "Open in RPG Maker",
+    "Открой проект в RPG Maker": "Open the project in RPG Maker",
+    "Запустить Rojo": "Start Rojo",
+    "Открыть .blend": "Open .blend",
+    "Поставить зависимости": "Install dependencies",
+    "Запустить dev-сервер": "Start dev server",
+    "Собрать проект": "Build project",
+    "Запустить тесты": "Run tests",
+    "Создать виртуальное окружение": "Create virtual environment",
+    "Активировать окружение": "Activate environment",
+    "Восстановить пакеты": "Restore packages",
+    "Скачать модули": "Download modules",
+}
+
 AUTH_HINTS = {
     "opencode": "opencode auth login",
     "codex": "codex login",
@@ -249,7 +303,7 @@ def _special_tool(tool_id: str) -> tuple[str, str]:
     return "", ""
 
 
-def _tool(tool_id: str, required: bool) -> dict[str, Any]:
+def _tool(tool_id: str, required: bool, lang: str = "ru") -> dict[str, Any]:
     path = shutil.which(tool_id) or ""
     version = ""
     if tool_id in {"unity", "unreal", "godot", "blender"}:
@@ -267,8 +321,8 @@ def _tool(tool_id: str, required: bool) -> dict[str, Any]:
         "path": path,
         "version": version,
         "url": TOOL_URLS.get(tool_id, ""),
-        "install_hint": INSTALL_HINTS.get(tool_id, ""),
-        "purpose": TOOL_PURPOSE.get(tool_id, ""),
+        "install_hint": (INSTALL_HINTS_EN if lang == "en" else INSTALL_HINTS).get(tool_id, ""),
+        "purpose": (TOOL_PURPOSE_EN if lang == "en" else TOOL_PURPOSE).get(tool_id, ""),
     }
 
 
@@ -531,9 +585,13 @@ def _detect_stack(root: Path) -> dict[str, Any] | None:
     return None
 
 
-def _dependencies(root: Path, stack: dict[str, Any] | None) -> dict[str, Any]:
+def _dependencies(root: Path, stack: dict[str, Any] | None, lang: str = "ru") -> dict[str, Any]:
     if stack is None:
-        return {"installed": None, "marker": "", "hint": "Пустая папка — зависимостей проекта нет."}
+        return {
+            "installed": None,
+            "marker": "",
+            "hint": "Empty folder — the project has no dependencies." if lang == "en" else "Пустая папка — зависимостей проекта нет.",
+        }
     stack_id = stack["id"]
     if stack_id in {"next", "nuxt", "astro", "sveltekit", "vue", "react", "vite", "node"}:
         manager = stack.get("manager") or _node_manager(root)
@@ -547,51 +605,52 @@ def _dependencies(root: Path, stack: dict[str, Any] | None) -> dict[str, Any]:
             "installed": (root / "node_modules").is_dir(),
             "marker": "node_modules",
             "lockfile": lock if (root / lock).is_file() else "",
-            "hint": "" if (root / "node_modules").is_dir() else f"Выполни «{manager} install».",
+            "hint": "" if (root / "node_modules").is_dir() else (f"Run “{manager} install”." if lang == "en" else f"Выполни «{manager} install»."),
         }
     if stack_id in {"django", "fastapi", "flask", "python"}:
         venv = _first_existing([root / ".venv", root / "venv", root / "env"])
         return {
             "installed": bool(venv),
             "marker": venv.name if venv else "",
-            "hint": "" if venv else "Создай .venv и поставь зависимости.",
+            "hint": "" if venv else ("Create .venv and install dependencies." if lang == "en" else "Создай .venv и поставь зависимости."),
         }
     if stack_id == "dotnet":
         assets = list(root.glob("obj/project.assets.json"))
         return {
             "installed": bool(assets),
             "marker": "obj/project.assets.json" if assets else "",
-            "hint": "" if assets else "Выполни «dotnet restore».",
+            "hint": "" if assets else ("Run “dotnet restore”." if lang == "en" else "Выполни «dotnet restore»."),
         }
     if stack_id == "godot":
         return {
             "installed": (root / ".godot").is_dir(),
             "marker": ".godot" if (root / ".godot").is_dir() else "",
-            "hint": "" if (root / ".godot").is_dir() else "Открой проект в Godot один раз для импорта.",
+            "hint": "" if (root / ".godot").is_dir() else ("Open the project in Godot once to import it." if lang == "en" else "Открой проект в Godot один раз для импорта."),
         }
     if stack_id == "unity":
         return {
             "installed": (root / "Library").is_dir(),
             "marker": "Library" if (root / "Library").is_dir() else "",
-            "hint": "" if (root / "Library").is_dir() else "Открой проект в Unity Hub.",
+            "hint": "" if (root / "Library").is_dir() else ("Open the project in Unity Hub." if lang == "en" else "Открой проект в Unity Hub."),
         }
     if stack_id == "unreal":
         return {
             "installed": (root / "Binaries").is_dir() or (root / "Intermediate").is_dir(),
             "marker": "Binaries/Intermediate",
-            "hint": "" if (root / "Binaries").is_dir() else "Собери проект в Unreal Editor.",
+            "hint": "" if (root / "Binaries").is_dir() else ("Build the project in Unreal Editor." if lang == "en" else "Собери проект в Unreal Editor."),
         }
     if stack_id == "roblox":
         return {
             "installed": (root / "Packages").is_dir() or (root / "sourcemap.json").is_file(),
             "marker": "Packages/sourcemap.json",
-            "hint": "" if (root / "Packages").is_dir() else "Запусти Rojo и синхронизируй проект.",
+            "hint": "" if (root / "Packages").is_dir() else ("Start Rojo and sync the project." if lang == "en" else "Запусти Rojo и синхронизируй проект."),
         }
     return {"installed": None, "marker": "", "hint": ""}
 
 
-def detect_project(root: Path) -> dict[str, Any]:
+def detect_project(root: Path, lang: str = "ru") -> dict[str, Any]:
     """Return a complete, UI-friendly readiness snapshot for a project folder."""
+    lang = "en" if str(lang).lower().startswith("en") else "ru"
     root = root.expanduser().resolve()
     stack = _detect_stack(root)
     if stack is None:
@@ -606,36 +665,81 @@ def detect_project(root: Path) -> dict[str, Any]:
             "tools": [],
             "commands": [],
         }
+    if lang == "en":
+        if stack["id"] == "generic":
+            stack["label"] = "No engine"
+        stack["commands"] = [
+            {**item, "label": COMMAND_LABELS_EN.get(str(item.get("label") or ""), str(item.get("label") or ""))}
+            for item in stack.get("commands") or []
+        ]
 
     required = list(dict.fromkeys(stack.get("tools") or []))
-    tools = [_tool(tool_id, True) for tool_id in required]
+    tools = [_tool(tool_id, True, lang) for tool_id in required]
     recommended = ["git"]
     for tool_id in recommended:
         if tool_id not in required:
-            tools.append(_tool(tool_id, False))
+            tools.append(_tool(tool_id, False, lang))
 
     missing = [item for item in tools if item["required"] and not item["installed"]]
-    deps = _dependencies(root, stack)
+    deps = _dependencies(root, stack, lang)
     warnings: list[str] = []
     if stack["id"] == "generic" and not stack["markers"]:
-        warnings.append("В папке нет файлов проекта — это нормально для новой пустой папки.")
+        warnings.append(
+            "There are no project files yet — this is normal for a new empty folder."
+            if lang == "en"
+            else "В папке нет файлов проекта — это нормально для новой пустой папки."
+        )
     if missing:
-        warnings.append("Не хватает инструментов: " + ", ".join(item["name"] for item in missing))
+        prefix = "Missing tools: " if lang == "en" else "Не хватает инструментов: "
+        warnings.append(prefix + ", ".join(item["name"] for item in missing))
     if deps.get("installed") is False:
-        warnings.append("Зависимости проекта ещё не установлены.")
+        warnings.append(
+            "Project dependencies are not installed yet."
+            if lang == "en"
+            else "Зависимости проекта ещё не установлены."
+        )
     if not (root / ".git").is_dir():
-        warnings.append("Git не инициализирован — история и откаты через worktree недоступны.")
+        warnings.append(
+            "Git is not initialized — history and worktree rollbacks are unavailable."
+            if lang == "en"
+            else "Git не инициализирован — история и откаты через worktree недоступны."
+        )
 
     blocked = bool(missing)
     needs_setup = deps.get("installed") is False
     status = "blocked" if blocked else "setup" if needs_setup else "ready"
-    summary = {
-        "blocked": "Проект не запустится: сначала поставь инструменты.",
-        "setup": "Инструменты есть, осталось поставить зависимости.",
-        "ready": "Проект готов к работе.",
-    }[status]
-    if stack["id"] == "generic" and not stack["markers"]:
-        summary = "Пустая папка — можно начинать с нуля."
+    if lang == "en":
+        summary = {
+            "blocked": "The project cannot run yet: install the missing tools first.",
+            "setup": "Tools are ready; install the project dependencies.",
+            "ready": "The project is ready to work.",
+        }[status]
+        if stack["id"] == "generic" and not stack["markers"]:
+            summary = "Empty folder — start from scratch."
+        kova_note = (
+            "Kova works right after installation — it does not need Node.js, "
+            "Python or the project dependencies."
+        )
+        docs = [
+            {"title": "Kova installation", "url": "https://github.com/AlexeyKurgan/Kova#readme"},
+            {"title": "Project documentation", "url": "https://github.com/AlexeyKurgan/Kova/tree/main/docs"},
+        ]
+    else:
+        summary = {
+            "blocked": "Проект не запустится: сначала поставь инструменты.",
+            "setup": "Инструменты есть, осталось поставить зависимости.",
+            "ready": "Проект готов к работе.",
+        }[status]
+        if stack["id"] == "generic" and not stack["markers"]:
+            summary = "Пустая папка — можно начинать с нуля."
+        kova_note = (
+            "Kova работает сразу после установки — ей не нужны Node.js, Python "
+            "или зависимости проекта."
+        )
+        docs = [
+            {"title": "Установка Kova", "url": "https://github.com/AlexeyKurgan/Kova#readme"},
+            {"title": "Документация проекта", "url": "https://github.com/AlexeyKurgan/Kova/tree/main/docs"},
+        ]
 
     return {
         "path": str(root),
@@ -649,11 +753,8 @@ def detect_project(root: Path) -> dict[str, Any]:
         "status": status,
         "summary": summary,
         "kova_ready": True,
-        "kova_note": "Kova работает сразу после установки — ей не нужны Node.js, Python или зависимости проекта.",
-        "docs": [
-            {"title": "Установка Kova", "url": "https://github.com/AlexeyKurgan/Kova#readme"},
-            {"title": "Документация проекта", "url": "https://github.com/AlexeyKurgan/Kova/tree/main/docs"},
-        ],
+        "kova_note": kova_note,
+        "docs": docs,
     }
 
 

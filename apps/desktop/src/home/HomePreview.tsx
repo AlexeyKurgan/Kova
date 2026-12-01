@@ -161,7 +161,10 @@ import { useSpeechRecognition } from "../lib/useSpeechRecognition";
 import { engineBrand } from "../lib/brands";
 import { pickFolder } from "../lib/dialogs";
 import { ENGINE_LABELS } from "../lib/labels";
-import { tp } from "../lib/i18n";
+import { t, tp } from "../lib/i18n";
+
+// Apply the saved UI language before the first render so t() is correct.
+loadAppPreferences();
 import type {
   AssetPassport,
   BlenderStatus,
@@ -271,7 +274,7 @@ const TOOLS: ToolDef[] = [
   },
   {
     id: "team",
-    label: "Команда",
+    label: "Команда проекта",
     hint: "Срезы и синхронизация",
     icon: Users,
     target: "Команда проекта",
@@ -394,7 +397,7 @@ const PRESETS: { id: string; label: string; tools: string[] }[] = [
   },
   {
     id: "team",
-    label: "Команда",
+    label: "Команда проекта",
     tools: ["review", "team", "memory", "diary"],
   },
 ];
@@ -610,6 +613,7 @@ export default function HomePreview() {
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [extraPage, setExtraPage] = useState<ExtraPage>("");
   const [docsFocus, setDocsFocus] = useState<string | null>(null);
+  const [docsVideoFocus, setDocsVideoFocus] = useState<string | null>(null);
   const [packagesQuery, setPackagesQuery] = useState("");
   const [autoCreateTask, setAutoCreateTask] = useState(false);
   const [activeChatId, setActiveChatId] = useState("");
@@ -1272,8 +1276,9 @@ export default function HomePreview() {
     setPanelOpen(window.innerWidth >= 1200);
   };
 
-  const openDocs = (topic?: string) => {
+  const openDocs = (topic?: string, video?: string) => {
     setDocsFocus(topic?.trim() || null);
+    setDocsVideoFocus(video?.trim() || null);
     openExtraPage("docs");
   };
 
@@ -1310,7 +1315,11 @@ export default function HomePreview() {
       if (parsed.protocol !== "kova:") return;
       const kind = parsed.hostname.toLowerCase();
       const id = decodeURIComponent(parsed.pathname.replace(/^\/+/, "")).toLowerCase();
-      if (kind === "docs" || kind === "video") {
+      if (kind === "video") {
+        openDocs(id, id);
+        return;
+      }
+      if (kind === "docs") {
         openDocs(id);
         return;
       }
@@ -2003,12 +2012,12 @@ export default function HomePreview() {
                     type="button"
                     key={item.id}
                     className={`kh-nav-item${active ? " is-active" : ""}`}
-                    title={item.label}
+                    title={t(item.label)}
                     aria-current={active ? "page" : undefined}
                     onClick={() => navigateTo(item.id)}
                   >
                     <Icon size={15} />
-                    <span>{item.label}</span>
+                    <span>{t(item.label)}</span>
                     {item.id === "Задачи" && activeTasks.length > 0 ? (
                       <i className="kh-nav-badge">{activeTasks.length}</i>
                     ) : null}
@@ -2030,7 +2039,7 @@ export default function HomePreview() {
                     }))
                   }
                 >
-                  <span>Инструменты</span>
+                  <span>{t("Инструменты")}</span>
                   <ChevronDown
                     size={12}
                     className={closedGroups.tools ? "is-closed" : ""}
@@ -2060,12 +2069,12 @@ export default function HomePreview() {
                       type="button"
                       key={tool.id}
                       className={`kh-nav-item${active ? " is-active" : ""}`}
-                      title={tool.label}
+                      title={t(tool.label)}
                       aria-current={active ? "page" : undefined}
                       onClick={() => navigateTo(tool.target)}
                     >
                       <Icon size={15} />
-                      <span>{tool.label}</span>
+                      <span>{t(tool.label)}</span>
                       {tool.agent ? <i className="kh-nav-ai">AI</i> : null}
                       {tool.id === "review" && reviewTasks.length > 0 ? (
                         <i className="kh-nav-badge">{reviewTasks.length}</i>
@@ -2090,7 +2099,7 @@ export default function HomePreview() {
                   onClick={() => setCustomizeModal(true)}
                 >
                   <Boxes size={15} />
-                  <span>Все инструменты</span>
+                  <span>{t("Все инструменты")}</span>
                 </button>
               </div>
             </div>
@@ -2117,7 +2126,7 @@ export default function HomePreview() {
                 color="kova"
                 className="kh-icon kh-back"
                 onClick={canvasTaskId ? closeTaskCanvas : goHome}
-                aria-label={canvasTaskId ? "Назад" : "На главную"}
+                aria-label={canvasTaskId ? t("Назад") : t("На главную")}
               >
                 <ArrowLeft size={17} />
               </ActionIcon>
@@ -2128,45 +2137,45 @@ export default function HomePreview() {
             <ChevronDown size={12} className="kh-breadcrumb-sep" />
             <b>
               {canvasTaskId
-                ? canvasTask?.title ?? "Задача"
+                ? canvasTask?.title ?? t("Задача")
                 : chatMode
-                  ? "Чат"
+                  ? t("Чат")
                   : tasksOpen
-                    ? "Задачи"
+                    ? t("Задачи")
                     : filesOpen
-                      ? "Файлы"
+                      ? t("Файлы")
                       : memoryOpen
-                        ? "Память"
+                        ? t("Память")
                         : agentsOpen
-                          ? "Агенты"
+                          ? t("Агенты")
                           : assetsOpen
-                            ? "Ассеты"
+                            ? t("Ассеты")
                             : reviewOpen
-                              ? "Review"
+                              ? t("Review")
                               : snapshotsOpen
-                                ? "Снапшоты"
+                                ? t("Снапшоты")
                                 : teamOpen
-                                  ? "Команда"
+                                  ? t("Команда проекта")
                                   : safetyOpen
-                                    ? "Защита"
+                                    ? t("Защита")
                                     : extraPage
-                                      ? EXTRA_LABELS[extraPage]
+                                      ? t(EXTRA_LABELS[extraPage])
                                       : workflowsOpen
-                                    ? "Workflows"
-                                    : "Главная"}
+                                    ? t("Workflows")
+                                    : t("Главная")}
             </b>
           </div>
           <button
             type="button"
             className="kh-search"
-            title="Поиск и команды"
+            title={t("Поиск и команды")}
             onClick={() => {
               setPaletteQuery("");
               setPaletteOpen(true);
             }}
           >
             <Search size={15} />
-            <span>Поиск и команды</span>
+            <span>{t("Поиск и команды")}</span>
             <kbd>Ctrl K</kbd>
           </button>
           <div className="kh-top-actions">
@@ -2174,8 +2183,8 @@ export default function HomePreview() {
               <Tooltip
                 label={
                   toolIds.includes(currentScreenTool.id)
-                    ? "Убрать из меню"
-                    : "Показать в меню"
+                    ? t("Убрать из меню")
+                    : t("Показать в меню")
                 }
               >
                 <ActionIcon
@@ -2185,8 +2194,8 @@ export default function HomePreview() {
                   onClick={() => toggleTool(currentScreenTool.id)}
                   aria-label={
                     toolIds.includes(currentScreenTool.id)
-                      ? "Убрать из меню"
-                      : "Показать в меню"
+                      ? t("Убрать из меню")
+                      : t("Показать в меню")
                   }
                 >
                   {toolIds.includes(currentScreenTool.id) ? (
@@ -2202,7 +2211,7 @@ export default function HomePreview() {
                 variant="subtle"
                 color="gray"
                 className="kh-icon"
-                aria-label="Уведомления"
+                aria-label={t("Уведомления")}
                 onClick={() => setNotificationsOpen(true)}
               >
                 <Bell size={17} />
@@ -2220,13 +2229,13 @@ export default function HomePreview() {
                 {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               </ActionIcon>
             </Tooltip>
-            <Tooltip label="Настройки">
+            <Tooltip label={t("Настройки")}>
               <ActionIcon
                 variant="subtle"
                 color="gray"
                 className="kh-icon"
                 onClick={() => openExtraPage("settings")}
-                aria-label="Настройки"
+                aria-label={t("Настройки")}
               >
                 <Settings size={17} />
               </ActionIcon>
@@ -2238,7 +2247,7 @@ export default function HomePreview() {
                 color="kova"
                 className="kh-icon"
                 onClick={() => setPanelOpen((value) => !value)}
-                aria-label={panelOpen ? "Скрыть боковую панель" : "Показать боковую панель"}
+                aria-label={panelOpen ? t("Скрыть боковую панель") : t("Показать боковую панель")}
               >
                 {panelOpen ? <PanelRightClose size={17} /> : <PanelRightOpen size={17} />}
               </ActionIcon>
@@ -2365,7 +2374,7 @@ export default function HomePreview() {
                   }}
                 />
               ) : extraPage === "docs" ? (
-                <DocsScreen onStartOnboarding={restartOnboarding} focusTopic={docsFocus} />
+                <DocsScreen onStartOnboarding={restartOnboarding} focusTopic={docsFocus} focusVideo={docsVideoFocus} />
               ) : extraPage === "settings" ? (
                 <SettingsPage
                   onChatPreferences={setChatPreferences}
@@ -2395,10 +2404,9 @@ export default function HomePreview() {
                   <span className="kh-live-dot" />
                   {project.project.name} · {ENGINE_LABELS[project.project.engine]}
                 </span>
-                <h1>Что делаем сегодня?</h1>
+                <h1>{t("Что делаем сегодня?")}</h1>
                 <p>
-                  Опиши идею, задачу или изменение. Kova уже знает проект и подключит нужные
-                  инструменты.
+                  {t("Опиши идею, задачу или изменение. Kova уже знает проект и подключит нужные инструменты.")}
                 </p>
 
                 <ProjectReadinessCard
@@ -2418,7 +2426,7 @@ export default function HomePreview() {
                     minRows={2}
                     maxRows={6}
                     variant="unstyled"
-                    placeholder="Например: проверь ассет, разбери задачу или предложи план на неделю…"
+                    placeholder={t("Например: проверь ассет, разбери задачу или предложи план на неделю…")}
                     classNames={{ input: "kh-composer-input" }}
                   />
                   {homePending.length ? (
@@ -2683,21 +2691,21 @@ export default function HomePreview() {
                 <div className="kh-quick">
                   <button type="button" onClick={() => ask("Напомни проект: что это, что сделано и что дальше.")}>
                     <Wand2 size={13} />
-                    Напомни проект
+                    {t("Напомни проект")}
                   </button>
                   <button type="button" onClick={() => ask("Что делать дальше? Предложи следующий шаг с критериями.")}>
                     <ArrowUp size={13} />
-                    Что дальше?
+                    {t("Что дальше?")}
                   </button>
                   <button type="button" onClick={() => ask("Предложи план задач на ближайший этап.")}>
                     <ListChecks size={13} />
-                    Предложи план
+                    {t("Предложи план")}
                   </button>
                 </div>
               </section>
 
               <section className="kh-quick-actions" aria-label="Быстрые действия">
-                <span>Быстро</span>
+                <span>{t("Быстро")}</span>
                 <div>
                   <button
                     type="button"
@@ -2707,15 +2715,15 @@ export default function HomePreview() {
                     }}
                   >
                     <ListChecks size={14} />
-                    Создать задачу
+                    {t("Создать задачу")}
                   </button>
                   <button type="button" onClick={() => openAssets()}>
                     <BoxIcon size={14} />
-                    Импорт ассета
+                    {t("Импорт ассета")}
                   </button>
                   <button type="button" onClick={() => openSnapshots()}>
                     <Camera size={14} />
-                    Снапшот
+                    {t("Снапшот")}
                   </button>
                   {project?.project.engine === "blender" ? (
                     <button type="button" onClick={() => openAssets()}>
@@ -2729,10 +2737,10 @@ export default function HomePreview() {
               <section className="kh-tools-section">
                 <div className="kh-tools-head">
                   <div>
-                    <h2>Мои инструменты</h2>
+                    <h2>{t("Мои инструменты")}</h2>
                     <span>
-                      {toolIds.length} в меню · {activeTasks.length} в работе ·{" "}
-                      {reviewTasks.length} на ревью · {assets.length}{" "}
+                      {toolIds.length} {t("в меню")} · {activeTasks.length} {t("в работе")} ·{" "}
+                      {reviewTasks.length} {t("на ревью")} · {assets.length}{" "}
                       {tp(assets.length, ["ассет", "ассета", "ассетов"], "asset", "assets")}
                     </span>
                   </div>
@@ -2763,25 +2771,25 @@ export default function HomePreview() {
                         </Tooltip>
                       </>
                     ) : (
-                      <Tooltip label="Настроить меню">
+                      <Tooltip label={t("Настроить меню")}>
                         <ActionIcon
                           variant="subtle"
                           color="kova"
                           size="md"
                           onClick={() => setCustomizing(true)}
-                          aria-label="Настроить меню"
+                          aria-label={t("Настроить меню")}
                         >
                           <SlidersHorizontal size={17} />
                         </ActionIcon>
                       </Tooltip>
                     )}
-                    <Tooltip label="Все инструменты">
+                    <Tooltip label={t("Все инструменты")}>
                       <ActionIcon
                         variant="subtle"
                         color="kova"
                         size="md"
                         onClick={() => setCustomizeModal(true)}
-                        aria-label="Все инструменты"
+                        aria-label={t("Все инструменты")}
                       >
                         <Boxes size={17} />
                       </ActionIcon>
@@ -3005,7 +3013,7 @@ export default function HomePreview() {
           ) : null}
         </div>
         <div className="kh-modal-actions kh-tool-picker-foot">
-          <span>{toolIds.length} в меню · быстрые действия всегда на Главной</span>
+          <span>{toolIds.length} {t("в меню")} · {t("быстрые действия всегда на Главной")}</span>
           <Button
             color="kova"
             onClick={() => {
@@ -3233,7 +3241,7 @@ function SortableTool({
           className="kh-drag"
           {...attributes}
           {...listeners}
-          aria-label="Перетащить"
+          aria-label={t("Перетащить")}
         >
           <GripVertical size={14} />
         </button>
@@ -3243,8 +3251,8 @@ function SortableTool({
           <Icon size={17} />
         </span>
         <span className="kh-tool-copy">
-          <b>{tool.label}</b>
-          <small>{tool.hint}</small>
+          <b>{t(tool.label)}</b>
+          <small>{t(tool.hint)}</small>
         </span>
         {tool.agent ? <Badge size="xs" variant="light" color="kova">AI</Badge> : null}
         {count ? <span className="kh-tool-count">{count}</span> : null}

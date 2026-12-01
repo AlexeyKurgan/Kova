@@ -45,4 +45,4 @@ def test_links_guide_lists_valid_targets() -> None:
     text = links_guide()
     assert "kova://docs/readiness" in text
     assert "kova://screen/agents" in text
-    assert "Видео пока нет" in text
+    assert "kova://video/readiness" in text

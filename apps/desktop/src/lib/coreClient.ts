@@ -111,7 +111,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const response = await fetch(`${CORE_URL}${path}`, { ...init, headers });
+  const response = await fetch(`${CORE_URL}${path}`, {
+    cache: "no-store",
+    ...init,
+    headers,
+  });
   if (!response.ok) {
     let detail = `${init.method ?? "GET"} ${path}: ${response.status}`;
     try {

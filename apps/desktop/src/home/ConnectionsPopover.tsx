@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { t } from "../lib/i18n";
 import { ActionIcon, Popover } from "@mantine/core";
 import {
   Box,
@@ -173,10 +174,10 @@ export default function ConnectionsPopover({
           type="button"
           className={`kh-connections-trigger${coreOnline ? " is-online" : " is-offline"}`}
           onClick={() => setOpened((value) => !value)}
-          title="Подключения проекта"
+          title={t("Подключения проекта")}
         >
           <i />
-          <span>Подключения</span>
+          <span>{t("Подключения")}</span>
           <small>
             {healthy}/{rows.length}
           </small>
@@ -185,7 +186,7 @@ export default function ConnectionsPopover({
       <Popover.Dropdown className="kh-connections-popover">
         <div className="kh-connections-head">
           <div>
-            <b>Подключения</b>
+            <b>{t("Подключения")}</b>
             <span>{project?.project.name ?? "Проект не открыт"}</span>
           </div>
           <ActionIcon

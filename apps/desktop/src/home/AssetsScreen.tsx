@@ -23,6 +23,7 @@ import {
   TriangleAlert,
   Upload,
 } from "lucide-react";
+import { t } from "../lib/i18n";
 import { Badge, Button, Modal, MultiSelect } from "@mantine/core";
 import { useConfirm } from "../components/ConfirmProvider";
 import {
@@ -588,12 +589,11 @@ export default function AssetsScreen({
         <div>
           <span className="kh-eyebrow">
             <Box size={13} />
-            БИБЛИОТЕКА
+            {t("БИБЛИОТЕКА")}
           </span>
-          <h1>Ассеты</h1>
+          <h1>{t("Ассеты")}</h1>
           <p>
-            Модели, текстуры, анимации и звук проекта. Ассет хранит версии,
-            проверки и связи с задачами.
+            {t("Модели, текстуры, анимации и звук проекта. Ассет хранит версии, проверки и связи с задачами.")}
           </p>
         </div>
         <Button
@@ -602,7 +602,7 @@ export default function AssetsScreen({
           disabled={importing}
           onClick={() => void runImport()}
         >
-          {importing ? "Импорт…" : "Импортировать"}
+          {importing ? t("Импорт…") : t("Импортировать")}
         </Button>
       </header>
 
@@ -616,15 +616,15 @@ export default function AssetsScreen({
             type="search"
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск ассетов…"
+            placeholder={t("Поиск ассетов…")}
           />
         </label>
         <select
           value={typeFilter}
           onChange={(event) => setTypeFilter(event.currentTarget.value)}
-          aria-label="Тип"
+          aria-label={t("Тип")}
         >
-          <option value="all">Все типы</option>
+          <option value="all">{t("Все типы")}</option>
           {TYPE_ORDER.map((type) => (
             <option value={type} key={type}>
               {ASSET_TYPE_LABELS[type] ?? type}
@@ -634,9 +634,9 @@ export default function AssetsScreen({
         <select
           value={engineFilter}
           onChange={(event) => setEngineFilter(event.currentTarget.value)}
-          aria-label="Движок"
+          aria-label={t("Движок")}
         >
-          <option value="all">Все движки</option>
+          <option value="all">{t("Все движки")}</option>
           {engines.map((engine) => (
             <option value={engine} key={engine}>
               {ENGINE_LABELS[engine as Engine]}
@@ -646,9 +646,9 @@ export default function AssetsScreen({
         <select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.currentTarget.value)}
-          aria-label="Статус"
+          aria-label={t("Статус")}
         >
-          <option value="all">Все статусы</option>
+          <option value="all">{t("Все статусы")}</option>
           {(["draft", "review", "accepted", "archived"] as AssetVersionStatus[]).map(
             (status) => (
               <option value={status} key={status}>
@@ -660,18 +660,18 @@ export default function AssetsScreen({
         <select
           value={sort}
           onChange={(event) => setSort(event.currentTarget.value)}
-          aria-label="Сортировка"
+          aria-label={t("Сортировка")}
         >
-          <option value="recent">Последние</option>
-          <option value="name">По имени</option>
-          <option value="size">По размеру</option>
+          <option value="recent">{t("Последние")}</option>
+          <option value="name">{t("По имени")}</option>
+          <option value="size">{t("По размеру")}</option>
         </select>
         <div className="kh-assets-view">
           <button
             type="button"
             className={view === "grid" ? "is-active" : ""}
             onClick={() => setView("grid")}
-            title="Сетка"
+            title={t("Сетка")}
           >
             <LayoutGrid size={15} />
           </button>
@@ -679,7 +679,7 @@ export default function AssetsScreen({
             type="button"
             className={view === "list" ? "is-active" : ""}
             onClick={() => setView("list")}
-            title="Список"
+            title={t("Список")}
           >
             <List size={15} />
           </button>
@@ -689,15 +689,15 @@ export default function AssetsScreen({
       {filtered.length === 0 ? (
         <div className="kh-assets-empty">
           <Box size={42} strokeWidth={1.1} />
-          <b>{assets.length ? "Ничего не найдено" : "Библиотека пока пуста"}</b>
+          <b>{assets.length ? t("Ничего не найдено") : t("Библиотека пока пуста")}</b>
           <span>
             {assets.length
-              ? "Попробуй другой запрос или сбрось фильтры."
-              : "Импортируй первый ассет — Kova сохранит версии и проверки."}
+              ? t("Попробуй другой запрос или сбрось фильтры.")
+              : t("Импортируй первый ассет — Kova сохранит версии и проверки.")}
           </span>
           {!assets.length ? (
             <Button color="kova" size="xs" onClick={() => void runImport()}>
-              Импортировать ассет
+              {t("Импортировать ассет")}
             </Button>
           ) : null}
         </div>
@@ -763,7 +763,7 @@ export default function AssetsScreen({
             <span>Ассет</span>
             <span>Тип</span>
             <span>Статус</span>
-            <span>Размер</span>
+            <span>{t("Размер")}</span>
             <span>Обновлён</span>
             <span>Задачи</span>
             <span />
@@ -837,7 +837,7 @@ export default function AssetsScreen({
                     const Icon = typeIcon(selected.type);
                     return <Icon size={38} strokeWidth={1.1} />;
                   })()}
-                  <span>Превью ещё нет</span>
+                  <span>{t("Превью ещё нет")}</span>
                 </div>
               )}
               {has3d ? (
@@ -862,7 +862,7 @@ export default function AssetsScreen({
             <div className="kh-asset-detail-path">
               <code>{selected.path}</code>
               <button type="button" onClick={() => onOpenFile(selected.path)}>
-                Открыть в файлах →
+                {t("Открыть в файлах")} →
               </button>
             </div>
 
@@ -874,7 +874,7 @@ export default function AssetsScreen({
                 loading={busy === "checks"}
                 onClick={() => void runChecks()}
               >
-                Проверить
+                {t("Проверить")}
               </Button>
               <Button
                 variant="default"
@@ -883,7 +883,7 @@ export default function AssetsScreen({
                 loading={busy === "version"}
                 onClick={() => void addVersion()}
               >
-                Новая версия
+                {t("Новая версия")}
               </Button>
               <Button
                 variant="default"
@@ -892,7 +892,7 @@ export default function AssetsScreen({
                 loading={busy === "duplicate"}
                 onClick={() => void duplicate()}
               >
-                Дублировать
+                {t("Дублировать")}
               </Button>
               <Button
                 variant="subtle"
@@ -902,7 +902,7 @@ export default function AssetsScreen({
                 loading={busy === "delete"}
                 onClick={() => void remove()}
               >
-                Удалить
+                {t("Удалить")}
               </Button>
             </div>
 
@@ -910,11 +910,11 @@ export default function AssetsScreen({
               <section className="kh-asset-panel">
                 <h3>
                   <History size={14} />
-                  Паспорт
+                  {t("Паспорт")}
                 </h3>
                 <div className="kh-asset-provenance">
                   <div>
-                    <span>Происхождение</span>
+                    <span>{t("Происхождение")}</span>
                     <b>{selected.origin || "—"}</b>
                   </div>
                   <div>
@@ -922,7 +922,7 @@ export default function AssetsScreen({
                     <b>{selected.agent || selected.human_author || "Не указан"}</b>
                   </div>
                   <div>
-                    <span>Лицензия</span>
+                    <span>{t("Лицензия")}</span>
                     <b>{selected.license || "Не указана"}</b>
                   </div>
                   <div>
@@ -950,7 +950,7 @@ export default function AssetsScreen({
                     />
                   </label>
                   <label>
-                    <span>Лицензия</span>
+                    <span>{t("Лицензия")}</span>
                     <input
                       value={licenseDraft}
                       onChange={(event) => setLicenseDraft(event.currentTarget.value)}
@@ -963,22 +963,22 @@ export default function AssetsScreen({
                     loading={detailsBusy}
                     onClick={() => void saveDetails()}
                   >
-                    Сохранить
+                    {t("Сохранить")}
                   </Button>
                 </div>
               </section>
 
               <section className="kh-asset-panel">
-                <h3>Метрики</h3>
+                <h3>{t("Метрики")}</h3>
                 <div className="kh-asset-metrics">
                   {METRIC_ROWS.map(([key, label]) => (
                     <div key={key}>
-                      <span>{label}</span>
+                      <span>{t(label)}</span>
                       <b>{selected.metrics[key] ?? "—"}</b>
                     </div>
                   ))}
                   <div>
-                    <span>Размер</span>
+                    <span>{t("Размер")}</span>
                     <b>{formatBytes(selected.file_size)}</b>
                   </div>
                 </div>
@@ -987,12 +987,12 @@ export default function AssetsScreen({
 
             <div className="kh-asset-detail-columns">
               <section className="kh-asset-panel">
-                <h3>Связи</h3>
+                <h3>{t("Связи")}</h3>
                 <MultiSelect
                   data={tasks.map((task) => ({ value: task.id, label: task.title }))}
                   value={selected.task_ids}
                   searchable
-                  placeholder="Связать с задачами"
+                  placeholder={t("Связать с задачами")}
                   disabled={busy === "tasks"}
                   onChange={(value) => void linkTasks(value)}
                   classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
@@ -1015,7 +1015,7 @@ export default function AssetsScreen({
               </section>
 
               <section className="kh-asset-panel">
-                <h3>Проверки</h3>
+                <h3>{t("Проверки")}</h3>
                 {checks.length ? (
                   <div className="kh-asset-checks">
                     {checks.map((check) => (
@@ -1038,7 +1038,7 @@ export default function AssetsScreen({
                     ))}
                   </div>
                 ) : (
-                  <small>Проверок пока нет. Запусти «Проверить».</small>
+                  <small>{t("Проверок пока нет. Запусти «Проверить».")}</small>
                 )}
               </section>
             </div>
@@ -1257,7 +1257,7 @@ export default function AssetsScreen({
                         className={diffMode === "metrics" ? "is-active" : ""}
                         onClick={() => setDiffMode("metrics")}
                       >
-                        Метрики
+                        {t("Метрики")}
                       </button>
                       <button
                         type="button"
@@ -1306,7 +1306,7 @@ export default function AssetsScreen({
                           left === null || right === null ? null : right - left;
                         return (
                           <div key={key}>
-                            <span>{label}</span>
+                            <span>{t(label)}</span>
                             <span>{left ?? "—"}</span>
                             <span>{right ?? "—"}</span>
                             <span
@@ -1328,7 +1328,7 @@ export default function AssetsScreen({
                         );
                       })}
                       <div>
-                        <span>Размер файла</span>
+                        <span>{t("Размер файла")}</span>
                         <span>{formatBytes(versionA?.file_size ?? 0)}</span>
                         <span>{formatBytes(versionB?.file_size ?? 0)}</span>
                         <span

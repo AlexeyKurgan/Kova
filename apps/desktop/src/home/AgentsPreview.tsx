@@ -22,6 +22,7 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
+import { t } from "../lib/i18n";
 import ProviderIcon from "../components/ProviderIcon";
 import { useConfirm } from "../components/ConfirmProvider";
 import { providerBrand } from "../lib/brands";
@@ -427,12 +428,11 @@ export default function AgentsPreview({
         <div>
           <span className="kh-eyebrow">
             <Bot size={13} />
-            ИНСТРУМЕНТЫ
+            {t("ИНСТРУМЕНТЫ")}
           </span>
-          <h1>Агенты</h1>
+          <h1>{t("Агенты")}</h1>
           <p>
-            Модель, effort и статус провайдеров. Для конкретной задачи профиль
-            можно переопределить в Task Canvas.
+            {t("Модель, effort и статус провайдеров. Для конкретной задачи профиль можно переопределить в Task Canvas.")}
           </p>
           <button
             type="button"
@@ -440,7 +440,7 @@ export default function AgentsPreview({
             onClick={() => setHelpOpen(true)}
           >
             <CircleHelp size={12} />
-            Не видит CLI?
+            {t("Не видит CLI?")}
           </button>
         </div>
         <div className="kh-agents-actions">
@@ -452,7 +452,7 @@ export default function AgentsPreview({
                 leftSection={<Plus size={13} />}
                 rightSection={<ChevronDown size={12} />}
               >
-                Добавить
+                {t("Добавить")}
               </Button>
             </Menu.Target>
             <Menu.Dropdown className="kh-menu kh-add-menu">
@@ -526,14 +526,14 @@ export default function AgentsPreview({
             disabled={!project}
             onClick={() => void applySafeDefaults()}
           >
-            Настроить за меня
+            {t("Настроить за меня")}
           </Button>
-          <Tooltip label="Обновить данные">
+          <Tooltip label={t("Обновить данные")}>
             <ActionIcon
               variant="default"
               size={30}
               loading={refreshing}
-              aria-label="Обновить данные"
+              aria-label={t("Обновить данные")}
               onClick={() => void refreshAll()}
             >
               <RefreshCw size={14} />
@@ -548,7 +548,7 @@ export default function AgentsPreview({
           <span>{notice}</span>
           {noticeHelp ? (
             <button type="button" onClick={() => setHelpOpen(true)}>
-              Как исправить
+              {t("Как исправить")}
             </button>
           ) : null}
         </div>
@@ -571,7 +571,7 @@ export default function AgentsPreview({
             onClick={() => setTab(id)}
           >
             <Icon size={14} />
-            {label}
+            {t(label)}
             {id === "routing" && routing.rules.length + routing.roles.length > 0 ? (
               <i>{routing.rules.length + routing.roles.length}</i>
             ) : null}
@@ -653,29 +653,29 @@ export default function AgentsPreview({
                   <b>{provider.name}</b>
                   <small>
                     {provider.kind === "api" ? "API" : "CLI"} ·{" "}
-                    {provider.installed ? "доступен" : "не найден"}
+                    {provider.installed ? t("доступен") : t("не найден")}
                     {provider.version ? ` · ${provider.version}` : ""}
                   </small>
                 </div>
                 {main ? (
                   <span className="kh-agent-default">
                     <Star size={11} />
-                    Основной
+                    {t("Основной")}
                   </span>
                 ) : null}
               </div>
 
               {provider.kind !== "api" && !provider.installed ? (
                 <div className="kh-agent-setup">
-                  <b>Как подключить</b>
+                  <b>{t("Как подключить")}</b>
                   {provider.install_command ? (
                     <button
                       type="button"
                       className="kh-agent-setup-row"
                       onClick={() => void copy(provider.install_command)}
-                      title="Скопировать команду установки"
+                      title={t("Скопировать команду установки")}
                     >
-                      <span>Установка</span>
+                      <span>{t("Установка")}</span>
                       <code>{provider.install_command}</code>
                       {copied === provider.install_command ? (
                         <Check size={12} />
@@ -689,9 +689,9 @@ export default function AgentsPreview({
                       type="button"
                       className="kh-agent-setup-row"
                       onClick={() => void copy(provider.auth_command)}
-                      title="Скопировать команду авторизации"
+                      title={t("Скопировать команду авторизации")}
                     >
-                      <span>Вход</span>
+                      <span>{t("Вход")}</span>
                       <code>{provider.auth_command}</code>
                       {copied === provider.auth_command ? (
                         <Check size={12} />
@@ -706,13 +706,12 @@ export default function AgentsPreview({
                       className="kh-agent-setup-docs"
                       onClick={() => void openUrl(provider.url)}
                     >
-                      Документация и установка
+                      {t("Документация и установка")}
                       <ExternalLink size={12} />
                     </button>
                   ) : null}
                   <small>
-                    После установки полностью перезапусти Kova — PATH читается
-                    при старте.
+                    {t("После установки полностью перезапусти Kova — PATH читается при старте.")}
                   </small>
                 </div>
               ) : null}
@@ -723,21 +722,21 @@ export default function AgentsPreview({
                 disabled={!provider.installed || !provider.models.length}
                 onClick={() => setModelPickerProvider(provider)}
               >
-                <span>Модель и рассуждение</span>
-                <b>{provider.default_model || "Выбери модель"}</b>
+                <span>{t("Модель и рассуждение")}</span>
+                <b>{provider.default_model || t("Выбери модель")}</b>
                 <small>
-                  {provider.default_effort || "auto"} · {provider.models.length} моделей
+                  {provider.default_effort || "auto"} · {provider.models.length} {t("моделей")}
                 </small>
                 <ChevronDown size={14} />
               </button>
 
               <div className="kh-agent-meta">
-                <span>{provider.models.length} моделей</span>
+                <span>{provider.models.length} {t("моделей")}</span>
                 <span>
-                  timeout {Math.round((provider.timeout || 0) / 60)} мин
+                  timeout {Math.round((provider.timeout || 0) / 60)} {t("мин")}
                 </span>
                 {provider.token_budget > 0 ? (
-                  <span>бюджет {provider.token_budget.toLocaleString("ru-RU")}</span>
+                  <span>{t("бюджет")} {provider.token_budget.toLocaleString("ru-RU")}</span>
                 ) : null}
                 {provider.path ? (
                   <span className="kh-agent-path" title={provider.path}>
@@ -762,7 +761,7 @@ export default function AgentsPreview({
                       )
                     }
                   >
-                    Сделать основным
+                    {t("Сделать основным")}
                   </Button>
                 ) : null}
                 <Button
@@ -778,7 +777,7 @@ export default function AgentsPreview({
                     )
                   }
                 >
-                  {provider.enabled ? "Выключить" : "Включить"}
+                  {provider.enabled ? t("Выключить") : t("Включить")}
                 </Button>
                 <Button
                   variant="default"
@@ -787,7 +786,7 @@ export default function AgentsPreview({
                   loading={busy === `check-${provider.id}`}
                   onClick={() => void check(provider)}
                 >
-                  Проверить
+                  {t("Проверить")}
                 </Button>
                 <Button
                   variant={expanded === provider.id ? "light" : "subtle"}
@@ -799,15 +798,15 @@ export default function AgentsPreview({
                     )
                   }
                 >
-                  Настроить
+                  {t("Настроить")}
                 </Button>
                 {!provider.builtin ? (
                   <ActionIcon
                     variant="subtle"
                     color="red"
                     size="sm"
-                    title="Удалить провайдера"
-                    aria-label="Удалить провайдера"
+                    title={t("Удалить провайдера")}
+                    aria-label={t("Удалить провайдера")}
                     onClick={() => void removeProvider(provider)}
                   >
                     <Trash2 size={13} />
@@ -826,9 +825,7 @@ export default function AgentsPreview({
       <div className="kh-agents-foot">
         <Settings2 size={14} />
         <span>
-          Установил CLI? Перезапусти Kova — PATH читается при старте, «Обновить»
-          его не перечитывает. API-ключ хранится локально и не показывается после
-          сохранения. MCP-серверы подключаются пакетами с типом «MCP».
+          {t("Установил CLI? Перезапусти Kova — PATH читается при старте, «Обновить» его не перечитывает. API-ключ хранится локально и не показывается после сохранения. MCP-серверы подключаются пакетами с типом «MCP».")}
         </span>
       </div>
         </>
@@ -916,7 +913,7 @@ export default function AgentsPreview({
                   disabled={routingBusy || !ruleTag.trim()}
                   onClick={() => void addRule()}
                 >
-                  Добавить правило
+                  {t("Добавить")} правило
                 </Button>
               </div>
             </section>
@@ -1000,7 +997,7 @@ export default function AgentsPreview({
                   disabled={routingBusy || !roleName.trim()}
                   onClick={() => void addRole()}
                 >
-                  Добавить роль
+                  {t("Добавить")} роль
                 </Button>
               </div>
             </section>
@@ -1130,7 +1127,7 @@ export default function AgentsPreview({
                   loading={slotsBusy}
                   onClick={() => void applySafeDefaults()}
                 >
-                  Настроить за меня
+                  {t("Настроить за меня")}
                 </Button>
               </div>
             </>

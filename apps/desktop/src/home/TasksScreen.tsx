@@ -32,7 +32,7 @@ import {
   TASK_STATUS_LABELS,
   TASK_TYPE_LABELS,
 } from "../lib/labels";
-import { tp } from "../lib/i18n";
+import { t, tp } from "../lib/i18n";
 import type {
   Engine,
   ProjectResponse,
@@ -393,12 +393,11 @@ export default function TasksScreen({
         <div>
           <span className="kh-eyebrow">
             <ClipboardList size={13} />
-            РАБОТА
+            {t("РАБОТА")}
           </span>
-          <h1>Задачи</h1>
+          <h1>{t("Задачи")}</h1>
           <p>
-            Всё, что в работе, ждёт проверки или уже готово. Открой задачу — Кова
-            продолжит на канвасе.
+            {t("Всё, что в работе, ждёт проверки или уже готово. Открой задачу — Кова продолжит на канвасе.")}
           </p>
         </div>
         <div className="kh-tasks-head-actions">
@@ -409,7 +408,7 @@ export default function TasksScreen({
               onClick={() => setView("list")}
             >
               <List size={13} />
-              Список
+              {t("Список")}
             </button>
             <button
               type="button"
@@ -417,7 +416,7 @@ export default function TasksScreen({
               onClick={() => setView("flow")}
             >
               <GitBranch size={13} />
-              Поток
+              {t("Поток")}
             </button>
           </div>
           <Button
@@ -425,7 +424,7 @@ export default function TasksScreen({
             leftSection={<Workflow size={15} />}
             onClick={onOpenWorkflows}
           >
-            Шаблоны
+            {t("Шаблоны")}
           </Button>
           <Button
             variant="default"
@@ -436,7 +435,7 @@ export default function TasksScreen({
               void loadTrash();
             }}
           >
-            Корзина
+            {t("Корзина")}
           </Button>
           <Button
             color="kova"
@@ -454,7 +453,7 @@ export default function TasksScreen({
               setModalOpen(true);
             }}
           >
-            Новая задача
+            {t("Новая задача")}
           </Button>
         </div>
       </header>
@@ -470,16 +469,16 @@ export default function TasksScreen({
           <input
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск задач…"
+            placeholder={t("Поиск задач…")}
           />
           {query ? (
-            <button type="button" onClick={() => setQuery("")} aria-label="Очистить">
+            <button type="button" onClick={() => setQuery("")} aria-label={t("Очистить")}>
               <X size={12} />
             </button>
           ) : null}
         </label>
         <select value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="all">Все статусы</option>
+          <option value="all">{t("Все статусы")}</option>
           {STATUS_OPTIONS.map((option) => (
             <option value={option.value} key={option.value}>
               {option.label}
@@ -487,7 +486,7 @@ export default function TasksScreen({
           ))}
         </select>
         <select value={type} onChange={(event) => setType(event.target.value)}>
-          <option value="all">Все типы</option>
+          <option value="all">{t("Все типы")}</option>
           {TYPE_OPTIONS.map((option) => (
             <option value={option.value} key={option.value}>
               {option.label}
@@ -495,16 +494,16 @@ export default function TasksScreen({
           ))}
         </select>
         <select value={sort} onChange={(event) => setSort(event.target.value)}>
-          <option value="updated">Последние</option>
-          <option value="created">Сначала новые</option>
-          <option value="title">По названию</option>
+          <option value="updated">{t("Последние")}</option>
+          <option value="created">{t("Сначала новые")}</option>
+          <option value="title">{t("По названию")}</option>
         </select>
       </div>
 
       {error && !modalOpen ? (
         <div className="kh-tasks-error">
           <span>{error}</span>
-          <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+          <button type="button" onClick={() => setError("")} aria-label={t("Закрыть")}>
             <X size={13} />
           </button>
         </div>
@@ -512,21 +511,21 @@ export default function TasksScreen({
 
       <div className="kh-tasks-summary">
         <span>
-          {filtered.length} из {tasks.length} задач
+          {filtered.length} {t("из")} {tasks.length} {t("задач")}
         </span>
         <span>
-          {activeCount} в работе · {reviewCount} на ревью
+          {activeCount} {t("в работе")} · {reviewCount} {t("на ревью")}
         </span>
       </div>
 
       {filtered.length === 0 ? (
         <div className="kh-tasks-empty">
           <ClipboardList size={24} />
-          <b>{tasks.length === 0 ? "Задач пока нет" : "Ничего не найдено"}</b>
+          <b>{tasks.length === 0 ? t("Задач пока нет") : t("Ничего не найдено")}</b>
           <span>
             {tasks.length === 0
-              ? "Создай первую задачу или запусти готовый Workflow."
-              : "Попробуй другой запрос или сбрось фильтры."}
+              ? t("Создай первую задачу или запусти готовый Workflow.")
+              : t("Попробуй другой запрос или сбрось фильтры.")}
           </span>
           <div>
             <Button
@@ -537,7 +536,7 @@ export default function TasksScreen({
                 setType("all");
               }}
             >
-              Сбросить фильтры
+              {t("Сбросить фильтры")}
             </Button>
           </div>
         </div>
@@ -561,7 +560,7 @@ export default function TasksScreen({
                       <b>{module}</b>
                       <span>{rows.length}</span>
                       <small>
-                        {finished}/{rows.length} готово
+                        {finished}/{rows.length} {t("готово")}
                       </small>
                       <ChevronDown className={closed ? "is-closed" : ""} size={14} />
                     </button>
@@ -580,15 +579,15 @@ export default function TasksScreen({
       <Modal
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
-        title="Новая задача"
+        title={t("Новая задача")}
         centered
         size="md"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <div className="kh-task-form">
           <TextInput
-            label="Название"
-            placeholder="Например: Меч для босса"
+            label={t("Название")}
+            placeholder={t("Например: Меч для босса")}
             value={draft.title}
             onChange={(event) =>
               setDraft((value) => ({ ...value, title: event.currentTarget.value }))
@@ -596,7 +595,7 @@ export default function TasksScreen({
             data-autofocus
           />
           <Select
-            label="Тип"
+            label={t("Тип")}
             data={TYPE_OPTIONS}
             value={draft.type}
             allowDeselect={false}
@@ -606,27 +605,27 @@ export default function TasksScreen({
             classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
           />
           <TextInput
-            label="Направление"
-            placeholder="Например: Аутентификация, Модели, Документация"
+            label={t("Направление")}
+            placeholder={t("Например: Аутентификация, Модели, Документация")}
             value={draft.module}
             onChange={(event) =>
               setDraft((current) => ({ ...current, module: event.currentTarget.value }))
             }
           />
           <small className="kh-task-form-note">
-            Движок берётся из настроек проекта. Для документов и дизайна он не нужен.
+            {t("Движок берётся из настроек проекта. Для документов и дизайна он не нужен.")}
           </small>
           <Textarea
-            label="Цель"
+            label={t("Цель")}
             minRows={2}
             value={draft.goal}
             onChange={(event) =>
               setDraft((value) => ({ ...value, goal: event.currentTarget.value }))
             }
-            placeholder="Что должно получиться в итоге"
+            placeholder={t("Что должно получиться в итоге")}
           />
           <Textarea
-            label="Критерии — по одному на строку"
+            label={t("Критерии — по одному на строку")}
             minRows={3}
             value={draft.criteria}
             onChange={(event) =>
@@ -637,7 +636,7 @@ export default function TasksScreen({
           {error ? <div className="kh-task-form-error">{error}</div> : null}
           <div className="kh-modal-actions">
             <Button variant="default" onClick={() => setModalOpen(false)}>
-              Отмена
+              {t("Отмена")}
             </Button>
             <Button
               color="kova"
@@ -645,7 +644,7 @@ export default function TasksScreen({
               loading={busy}
               disabled={!draft.title.trim()}
             >
-              Создать и открыть
+              {t("Создать и открыть")}
             </Button>
           </div>
         </div>
@@ -654,7 +653,7 @@ export default function TasksScreen({
       <Modal
         opened={trashOpen}
         onClose={() => setTrashOpen(false)}
-        title="Корзина"
+        title={t("Корзина")}
         centered
         size="md"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -662,18 +661,18 @@ export default function TasksScreen({
         {error ? (
           <div className="kh-tasks-error is-inline">
             <span>{error}</span>
-            <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+            <button type="button" onClick={() => setError("")} aria-label={t("Закрыть")}>
               <X size={13} />
             </button>
           </div>
         ) : null}
         {trashBusy === "load" ? (
-          <div className="kh-tasks-empty is-compact">Загружаю корзину…</div>
+          <div className="kh-tasks-empty is-compact">{t("Загружаю корзину…")}</div>
         ) : trash.length === 0 ? (
           <div className="kh-tasks-empty is-compact">
             <Trash2 size={20} />
-            <b>Корзина пуста</b>
-            <span>Удалённые задачи будут здесь.</span>
+            <b>{t("Корзина пуста")}</b>
+            <span>{t("Удалённые задачи будут здесь.")}</span>
           </div>
         ) : (
           <div className="kh-trash-list">
@@ -693,7 +692,7 @@ export default function TasksScreen({
                   loading={trashBusy === task.id}
                   onClick={() => void restore(task)}
                 >
-                  Восстановить
+                  {t("Восстановить")}
                 </Button>
                 <Button
                   color="red"
@@ -702,7 +701,7 @@ export default function TasksScreen({
                   leftSection={<Trash2 size={13} />}
                   onClick={() => void purge(task)}
                 >
-                  Навсегда
+                  {t("Навсегда")}
                 </Button>
               </div>
             ))}

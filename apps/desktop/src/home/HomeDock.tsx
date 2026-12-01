@@ -17,7 +17,7 @@ import {
 import { ASSET_TYPE_LABELS, ENGINE_LABELS, TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../lib/labels";
 import { useConfirm } from "../components/ConfirmProvider";
 import { deleteChat } from "../lib/coreClient";
-import { tp } from "../lib/i18n";
+import { t, tp } from "../lib/i18n";
 import type {
   AssetPassport,
   ChatSummary,
@@ -130,10 +130,10 @@ export function ProjectPulse({
     <div className="kh-dock-panel">
       <header className="kh-dock-head">
         <div>
-          <span className="kh-dock-eyebrow">ПРОЕКТ</span>
-          <h2>Пульс</h2>
+          <span className="kh-dock-eyebrow">{t("ПРОЕКТ")}</span>
+          <h2>{t("Пульс")}</h2>
         </div>
-        <Tooltip label={refreshing ? "Обновляю…" : "Обновить"}>
+        <Tooltip label={refreshing ? t("Обновляю…") : t("Обновить")}>
           <ActionIcon
             variant="subtle"
             color="kova"
@@ -148,7 +148,7 @@ export function ProjectPulse({
                 setRefreshing(false);
               }
             }}
-            aria-label="Обновить проект"
+            aria-label={t("Обновить проект")}
           >
             <RefreshCw size={14} className={refreshing ? "kh-spin" : ""} />
           </ActionIcon>
@@ -161,11 +161,11 @@ export function ProjectPulse({
             <Sparkles size={15} />
           </span>
           <div className="kh-dock-cta-copy">
-            <b>{lastChat ? "Продолжить с Kova" : "Kova на связи"}</b>
+            <b>{lastChat ? t("Продолжить с Kova") : t("Kova на связи")}</b>
             <p>
               {lastChat
-                ? previewText(lastChat.last_message) || "Продолжи прошлый разговор или начни новый."
-                : "Контекст проекта уже подключён. Спроси о задаче, ассете или следующем шаге."}
+                ? previewText(lastChat.last_message) || t("Продолжи прошлый разговор или начни новый.")
+                : t("Контекст проекта уже подключён. Спроси о задаче, ассете или следующем шаге.")}
             </p>
           </div>
           <div className="kh-dock-cta-actions">
@@ -175,7 +175,7 @@ export function ProjectPulse({
               leftSection={lastChat ? <ArrowUp size={14} className="kh-rotate-45" /> : <Sparkles size={14} />}
               onClick={lastChat ? () => onOpenChat(lastChat.id) : onNewChat}
             >
-              {lastChat ? "Продолжить" : "Начать чат"}
+              {lastChat ? t("Продолжить") : t("Начать чат")}
             </Button>
             {lastChat ? (
               <Tooltip label={`Новый чат (последний: ${lastChat.title})`}>
@@ -184,7 +184,7 @@ export function ProjectPulse({
                   color="gray"
                   size="md"
                   onClick={onNewChat}
-                  aria-label="Новый чат"
+                  aria-label={t("Новый чат")}
                 >
                   <Plus size={14} />
                 </ActionIcon>
@@ -196,11 +196,11 @@ export function ProjectPulse({
         <div className="kh-dock-stats">
           <button type="button" onClick={() => onOpenSection("Задачи")}>
             <b>{activeTasks.length}</b>
-            <span>в работе</span>
+            <span>{t("в работе")}</span>
           </button>
           <button type="button" onClick={() => onOpenSection("Review")}>
             <b>{reviewTasks.length}</b>
-            <span>на ревью</span>
+            <span>{t("на ревью")}</span>
           </button>
           <button type="button" onClick={() => onOpenSection("Ассеты")}>
             <b>{assets.length}</b>
@@ -210,13 +210,13 @@ export function ProjectPulse({
 
         <section className="kh-dock-section">
           <SectionHead
-            label="Задачи"
+            label={t("Задачи")}
             count={tasks.length}
-            action="все"
+            action={t("все")}
             onAction={onOpenTasks}
           />
           {recentTasks.length === 0 ? (
-            <div className="kh-dock-empty">Задач пока нет</div>
+            <div className="kh-dock-empty">{t("Задач пока нет")}</div>
           ) : (
             recentTasks.map((task) => (
               <button
@@ -240,13 +240,13 @@ export function ProjectPulse({
 
         <section className="kh-dock-section">
           <SectionHead
-            label="Ждут решения"
+            label={t("Ждут решения")}
             count={queue.length}
             action="Review"
             onAction={() => onOpenSection("Review")}
           />
           {queue.length === 0 ? (
-            <div className="kh-dock-empty">Очередь пуста — всё принято</div>
+            <div className="kh-dock-empty">{t("Очередь пуста — всё принято")}</div>
           ) : (
             queue.map((task) => (
               <button
@@ -271,13 +271,13 @@ export function ProjectPulse({
 
         <section className="kh-dock-section">
           <SectionHead
-            label="Ассеты"
+            label={t("Ассеты")}
             count={assets.length}
-            action="все"
+            action={t("все")}
             onAction={() => onOpenSection("Ассеты")}
           />
           {recentAssets.length === 0 ? (
-            <div className="kh-dock-empty">Ассетов пока нет</div>
+            <div className="kh-dock-empty">{t("Ассетов пока нет")}</div>
           ) : (
             recentAssets.map((asset) => (
               <button
@@ -302,13 +302,13 @@ export function ProjectPulse({
 
         <section className="kh-dock-section">
           <SectionHead
-            label="Сессии"
+            label={t("Сессии")}
             count={chats.length}
-            action="история"
+            action={t("история")}
             onAction={() => onOpenSection("Чат")}
           />
           {recentChats.length === 0 ? (
-            <div className="kh-dock-empty">Чатов пока нет</div>
+            <div className="kh-dock-empty">{t("Чатов пока нет")}</div>
           ) : (
             recentChats.map((chat) => (
               <button
@@ -322,7 +322,7 @@ export function ProjectPulse({
                 </span>
                 <span className="kh-dock-row-copy">
                   <b>{chat.title}</b>
-                  <small>{previewText(chat.last_message) || "Пустой чат"}</small>
+                  <small>{previewText(chat.last_message) || t("Пустой чат")}</small>
                 </span>
                 {chat.status === "running" ? <i className="kh-dock-live" /> : null}
               </button>
@@ -334,7 +334,7 @@ export function ProjectPulse({
           <span>
             {project.project.name} · {ENGINE_LABELS[project.project.engine]}
           </span>
-          <span>{tasks.length} задач</span>
+          <span>{tasks.length} {t("задач")}</span>
         </div>
       </div>
     </div>
@@ -399,38 +399,38 @@ export function ChatSessions({
       <header className="kh-dock-head">
         <div>
           <span className="kh-dock-eyebrow">KOVA</span>
-          <h2>Сессии</h2>
+          <h2>{t("Сессии")}</h2>
         </div>
         <div className="kh-dock-head-actions">
-          <Tooltip label="На главную">
+          <Tooltip label={t("На главную")}>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="sm"
               onClick={onHome}
-              aria-label="На главную"
+              aria-label={t("На главную")}
             >
               <House size={14} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Все чаты">
+          <Tooltip label={t("Все чаты")}>
             <ActionIcon
               variant="subtle"
               color="gray"
               size="sm"
               onClick={onOpenHistory}
-              aria-label="Все чаты"
+              aria-label={t("Все чаты")}
             >
               <History size={14} />
             </ActionIcon>
           </Tooltip>
-          <Tooltip label="Новый чат">
+          <Tooltip label={t("Новый чат")}>
             <ActionIcon
               variant="subtle"
               color="kova"
               size="sm"
               onClick={onNewChat}
-              aria-label="Новый чат"
+              aria-label={t("Новый чат")}
             >
               <Plus size={15} />
             </ActionIcon>
@@ -444,7 +444,7 @@ export function ChatSessions({
           <input
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск по чатам…"
+            placeholder={t("Поиск по чатам…")}
           />
         </label>
       </div>
@@ -462,7 +462,7 @@ export function ChatSessions({
         {filtered.length === 0 ? (
           <div className="kh-dock-empty is-center">
             <History size={18} />
-            <span>{chats.length === 0 ? "Пока нет чатов" : "Ничего не найдено"}</span>
+            <span>{chats.length === 0 ? t("Пока нет чатов") : t("Ничего не найдено")}</span>
           </div>
         ) : (
           filtered.map((chat) => (
@@ -484,7 +484,7 @@ export function ChatSessions({
                 </span>
                 <span className="kh-session-item-copy">
                   <b>{chat.title}</b>
-                  <small>{previewText(chat.last_message) || "Пустой чат"}</small>
+                  <small>{previewText(chat.last_message) || t("Пустой чат")}</small>
                 </span>
                 <span className="kh-session-item-meta">
                   {chat.status === "running" ? <i className="kh-dock-live" /> : null}
@@ -508,7 +508,7 @@ export function ChatSessions({
 
       <div className="kh-dock-context">
         <div>
-          <span>Контекст</span>
+          <span>{t("Контекст")}</span>
           <b>{project.project.name}</b>
         </div>
       </div>

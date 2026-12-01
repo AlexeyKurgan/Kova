@@ -639,6 +639,7 @@ export type ProviderInfo = {
   models_args: string[];
   read_only_args: string[];
   chat_args: string[];
+  prompt_via_stdin: boolean;
   resume_args: string[];
   api_url: string;
   api_model: string;
