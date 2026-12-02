@@ -3494,3 +3494,28 @@
   opacity: 0.35;
   cursor: default;
 }
+
+.chat-page.is-sessions-closed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.chat-page.is-sessions-closed .chat-sidebar {
+  display: none;
+}
+
+.chat-sidebar-toggle {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.chat-sidebar-toggle:hover {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent-strong);
+}

@@ -91,7 +91,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       })
       .catch((err) => {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : t("Не удалось открыть папку"));
+        setError(err instanceof Error ? t(err.message) : t("Не удалось открыть папку"));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -116,7 +116,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       .catch((err) => {
         if (!alive) return;
         setContent(null);
-        setError(err instanceof Error ? err.message : t("Не удалось прочитать файл"));
+        setError(err instanceof Error ? t(err.message) : t("Не удалось прочитать файл"));
       })
       .finally(() => {
         if (alive) setFileLoading(false);
@@ -163,7 +163,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       await invoke("open_project_folder", { path });
       setNotice(t("Открываю в проводнике…"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Не удалось открыть файл"));
+      setError(err instanceof Error ? t(err.message) : t("Не удалось открыть файл"));
     }
   };
 

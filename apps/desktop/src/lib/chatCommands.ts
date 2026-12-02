@@ -1,0 +1,12 @@
+export const SLASH_COMMANDS = [
+  { id: "skill", label: "/skill", hint: "Подключить скилл" },
+  { id: "skills", label: "/skills", hint: "Активные скиллы" },
+  { id: "plan", label: "/plan", hint: "Составить план" },
+  { id: "summary", label: "/summary", hint: "Краткое резюме чата" },
+  { id: "review", label: "/review", hint: "Разобрать результат" },
+  { id: "model", label: "/model", hint: "Сменить модель" },
+  { id: "task", label: "/task", hint: "Создать задачу из ответа" },
+  { id: "help", label: "/help", hint: "Все команды" },
+] as const;
+
+export type SlashCommandId = (typeof SLASH_COMMANDS)[number]["id"];

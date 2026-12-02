@@ -18,6 +18,8 @@ import {
   LayoutGrid,
   MessageSquare,
   Mic,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelTop,
   Paperclip,
   Pencil,
@@ -76,6 +78,7 @@ import { formatBytes, formatDate, uiLocale } from "../../lib/format";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
 import { STARTER_CRITERIA } from "../../lib/taskCriteria";
+import { SLASH_COMMANDS } from "../../lib/chatCommands";
 import { t, tp } from "../../lib/i18n";
 import type { KovaAvatarState } from "../../components/KovaAvatar";
 import type { ChatPreferences } from "../../lib/chatPreferences";
@@ -95,16 +98,7 @@ import type {
 
 type SkillScope = "chat" | "message";
 
-const SLASH_COMMANDS = [
-  { id: "skill", label: "/skill", hint: "Подключить скилл" },
-  { id: "skills", label: "/skills", hint: "Активные скиллы" },
-  { id: "plan", label: "/plan", hint: "Составить план" },
-  { id: "summary", label: "/summary", hint: "Краткое резюме чата" },
-  { id: "review", label: "/review", hint: "Разобрать результат" },
-  { id: "model", label: "/model", hint: "Сменить модель" },
-  { id: "task", label: "/task", hint: "Создать задачу из ответа" },
-  { id: "help", label: "/help", hint: "Все команды" },
-] as const;
+
 
 const QUICK_PROMPTS = [
   { id: "plan", label: "План", prompt: "Составь план: шаги, риски и критерии проверки." },
@@ -315,7 +309,7 @@ type Props = {
   embedded?: boolean;
   visible?: boolean;
   selection?: { id: string; key: number } | null;
-  launch?: { text: string; key: number; chatId: string; attachments?: ChatAttachmentInput[] } | null;
+  launch?: { text: string; key: number; chatId: string; attachments?: ChatAttachmentInput[]; skills?: string[] } | null;
   onChatChange?: (chat: ChatSession | null) => void;
   onChatsChanged?: (chats: ChatSummary[]) => void;
   onChatFinished?: (chat: ChatSession) => void;
@@ -385,6 +379,7 @@ export default function ChatScreen({
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const [runningSeconds, setRunningSeconds] = useState(0);
+  const [sessionsOpen, setSessionsOpen] = useState(true);
   const [skillList, setSkillList] = useState<Skill[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [skillScope, setSkillScope] = useState<SkillScope>("chat");
@@ -1050,7 +1045,7 @@ ${seed.text}` : seed.text));
         setText(launch.text);
         return;
       }
-      await dispatchMessage(launch.text, attachments, selectedSkills);
+      await dispatchMessage(launch.text, attachments, launch.skills ?? selectedSkills);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launch?.key, chat?.id, chat?.status, chat?.messages.length]);
@@ -1458,7 +1453,7 @@ ${t(prompt)}` : t(prompt)));
 
 
   return (
-    <section className="chat-page">
+    <section className={`chat-page${sessionsOpen ? "" : " is-sessions-closed"}`}>
       <aside className="chat-sidebar">
         <div className="chat-side-head">
           <div>
@@ -1536,6 +1531,15 @@ ${t(prompt)}` : t(prompt)));
         ) : (
           <>
             <header className="chat-head">
+              <button
+                type="button"
+                className="chat-sidebar-toggle"
+                title={sessionsOpen ? t("Скрыть список чатов") : t("Показать список чатов")}
+                aria-label={sessionsOpen ? t("Скрыть список чатов") : t("Показать список чатов")}
+                onClick={() => setSessionsOpen((value) => !value)}
+              >
+                {sessionsOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+              </button>
               <div className="chat-title">
                 <b>{chat.title}</b>
                 <span>{task ? task.title : t("Весь проект")}</span>

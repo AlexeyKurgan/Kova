@@ -56,6 +56,7 @@ import {
   Camera,
   Check,
   ChevronDown,
+  ChevronRight,
   Code2,
   Command,
   FolderKanban,
@@ -68,6 +69,8 @@ import {
   MessageSquare,
   Mic,
   Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Paperclip,
@@ -144,6 +147,7 @@ import {
   listProjects,
   listProviders,
   listReview,
+  listSkills,
   listTasks,
   openProject as openProjectPath,
   openProjectCard,
@@ -162,6 +166,7 @@ import { engineBrand } from "../lib/brands";
 import { pickFolder } from "../lib/dialogs";
 import { ENGINE_LABELS } from "../lib/labels";
 import { t, tp } from "../lib/i18n";
+import { SLASH_COMMANDS } from "../lib/chatCommands";
 
 // Apply the saved UI language before the first render so t() is correct.
 loadAppPreferences();
@@ -180,6 +185,7 @@ import type {
   ReviewItem,
   RobloxStatus,
   Section,
+  Skill,
   Task,
   LedgerEvent,
 } from "../lib/types";
@@ -583,6 +589,7 @@ export default function HomePreview() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [panelOpen, setPanelOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const [dockWidth, setDockWidth] = useState(loadDockWidth);
   const [fontSize, setFontSize] = useState(loadHomeFontSize);
   const [theme, setTheme] = useState<"dark" | "light">(loadTheme);
@@ -623,8 +630,15 @@ export default function HomePreview() {
     key: number;
     chatId: string;
     attachments?: ChatAttachmentInput[];
+    skills?: string[];
   } | null>(null);
   const [homePending, setHomePending] = useState<LocalAttachment[]>([]);
+  const [homeSkills, setHomeSkills] = useState<string[]>([]);
+  const [homeSkillOpen, setHomeSkillOpen] = useState(false);
+  const [homeSkillQuery, setHomeSkillQuery] = useState("");
+  const [homeSkillList, setHomeSkillList] = useState<Skill[]>([]);
+  const [homeSlashOpen, setHomeSlashOpen] = useState(false);
+  const [homeSlashIndex, setHomeSlashIndex] = useState(0);
   const [homePreview, setHomePreview] = useState<PreviewAttachment | null>(null);
   const [homeProfile, setHomeProfile] = useState<HomeChatProfile>(loadHomeChatProfile);
   const [homeModelOpen, setHomeModelOpen] = useState(false);
@@ -1539,6 +1553,7 @@ export default function HomePreview() {
   const beginChat = async (
     prompt?: string,
     attachments: ChatAttachmentInput[] = [],
+    skills: string[] = [],
   ) => {
     if (!project || chatComposerBusy || creatingChatRef.current) return;
     setFilesOpen(false);
@@ -1570,6 +1585,7 @@ export default function HomePreview() {
           key: nextSignal(),
           chatId: created.id,
           attachments,
+          skills,
         });
         setHomePending([]);
       }
@@ -1648,6 +1664,61 @@ export default function HomePreview() {
     }
   };
 
+  useEffect(() => {
+    if (!homeSkillOpen) return;
+    let alive = true;
+    listSkills()
+      .then((rows) => {
+        if (alive) setHomeSkillList(rows);
+      })
+      .catch(() => {
+        // the picker shows an empty state
+      });
+    return () => {
+      alive = false;
+    };
+  }, [homeSkillOpen]);
+
+  const homeFilteredSkills = homeSkillList.filter((skill) =>
+    `${skill.name} ${skill.description} ${skill.category_label}`
+      .toLowerCase()
+      .includes(homeSkillQuery.trim().toLowerCase()),
+  );
+
+  const toggleHomeSkill = (name: string) => {
+    setHomeSkills((current) =>
+      current.includes(name)
+        ? current.filter((item) => item !== name)
+        : [...current, name],
+    );
+  };
+
+  const executeHomeSlash = (id: string) => {
+    setHomeSlashOpen(false);
+    setComposer("");
+    if (id === "skill" || id === "skills") {
+      setHomeSkillOpen(true);
+      return;
+    }
+    if (id === "model") {
+      setHomeModelOpen(true);
+      return;
+    }
+    if (id === "task") {
+      setAutoCreateTask(true);
+      openTasks();
+      return;
+    }
+    if (id === "plan") {
+      setComposer(t("Составь план: шаги, риски и критерии проверки."));
+    } else if (id === "summary") {
+      setComposer(t("Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг."));
+    } else if (id === "review") {
+      setComposer(t("Разбери результат по критериям и quality gates: что прошло, что нет и что исправить."));
+    }
+    window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".kh-composer textarea")?.focus(), 30);
+  };
+
   const ask = (text?: string) => {
     const value = (text ?? composer).trim();
     if ((!value && homePending.length === 0) || chatComposerBusy) return;
@@ -1657,7 +1728,9 @@ export default function HomePreview() {
       data: item.data,
     }));
     setComposer("");
-    void beginChat(value, attachments);
+    const skills = homeSkills;
+    setHomeSkills([]);
+    void beginChat(value, attachments, skills);
   };
 
   const appendHomeAttachments = (rows: LocalAttachment[]) => {
@@ -1732,7 +1805,35 @@ export default function HomePreview() {
     if (homeSpeech.error) setError(homeSpeech.error);
   }, [homeSpeech.error]);
 
+  const homeCommands = SLASH_COMMANDS.filter((command) =>
+    `${command.label} ${t(command.hint)}`.toLowerCase().includes(composer.trim().toLowerCase()),
+  );
+
   const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (homeSlashOpen && homeCommands.length > 0) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setHomeSlashIndex((value) => (value + 1) % homeCommands.length);
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setHomeSlashIndex(
+          (value) => (value - 1 + homeCommands.length) % homeCommands.length,
+        );
+        return;
+      }
+      if (event.key === "Enter" || event.key === "Tab") {
+        event.preventDefault();
+        executeHomeSlash(homeCommands[homeSlashIndex]?.id ?? "skill");
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setHomeSlashOpen(false);
+        return;
+      }
+    }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       ask();
@@ -1934,8 +2035,8 @@ export default function HomePreview() {
   return (
     <div
       className={`kh-app${panelOpen && project ? "" : " is-panel-closed"}${
-        chatMode ? " is-chat-mode" : ""
-      }`}
+        sidebarOpen ? "" : " is-sidebar-collapsed"
+      }${chatMode ? " is-chat-mode" : ""}`}
       style={
         {
           "--kh-dock-width": `${dockWidth}px`,
@@ -1948,6 +2049,15 @@ export default function HomePreview() {
         <div className="kh-brand">
           <KovaLogo size={22} />
           <span>Kova Hub</span>
+          <button
+            type="button"
+            className="kh-side-toggle"
+            title={sidebarOpen ? t("Скрыть меню до иконок") : t("Показать меню")}
+            aria-label={sidebarOpen ? t("Скрыть меню до иконок") : t("Показать меню")}
+            onClick={() => setSidebarOpen((value) => !value)}
+          >
+            {sidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
         </div>
 
         <Menu position="bottom-start" width={286} shadow="md">
@@ -2424,7 +2534,13 @@ export default function HomePreview() {
                 <div className="kh-composer">
                   <Textarea
                     value={composer}
-                    onChange={(event) => setComposer(event.currentTarget.value)}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      setComposer(value);
+                      const commandMode = /^\/[a-z-]*$/i.test(value);
+                      setHomeSlashOpen(commandMode);
+                      if (commandMode) setHomeSlashIndex(0);
+                    }}
                     onKeyDown={onComposerKey}
                     onPaste={(event) => void onHomePaste(event)}
                     autosize
@@ -2434,6 +2550,46 @@ export default function HomePreview() {
                     placeholder={t("Например: проверь ассет, разбери задачу или предложи план на неделю…")}
                     classNames={{ input: "kh-composer-input" }}
                   />
+                  {homeSkills.length ? (
+                    <div className="kh-home-skill-chips chat-skill-chips">
+                      {homeSkillList
+                        .filter((skill) => homeSkills.includes(skill.name))
+                        .map((skill) => (
+                          <span className="chat-skill-chip" key={skill.id}>
+                            <Wand2 size={11} />
+                            <span>{skill.name}</span>
+                            <button
+                              type="button"
+                              title={t("Убрать скилл")}
+                              onClick={() => toggleHomeSkill(skill.name)}
+                            >
+                              <X size={11} />
+                            </button>
+                          </span>
+                        ))}
+                    </div>
+                  ) : null}
+                  {homeSlashOpen ? (
+                    <div className="chat-slash-menu kh-home-slash-menu">
+                      <div className="chat-slash-head">
+                        <Command size={13} />
+                        <b>{t("Команды")}</b>
+                        <small>{t("Enter — выбрать · Esc — закрыть")}</small>
+                      </div>
+                      {homeCommands.map((command, index) => (
+                        <button
+                          type="button"
+                          key={command.id}
+                          className={`chat-slash-item${index === homeSlashIndex ? " is-active" : ""}`}
+                          onMouseEnter={() => setHomeSlashIndex(index)}
+                          onClick={() => executeHomeSlash(command.id)}
+                        >
+                          <code>{command.label}</code>
+                          <span>{t(command.hint)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                   {homePending.length ? (
                     <div className="kh-home-attachments">
                       {homePending.map((item, index) => (
@@ -2524,10 +2680,30 @@ export default function HomePreview() {
                           <Mic size={15} />
                         </ActionIcon>
                       </Tooltip>
-                      <span className="kh-context-chip">
+                      <Tooltip label={t("Скиллы для чата")}>
+                        <ActionIcon
+                          variant="subtle"
+                          color={homeSkills.length ? "kova" : "gray"}
+                          size="sm"
+                          aria-label={t("Скиллы для чата")}
+                          onClick={() => {
+                            setHomeSkillOpen(true);
+                            setHomeSkillQuery("");
+                          }}
+                        >
+                          <Wand2 size={15} />
+                        </ActionIcon>
+                      </Tooltip>
+                      <button
+                        type="button"
+                        className="kh-context-chip"
+                        title={t("Открыть память и контекст проекта")}
+                        onClick={openMemory}
+                      >
                         <span />
                         {t("Контекст проекта")}
-                      </span>
+                        <ChevronRight size={11} />
+                      </button>
                     </div>
                     <div className="kh-composer-end">
                       <Popover
@@ -2815,7 +2991,7 @@ export default function HomePreview() {
                         className={activePreset === preset.id ? "is-active" : ""}
                         onClick={() => applyPreset(preset.id)}
                       >
-                        {preset.label}
+                        {t(preset.label)}
                       </button>
                     ))}
                     <button
@@ -2990,7 +3166,7 @@ export default function HomePreview() {
             if (rows.length === 0) return null;
             return (
               <div className="kh-tool-category" key={category.id}>
-                <span>{category.label}</span>
+                <span>{t(category.label)}</span>
                 <div className="kh-tool-picker">
                   {rows.map((tool) => {
                     const Icon = tool.icon;
@@ -3006,8 +3182,8 @@ export default function HomePreview() {
                           <Icon size={15} />
                         </span>
                         <span>
-                          <b>{tool.label}</b>
-                          <small>{tool.hint}</small>
+                          <b>{t(tool.label)}</b>
+                          <small>{t(tool.hint)}</small>
                         </span>
                         {added ? <Check size={15} /> : <Plus size={15} />}
                       </button>
@@ -3080,6 +3256,57 @@ export default function HomePreview() {
             </Button>
           </div>
         </Stack>
+      </Modal>
+
+      <Modal
+        opened={homeSkillOpen}
+        onClose={() => setHomeSkillOpen(false)}
+        title={t("Скиллы для чата")}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-home-skill-modal">
+          <TextInput
+            placeholder={t("Найти скилл…")}
+            leftSection={<Search size={14} />}
+            value={homeSkillQuery}
+            onChange={(event) => setHomeSkillQuery(event.currentTarget.value)}
+          />
+          <div className="chat-skill-list kh-home-skill-list">
+            {homeFilteredSkills.length === 0 ? (
+              <small className="chat-skill-empty">{t("Скиллы не найдены")}</small>
+            ) : (
+              homeFilteredSkills.map((skill) => {
+                const active = homeSkills.includes(skill.name);
+                return (
+                  <button
+                    type="button"
+                    key={skill.id}
+                    className={`chat-skill-option${active ? " is-active" : ""}`}
+                    onClick={() => toggleHomeSkill(skill.name)}
+                  >
+                    <span className="chat-task-check">{active ? "✓" : ""}</span>
+                    <span className="chat-skill-copy">
+                      <b>{skill.name}</b>
+                      <small>{skill.description || t("Без описания")}</small>
+                    </span>
+                    <span className="chat-skill-meta">{t(skill.category_label)}</span>
+                  </button>
+                );
+              })
+            )}
+          </div>
+          <div className="chat-skill-footer">
+            <span>{t("Выбрано: {count}", { count: homeSkills.length })}</span>
+            <Button variant="default" size="compact-xs" onClick={() => setHomeSkills([])}>
+              {t("Очистить")}
+            </Button>
+            <Button color="kova" size="compact-xs" onClick={() => setHomeSkillOpen(false)}>
+              {t("Готово")}
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       <Modal

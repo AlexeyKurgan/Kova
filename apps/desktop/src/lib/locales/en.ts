@@ -2,7 +2,7 @@ export const EN: Record<string, string> = {
   // Navigation
   "Рабочее пространство": "Workspace",
   Создание: "Create",
-  Контроль: "Review",
+  Контроль: "Control",
   Инструменты: "Tools",
   Обзор: "Overview",
   Проекты: "Projects",
@@ -3015,4 +3015,14 @@ export const EN: Record<string, string> = {
   "Мой промпт": "My prompt",
   "Удалить промпт": "Delete prompt",
   "Сохранить текущий текст как промпт": "Save current text as a prompt",
+  "файл не найден": "file not found",
+  "3D-файл не найден": "3D file not found",
+  "Скрыть список чатов": "Hide chat list",
+  "Показать список чатов": "Show chat list",
+  "Составь план: шаги, риски и критерии проверки.": "Make a plan: steps, risks and acceptance criteria.",
+  "Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.": "Summarize this chat: decisions, open questions and the next step.",
+  "Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.": "Review the result against criteria and quality gates: what passed, what did not and what to fix.",
+  "Скрыть меню до иконок": "Collapse menu to icons",
+  "Показать меню": "Show menu",
+  "Открыть память и контекст проекта": "Open project memory and context",
 };
