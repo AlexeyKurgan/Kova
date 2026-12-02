@@ -337,6 +337,8 @@ export type Task = {
   goal: string;
   criteria: Criterion[];
   constraints: string[];
+  allowed_paths: string[];
+  forbidden_paths: string[];
   assigned_agent: string | null;
   mode: AgentMode;
   skills: string[];
@@ -369,6 +371,8 @@ export type CreateTaskInput = {
   goal: string;
   criteria: string[];
   asset_ids?: string[];
+  allowed_paths?: string[];
+  forbidden_paths?: string[];
   module?: string;
   run_provider?: string;
   run_model?: string;
@@ -387,6 +391,8 @@ export type UpdateTaskInput = {
   next_step?: string;
   criteria?: string[];
   criteria_done?: string[];
+  allowed_paths?: string[];
+  forbidden_paths?: string[];
   module?: string;
   run_provider?: string;
   run_model?: string;
@@ -696,6 +702,94 @@ export type AgentAction = {
   change?: string;
 };
 
+export type QualityGateViolation = {
+  path: string;
+  kind: string;
+  severity: "blocked" | "attention" | "info";
+  message: string;
+};
+
+export type QualityGateFile = {
+  path: string;
+  status: "added" | "modified" | "deleted";
+  kind: string;
+  size: number;
+  previous_size: number;
+  additions: number;
+  deletions: number;
+  binary: boolean;
+  boundary: "allowed" | "outside" | "forbidden" | "unscoped";
+  location: "allowed" | "forbidden" | "unlisted";
+  severity: "ok" | "attention" | "blocked";
+  reasons: string[];
+  naming: string;
+  duplicate_of: string;
+  violations: QualityGateViolation[];
+};
+
+export type QualityGateReport = {
+  version: number;
+  generated_at: string;
+  task_id: string;
+  run_id: string;
+  rules_path: string;
+  rules_exists: boolean;
+  enabled: boolean;
+  status: "ok" | "attention" | "blocked";
+  summary: {
+    files: number;
+    junk: number;
+    empty: number;
+    duplicates: number;
+    naming: number;
+    boundaries: number;
+    structure: number;
+    binary: number;
+    blocked: number;
+    attention: number;
+    budget_exceeded: boolean;
+  };
+  budget: {
+    files: number;
+    max_files: number;
+    lines: number;
+    max_lines: number;
+    binary_mb: number;
+    max_binary_mb: number;
+    exceeded: boolean;
+  };
+  duplicates: Array<{ hash: string; paths: string[] }>;
+  files: QualityGateFile[];
+  violations: QualityGateViolation[];
+};
+
+export type HygieneFinding = {
+  kind: string;
+  severity: "blocked" | "attention" | "info";
+  path: string;
+  message: string;
+};
+
+export type HygieneReport = {
+  version: number;
+  generated_at: string;
+  status: "ok" | "attention" | "blocked";
+  summary: Record<string, number>;
+  findings: HygieneFinding[];
+  duplicates: Array<{ hash: string; paths: string[] }>;
+  empty_dirs: string[];
+  unmanaged_assets: string[];
+  possibly_unused: string[];
+  rules_path: string;
+  rules_exists: boolean;
+};
+
+export type QualityRulesResponse = {
+  path: string;
+  exists: boolean;
+  rules: Record<string, unknown>;
+};
+
 export type AiRun = {
   id: string;
   task_id: string;
@@ -748,6 +842,10 @@ export type AiRun = {
   worktree_applied_at: string;
   worktree_applied: number;
   worktree_deleted: number;
+  worktree_applied_paths: string[];
+  worktree_rejected_paths: string[];
+  worktree_pending: number;
+  quality: QualityGateReport | null;
   read_only: boolean;
   resumed: boolean;
   resumed_from_session: string;

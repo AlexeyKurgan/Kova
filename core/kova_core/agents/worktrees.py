@@ -114,7 +114,15 @@ def apply_changes(
     worktree: Path,
     changes: list[dict[str, object]],
 ) -> dict[str, Any]:
-    counters: dict[str, Any] = {"applied": 0, "deleted": 0, "skipped": 0, "conflicts": []}
+    counters: dict[str, Any] = {
+        "applied": 0,
+        "deleted": 0,
+        "skipped": 0,
+        "conflicts": [],
+        "applied_paths": [],
+        "deleted_paths": [],
+        "skipped_paths": [],
+    }
     requested = [
         str(item.get("path") or "")
         for item in changes
@@ -129,25 +137,31 @@ def apply_changes(
         rel = str(item.get("path") or "")
         if not rel:
             counters["skipped"] += 1
+            counters["skipped_paths"].append(rel)
             continue
         parts = set(Path(rel).parts)
         if parts & EXCLUDE_FROM_APPLY:
             counters["skipped"] += 1
+            counters["skipped_paths"].append(rel)
             continue
         try:
             source = resolve_inside(worktree, rel)
             target = resolve_inside(root, rel)
         except ValueError:
             counters["skipped"] += 1
+            counters["skipped_paths"].append(rel)
             continue
         if item.get("status") == "deleted":
             target.unlink(missing_ok=True)
             counters["deleted"] += 1
+            counters["deleted_paths"].append(rel)
             continue
         if not source.is_file():
             counters["skipped"] += 1
+            counters["skipped_paths"].append(rel)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
         counters["applied"] += 1
+        counters["applied_paths"].append(rel)
     return counters

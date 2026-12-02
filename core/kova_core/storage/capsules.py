@@ -126,6 +126,8 @@ def capsule_text(
     if criteria:
         parts.append(f"\n## Критерии готовности\n{criteria}\n")
     parts.append(_section("Ограничения", capsule.constraints))
+    parts.append(_section("Разрешённые пути", task.allowed_paths))
+    parts.append(_section("Запрещённые пути", task.forbidden_paths))
     parts.append(_section("Уже сделано", capsule.done))
     parts.append(_section("Проблемы и что осталось", capsule.problems))
     parts.append(_section("Файлы", capsule.files))

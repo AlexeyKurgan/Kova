@@ -98,6 +98,12 @@ class ResumeRunRequest(BaseModel):
     read_only: bool = False
 
 
+class ApplyWorktreeRequest(BaseModel):
+    paths: list[str] | None = None
+    rejected: list[str] | None = None
+    reject_only: bool = False
+
+
 class FileChange(BaseModel):
     path: str
     status: str
@@ -151,6 +157,10 @@ class RunInfo(BaseModel):
     worktree_applied_at: str = ""
     worktree_applied: int = 0
     worktree_deleted: int = 0
+    worktree_applied_paths: list[str] = Field(default_factory=list)
+    worktree_rejected_paths: list[str] = Field(default_factory=list)
+    worktree_pending: int = 0
+    quality: dict | None = None
     read_only: bool = False
     resumed: bool = False
     resumed_from_session: str = ""
@@ -251,9 +261,19 @@ def resume_session_route(
 
 
 @router.post("/runs/{run_id}/apply-worktree", response_model=RunInfo)
-def apply_worktree_route(run_id: str, hub: Path = Depends(require_hub)) -> dict:
+def apply_worktree_route(
+    run_id: str,
+    payload: ApplyWorktreeRequest | None = None,
+    hub: Path = Depends(require_hub),
+) -> dict:
     try:
-        return apply_worktree_run(hub, run_id)
+        return apply_worktree_run(
+            hub,
+            run_id,
+            paths=payload.paths if payload else None,
+            rejected=payload.rejected if payload else None,
+            reject_only=payload.reject_only if payload else False,
+        )
     except FileNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RuntimeError as exc:

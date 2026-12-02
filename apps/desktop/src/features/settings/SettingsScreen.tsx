@@ -25,6 +25,7 @@ import {
 import { formatDate } from "../../lib/format";
 import type { Snapshot } from "../../lib/types";
 import AboutCard from "./AboutCard";
+import QualityGateCard from "./QualityGateCard";
 import SandboxCard from "./SandboxCard";
 import StyleBibleCard from "./StyleBibleCard";
 import { t } from "../../lib/i18n";
@@ -345,6 +346,8 @@ export default function SettingsScreen({
             </span>
           </div>
         </article>
+
+        <QualityGateCard />
 
         <StyleBibleCard />
 

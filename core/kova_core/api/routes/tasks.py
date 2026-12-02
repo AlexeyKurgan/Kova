@@ -38,6 +38,8 @@ class CreateTaskRequest(BaseModel):
     goal: str = ""
     criteria: list[str] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
+    allowed_paths: list[str] = Field(default_factory=list)
+    forbidden_paths: list[str] = Field(default_factory=list)
     tags: list[str] = Field(default_factory=list)
     mode: AgentMode = AgentMode.clipboard
     assigned_agent: str | None = None
@@ -63,6 +65,8 @@ class UpdateTaskRequest(BaseModel):
     next_step: str | None = None
     criteria: list[str] | None = None
     constraints: list[str] | None = None
+    allowed_paths: list[str] | None = None
+    forbidden_paths: list[str] | None = None
     tags: list[str] | None = None
     mode: AgentMode | None = None
     assigned_agent: str | None = None
@@ -211,6 +215,8 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         goal=payload.goal,
         criteria=[Criterion(text=text) for text in payload.criteria],
         constraints=payload.constraints,
+        allowed_paths=list(dict.fromkeys(payload.allowed_paths)),
+        forbidden_paths=list(dict.fromkeys(payload.forbidden_paths)),
         tags=payload.tags,
         mode=payload.mode,
         assigned_agent=payload.assigned_agent,

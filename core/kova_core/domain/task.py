@@ -52,6 +52,8 @@ class Task(DomainModel):
     goal: str = ""
     criteria: list[Criterion] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
+    allowed_paths: list[str] = Field(default_factory=list)
+    forbidden_paths: list[str] = Field(default_factory=list)
     references: list[Reference] = Field(default_factory=list)
     assigned_agent: str | None = None
     mode: AgentMode = AgentMode.clipboard

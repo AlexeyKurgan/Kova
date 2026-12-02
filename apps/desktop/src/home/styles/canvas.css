@@ -496,6 +496,174 @@
   font-size: calc(var(--kh-fs) * 0.75);
 }
 
+.kh-quality-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 0 7px;
+  padding: 8px 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 7px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-quality-gate.is-attention {
+  border-color: color-mix(in srgb, var(--kh-gold) 38%, var(--kh-border));
+}
+
+.kh-quality-gate.is-blocked {
+  border-color: color-mix(in srgb, var(--kh-danger) 48%, var(--kh-border));
+}
+
+.kh-quality-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.75);
+}
+
+.kh-quality-head svg {
+  color: var(--kh-gold-muted);
+}
+
+.kh-quality-gate.is-blocked .kh-quality-head svg {
+  color: var(--kh-danger);
+}
+
+.kh-quality-status {
+  margin-left: auto;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+  letter-spacing: 0.02em;
+}
+
+.kh-quality-gate.is-blocked .kh-quality-status {
+  color: var(--kh-danger);
+}
+
+.kh-quality-gate.is-attention .kh-quality-status {
+  color: var(--kh-gold);
+}
+
+.kh-quality-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
+.kh-quality-warning {
+  color: var(--kh-text-muted);
+  font-size: calc(var(--kh-fs) * 0.6875);
+  line-height: 1.4;
+}
+
+.kh-change.is-blocked {
+  border: 1px solid color-mix(in srgb, var(--kh-danger) 28%, transparent);
+}
+
+.kh-change.is-attention {
+  border: 1px solid color-mix(in srgb, var(--kh-gold) 22%, transparent);
+}
+
+.kh-change.is-applied {
+  opacity: 0.72;
+}
+
+.kh-change.is-rejected {
+  opacity: 0.58;
+  text-decoration: line-through;
+}
+
+.kh-change-check {
+  display: grid;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--kh-border-strong);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kh-bg);
+  cursor: pointer;
+}
+
+.kh-change-check.is-on {
+  border-color: var(--kh-teal);
+  background: var(--kh-teal);
+  color: #06110f;
+}
+
+.kh-change-check:focus-visible {
+  outline: 2px solid var(--kh-teal);
+  outline-offset: 1px;
+}
+
+.kh-change-path {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.kh-change-path:hover {
+  color: var(--kh-text-soft);
+  text-decoration: underline;
+}
+
+.kh-change-state {
+  flex: none;
+  color: var(--kh-teal);
+}
+
+.kh-change-flag {
+  max-width: 42%;
+  flex: none;
+  overflow: hidden;
+  color: var(--kh-gold);
+  font-size: calc(var(--kh-fs) * 0.625);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-change.is-blocked .kh-change-flag {
+  color: var(--kh-danger);
+}
+
+.kh-change-state-label {
+  flex: none;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.625);
+  text-decoration: none;
+}
+
+.kh-worktree-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px solid var(--kh-border);
+}
+
+.kh-worktree-actions small {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
 .kh-step-list {
   display: flex;
   flex-direction: column;
@@ -1259,4 +1427,76 @@
 .kh-preview-view-toggle.is-active {
   border-color: rgba(224, 164, 92, 0.4);
   color: var(--kh-gold-strong);
+}
+
+/* Task boundaries */
+.kh-boundary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kh-boundary-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.kh-boundary-list span {
+  width: 100%;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kh-boundary-list code {
+  padding: 2px 5px;
+  border: 1px solid var(--kh-border);
+  border-radius: 4px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-secondary);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
+.kh-boundary-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kh-boundary-editor > small {
+  color: var(--kh-text-muted);
+  font-size: calc(var(--kh-fs) * 0.75);
+  line-height: 1.5;
+}
+
+.kh-boundary-editor label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kh-boundary-editor label > span {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kh-boundary-editor textarea {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 7px;
+  background: var(--kh-bg-input);
+  color: var(--kh-text);
+  font: calc(var(--kh-fs) * 0.75) / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  resize: vertical;
+}
+
+.kh-boundary-actions {
+  display: flex;
+  gap: 7px;
 }

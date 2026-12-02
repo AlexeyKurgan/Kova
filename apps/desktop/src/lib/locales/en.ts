@@ -3027,4 +3027,107 @@ export const EN: Record<string, string> = {
   "Открыть память и контекст проекта": "Open project memory and context",
   "Скрыть шапку чата": "Hide chat header",
   "Показать шапку чата": "Show chat header",
+
+  // Quality Gate
+  "Quality Gate": "Quality Gate",
+  "Чисто": "Clean",
+  "Есть блокеры": "Blockers found",
+  "Мусор": "Junk",
+  "Дубликаты": "Duplicates",
+  "Границы": "Boundaries",
+  "Бюджет": "Budget",
+  "Заблокированные файлы не выбираются автоматически. Проверь их перед применением.":
+    "Blocked files are not selected automatically. Review them before applying.",
+  "Убрать файл из выбора": "Remove file from selection",
+  "Выбрать файл": "Select file",
+  "применён": "applied",
+  "выброшен": "discarded",
+  "Применить выбранные": "Apply selected",
+  "Выбросить выбранные": "Discard selected",
+  "Применить всё": "Apply all",
+  "Останется в worktree: {count}": "{count} left in the worktree",
+  "Direct-режим: файлы уже в проекте, выборочная приёмка недоступна.":
+    "Direct mode: files are already in the project, selective acceptance is unavailable.",
+  "Выбросить выбранные файлы?": "Discard selected files?",
+  "Применить все файлы?": "Apply all files?",
+  "Применить выбранные файлы?": "Apply selected files?",
+  "Эти файлы не попадут в проект. Остальные останутся в worktree.":
+    "These files will not reach the project. The rest stay in the worktree.",
+  "Kova создаст снапшот и перенесёт {count} файлов в проект.":
+    "Kova creates a snapshot and moves {count} files into the project.",
+  "Действие нельзя отменить после закрытия worktree.":
+    "This cannot be undone after the worktree is closed.",
+  "Файлы не из выбора останутся в worktree.":
+    "Files outside the selection stay in the worktree.",
+  "Конфликты блокируют перенос до разрешения.":
+    "Conflicts block the transfer until they are resolved.",
+  "Выбросить": "Discard",
+  "Выбранные файлы выброшены.": "Selected files were discarded.",
+  "Файлы применены: {count}.": "Files applied: {count}.",
+
+  // Task boundaries
+  "Границы задачи": "Task boundaries",
+  "Изменить границы": "Edit boundaries",
+  "Не заданы: агент может менять любые папки проекта.":
+    "Not set: the agent may change any project folder.",
+  "Разрешено": "Allowed",
+  "Запрещено": "Forbidden",
+  "Quality Gate проверит каждый изменённый файл по этим путям.":
+    "Quality Gate checks every changed file against these paths.",
+  "Границы задачи сохранены.": "Task boundaries saved.",
+  "Не удалось сохранить границы": "Could not save the boundaries",
+  "Один путь или glob на строку. Пустое поле «Разрешено» означает любые папки, кроме запрещённых.":
+    "One path or glob per line. An empty Allowed field means any folder except the forbidden ones.",
+  "Разрешено менять": "Allowed to change",
+  "Запрещено менять": "Forbidden to change",
+  "Сохранить границы": "Save boundaries",
+
+  // Quality Gate settings
+  "Загрузка правил проекта…": "Loading project rules…",
+  "Не удалось загрузить правила": "Could not load the rules",
+  "Правила структуры, границы и отчёт о мусоре":
+    "Structure rules, boundaries and the junk report",
+  "правила ещё не сохранены": "rules are not saved yet",
+  "Через запятую: src, app, components": "Comma-separated: src, app, components",
+  "Максимум файлов в запуске": "Maximum files per run",
+  "Максимум строк в запуске": "Maximum lines per run",
+  "Новые зависимости требуют подтверждения":
+    "New dependencies require confirmation",
+  "Сохранить правила": "Save rules",
+  "Сканирую…": "Scanning…",
+  "Проверить проект": "Check project",
+  "Не удалось сохранить правила": "Could not save the rules",
+  "Не удалось просканировать проект": "Could not scan the project",
+  "Не удалось переместить файлы в корзину": "Could not move the files to the bin",
+  "Проект чистый": "The project is clean",
+  "Файлов": "Files",
+  "Пустые папки": "Empty folders",
+  "Без паспорта": "Without a passport",
+  "Перемещаю…": "Moving…",
+  "В корзину ({count})": "Move to bin ({count})",
+  "Kova не удаляет файлы безвозвратно: они попадают в корзину.":
+    "Kova never deletes files permanently: they go to the bin.",
+
+  // Quality Gate labels
+  "Запрещённая папка": "Forbidden folder",
+  "Папка не описана в правилах": "Folder is not described in the rules",
+  "Файл за запрещённой границей": "File is behind a forbidden boundary",
+  "Файл вне разрешённых путей": "File is outside the allowed paths",
+  "Системный файл": "System file",
+  "Резервная или временная копия": "Backup or temporary copy",
+  "Лог или дамп": "Log or dump",
+  "Локальная база данных": "Local database",
+  "Копия с лишним именем": "Copy-style filename",
+  "Возможный секрет в проекте": "Possible secret in the project",
+  "Неожиданный бинарный файл": "Unexpected binary file",
+  "Пустой файл": "Empty file",
+  "Дубликат": "Duplicate",
+  "Пустая папка": "Empty folder",
+  "Нарушение имени": "Naming violation",
+  "Ассет без паспорта": "Asset without a passport",
+  "Возможно, не используется": "Possibly unused",
+  "Превышен лимит файлов": "File budget exceeded",
+  "Превышен лимит строк": "Line budget exceeded",
+  "Превышен лимит бинарных файлов": "Binary budget exceeded",
+  "Возможный секрет": "Possible secret",
 };

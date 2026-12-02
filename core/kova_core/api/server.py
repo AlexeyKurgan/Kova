@@ -12,6 +12,7 @@ from .routes import (
     assets,
     blender,
     chats,
+    decisions,
     doctor,
     engines,
     files,
@@ -25,6 +26,7 @@ from .routes import (
     packages,
     providers,
     quality,
+    quality_gate,
     review,
     roblox,
     sandbox,
@@ -95,6 +97,7 @@ def create_app() -> FastAPI:
     app.include_router(blender.router)
     app.include_router(review.router)
     app.include_router(quality.router)
+    app.include_router(quality_gate.router)
     app.include_router(roblox.router)
     app.include_router(snapshots.router)
     app.include_router(style.router)
@@ -112,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(skills.router)
     app.include_router(agents.router)
     app.include_router(chats.router)
+    app.include_router(decisions.router)
     app.include_router(files.router)
 
     bridge_paths = {

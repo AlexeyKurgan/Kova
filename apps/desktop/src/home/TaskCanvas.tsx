@@ -57,6 +57,7 @@ import RunFlow from "./RunFlow";
 import {
   acceptReview,
   addReviewComment,
+  applyWorktreeRun,
   approveAiRun,
   cancelAiRun,
   createSnapshot,
@@ -84,6 +85,7 @@ import {
   updateTask,
 } from "../lib/coreClient";
 import { formatDate, uiLocale } from "../lib/format";
+import { qualityViolationLabel } from "../lib/qualityLabels";
 import {
   ASSET_TYPE_LABELS,
   ENGINE_LABELS,
@@ -111,6 +113,17 @@ const AssetViewer3D = lazy(() => import("../features/assets/AssetViewer3D"));
 
 function supports3d(path: string) {
   return /\.(glb|gltf|blend|fbx|obj)$/i.test(path);
+}
+
+function parseScope(value: string): string[] {
+  return Array.from(
+    new Set(
+      value
+        .split(/[\n,]+/)
+        .map((item) => item.trim().replace(/\\/g, "/").replace(/^\.?\//, ""))
+        .filter(Boolean),
+    ),
+  );
 }
 
 type Props = {
@@ -345,6 +358,10 @@ export default function TaskCanvas({
   const [criteriaOpen, setCriteriaOpen] = useState(false);
   const [criteriaDraft, setCriteriaDraft] = useState<string[]>([]);
   const [criteriaSaving, setCriteriaSaving] = useState(false);
+  const [boundariesOpen, setBoundariesOpen] = useState(false);
+  const [allowedDraft, setAllowedDraft] = useState("");
+  const [forbiddenDraft, setForbiddenDraft] = useState("");
+  const [boundariesSaving, setBoundariesSaving] = useState(false);
   const [capsuleText, setCapsuleText] = useState("");
   const [capsuleBusy, setCapsuleBusy] = useState(false);
   const [capsuleCopied, setCapsuleCopied] = useState(false);
@@ -372,6 +389,9 @@ export default function TaskCanvas({
   const [diffIndex, setDiffIndex] = useState<number | null>(null);
   const [diffText, setDiffText] = useState("");
   const [diffBusy, setDiffBusy] = useState(false);
+  const [selectedChanges, setSelectedChanges] = useState<Set<string>>(new Set());
+  const [worktreeBusy, setWorktreeBusy] = useState<"" | "apply" | "discard">("");
+  const selectionKey = useRef("");
   const taskAssets = useMemo(
     () =>
       assets
@@ -606,6 +626,116 @@ export default function TaskCanvas({
     manualSnapshot || run?.snapshot_id || taskSnapshot?.id || "";
   const latestSnapshot =
     snapshots.find((item) => item.id === latestSnapshotId) ?? null;
+  const appliedPaths = new Set(run?.worktree_applied_paths ?? []);
+  const rejectedPaths = new Set(run?.worktree_rejected_paths ?? []);
+  const qualityFiles = new Map(
+    (run?.quality?.files ?? []).map((file) => [file.path, file]),
+  );
+  const pendingChanges = changes.filter(
+    (change) => !appliedPaths.has(change.path) && !rejectedPaths.has(change.path),
+  );
+  const selectedPending = pendingChanges.filter((change) =>
+    selectedChanges.has(change.path),
+  );
+  const isolatedRun = Boolean(run && run.isolation !== "direct");
+  const selectionKeyValue = run
+    ? `${run.id}:${(run.worktree_applied_paths ?? []).length}:${
+        (run.worktree_rejected_paths ?? []).length
+      }:${run.quality?.generated_at ?? ""}`
+    : "";
+
+  useEffect(() => {
+    if (!run) {
+      selectionKey.current = "";
+      setSelectedChanges(new Set());
+      return;
+    }
+    if (selectionKey.current === selectionKeyValue) return;
+    selectionKey.current = selectionKeyValue;
+    const applied = new Set(run.worktree_applied_paths ?? []);
+    const rejected = new Set(run.worktree_rejected_paths ?? []);
+    const quality = new Map(
+      (run.quality?.files ?? []).map((file) => [file.path, file]),
+    );
+    const next = new Set<string>();
+    for (const change of run.changes) {
+      if (applied.has(change.path) || rejected.has(change.path)) continue;
+      if (quality.get(change.path)?.severity === "blocked") continue;
+      next.add(change.path);
+    }
+    setSelectedChanges(next);
+  }, [run, selectionKeyValue]);
+
+  const toggleChangeSelection = (path: string) => {
+    setSelectedChanges((current) => {
+      const next = new Set(current);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      return next;
+    });
+  };
+
+  const applyChanges = async (mode: "apply" | "discard" | "all") => {
+    if (!run || worktreeBusy) return;
+    const paths = pendingChanges
+      .filter((change) => selectedChanges.has(change.path))
+      .map((change) => change.path);
+    const count =
+      mode === "all" ? pendingChanges.length : paths.length;
+    if (!count) return;
+    const allowed = await confirm({
+      title:
+        mode === "discard"
+          ? t("Выбросить выбранные файлы?")
+          : mode === "all"
+            ? t("Применить все файлы?")
+            : t("Применить выбранные файлы?"),
+      message:
+        mode === "discard"
+          ? t("Эти файлы не попадут в проект. Остальные останутся в worktree.")
+          : t("Kova создаст снапшот и перенесёт {count} файлов в проект.", { count }),
+      details:
+        mode === "discard"
+          ? [t("Действие нельзя отменить после закрытия worktree.")]
+          : [
+              t("Файлы не из выбора останутся в worktree."),
+              t("Конфликты блокируют перенос до разрешения."),
+            ],
+      confirmLabel:
+        mode === "discard" ? t("Выбросить") : t("Применить"),
+      danger: mode === "discard",
+    });
+    if (!allowed) return;
+    setWorktreeBusy(mode === "discard" ? "discard" : "apply");
+    setError("");
+    setNotice("");
+    try {
+      const next = await applyWorktreeRun(
+        run.id,
+        mode === "all"
+          ? undefined
+          : mode === "discard"
+            ? { rejected: paths, reject_only: true }
+            : { paths },
+      );
+      setRuns((current) =>
+        current.map((item) => (item.id === next.id ? next : item)),
+      );
+      setNotice(
+        mode === "discard"
+          ? t("Выбранные файлы выброшены.")
+          : t("Файлы применены: {count}.", { count: next.worktree_applied }),
+      );
+      onChanged();
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t("Не удалось применить worktree"),
+      );
+    } finally {
+      setWorktreeBusy("");
+    }
+  };
 
   const openDiff = async (index: number) => {
     if (!run) return;
@@ -1065,6 +1195,33 @@ export default function TaskCanvas({
       setError(err instanceof Error ? err.message : t("Не удалось обновить критерий"));
     } finally {
       setCriterionBusy("");
+    }
+  };
+
+  const openBoundaries = () => {
+    if (!task) return;
+    setAllowedDraft((task.allowed_paths ?? []).join("\n"));
+    setForbiddenDraft((task.forbidden_paths ?? []).join("\n"));
+    setBoundariesOpen(true);
+  };
+
+  const saveBoundaries = async () => {
+    if (!task || boundariesSaving) return;
+    setBoundariesSaving(true);
+    setError("");
+    try {
+      const updated = await updateTask(task.id, {
+        allowed_paths: parseScope(allowedDraft),
+        forbidden_paths: parseScope(forbiddenDraft),
+      });
+      setTask(updated);
+      setBoundariesOpen(false);
+      setNotice(t("Границы задачи сохранены."));
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить границы"));
+    } finally {
+      setBoundariesSaving(false);
     }
   };
 
@@ -1676,6 +1833,47 @@ export default function TaskCanvas({
                       )}
                     </span>
                   </div>
+                  {run.quality && run.changes.length > 0 ? (
+                    <div
+                      className={`kh-quality-gate is-${run.quality.status}`}
+                    >
+                      <div className="kh-quality-head">
+                        <ShieldCheck size={13} />
+                        <b>{t("Quality Gate")}</b>
+                        <span className="kh-quality-status">
+                          {run.quality.status === "ok"
+                            ? t("Чисто")
+                            : run.quality.status === "blocked"
+                              ? t("Есть блокеры")
+                              : t("Есть замечания")}
+                        </span>
+                      </div>
+                      <div className="kh-quality-stats">
+                        <span>
+                          {t("Мусор")}: {run.quality.summary.junk}
+                        </span>
+                        <span>
+                          {t("Дубликаты")}: {run.quality.summary.duplicates}
+                        </span>
+                        <span>
+                          {t("Границы")}: {run.quality.summary.boundaries}
+                        </span>
+                        <span>
+                          {t("Бюджет")}: {run.quality.budget.files}/
+                          {run.quality.budget.max_files} ·{" "}
+                          {run.quality.budget.lines}/
+                          {run.quality.budget.max_lines}
+                        </span>
+                      </div>
+                      {run.quality.summary.blocked > 0 ? (
+                        <small className="kh-quality-warning">
+                          {t(
+                            "Заблокированные файлы не выбираются автоматически. Проверь их перед применением.",
+                          )}
+                        </small>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {run.changes.length === 0 ? (
                     <small className="kh-run-no-files">
                       {running
@@ -1683,20 +1881,130 @@ export default function TaskCanvas({
                         : t("Изменений нет.")}
                     </small>
                   ) : (
-                    run.changes.slice(0, 12).map((change) => (
-                      <div className="kh-change" key={change.path}>
-                        <ChangeIcon status={change.status} />
-                        <span className="kh-change-path" title={change.path}>
-                          {change.path}
-                        </span>
-                        <span className="kh-change-add">+{change.additions}</span>
-                        <span className="kh-change-del">−{change.deletions}</span>
-                      </div>
-                    ))
+                    run.changes.slice(0, 40).map((change, index) => {
+                      const file = qualityFiles.get(change.path);
+                      const isApplied = appliedPaths.has(change.path);
+                      const isRejected = rejectedPaths.has(change.path);
+                      const selectable =
+                        isolatedRun &&
+                        !run.worktree_applied_at &&
+                        !isApplied &&
+                        !isRejected &&
+                        !running;
+                      const selected = selectedChanges.has(change.path);
+                      const severity = file?.severity ?? "ok";
+                      return (
+                        <div
+                          className={`kh-change is-${severity}${
+                            isApplied ? " is-applied" : ""
+                          }${isRejected ? " is-rejected" : ""}`}
+                          key={change.path}
+                        >
+                          {selectable ? (
+                            <button
+                              type="button"
+                              className={`kh-change-check${
+                                selected ? " is-on" : ""
+                              }`}
+                              aria-pressed={selected}
+                              aria-label={
+                                selected
+                                  ? t("Убрать файл из выбора")
+                                  : t("Выбрать файл")
+                              }
+                              onClick={() => toggleChangeSelection(change.path)}
+                            >
+                              {selected ? <Check size={11} /> : null}
+                            </button>
+                          ) : isApplied ? (
+                            <CheckCircle2 size={12} className="kh-change-state" />
+                          ) : isRejected ? (
+                            <ThumbsDown size={12} className="kh-change-state" />
+                          ) : (
+                            <ChangeIcon status={change.status} />
+                          )}
+                          <button
+                            type="button"
+                            className="kh-change-path"
+                            title={change.path}
+                            onClick={() => void openDiff(index)}
+                          >
+                            {change.path}
+                          </button>
+                          {file && file.violations.length > 0 ? (
+                            <span
+                              className="kh-change-flag"
+                              title={file.violations
+                                .map((item) => t(qualityViolationLabel(item.kind)))
+                                .join("\n")}
+                            >
+                              {t(qualityViolationLabel(file.violations[0].kind))}
+                            </span>
+                          ) : null}
+                          {isApplied ? (
+                            <span className="kh-change-state-label">
+                              {t("применён")}
+                            </span>
+                          ) : isRejected ? (
+                            <span className="kh-change-state-label">
+                              {t("выброшен")}
+                            </span>
+                          ) : null}
+                          <span className="kh-change-add">
+                            +{change.additions}
+                          </span>
+                          <span className="kh-change-del">
+                            −{change.deletions}
+                          </span>
+                        </div>
+                      );
+                    })
                   )}
-                  {run.changes_total > 12 ? (
+                  {run.changes_total > 40 ? (
                     <small className="kh-run-no-files">
-                      {t("И ещё")} {run.changes_total - 12} — {t("полный список в Задачах.")}
+                      {t("И ещё")} {run.changes_total - 40} — {t("полный список в Задачах.")}
+                    </small>
+                  ) : null}
+                  {isolatedRun && !run.worktree_applied_at && pendingChanges.length > 0 ? (
+                    <div className="kh-worktree-actions">
+                      <Button
+                        color="kova"
+                        size="xs"
+                        loading={worktreeBusy === "apply"}
+                        disabled={!selectedPending.length || Boolean(worktreeBusy)}
+                        onClick={() => void applyChanges("apply")}
+                      >
+                        {t("Применить выбранные")} ({selectedPending.length})
+                      </Button>
+                      <Button
+                        variant="default"
+                        size="xs"
+                        loading={worktreeBusy === "discard"}
+                        disabled={!selectedPending.length || Boolean(worktreeBusy)}
+                        onClick={() => void applyChanges("discard")}
+                      >
+                        {t("Выбросить выбранные")}
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        size="xs"
+                        disabled={Boolean(worktreeBusy)}
+                        onClick={() => void applyChanges("all")}
+                      >
+                        {t("Применить всё")}
+                      </Button>
+                      <small>
+                        {t("Останется в worktree: {count}", {
+                          count: pendingChanges.length,
+                        })}
+                      </small>
+                    </div>
+                  ) : null}
+                  {!isolatedRun && run.changes.length > 0 && !running ? (
+                    <small className="kh-run-no-files">
+                      {t(
+                        "Direct-режим: файлы уже в проекте, выборочная приёмка недоступна.",
+                      )}
                     </small>
                   ) : null}
                 </div>
@@ -2092,6 +2400,51 @@ export default function TaskCanvas({
             ) : null}
           </section>
 
+          <section className="kh-canvas-card kh-canvas-boundaries">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <ShieldCheck size={15} />
+                {t("Границы задачи")}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn kh-criteria-edit"
+                title={t("Изменить границы")}
+                onClick={openBoundaries}
+              >
+                <Pencil size={13} />
+              </button>
+            </div>
+            {(task.allowed_paths ?? []).length === 0 &&
+            (task.forbidden_paths ?? []).length === 0 ? (
+              <small className="kh-canvas-muted">
+                {t("Не заданы: агент может менять любые папки проекта.")}
+              </small>
+            ) : (
+              <div className="kh-boundary-list">
+                {(task.allowed_paths ?? []).length > 0 ? (
+                  <div>
+                    <span>{t("Разрешено")}</span>
+                    {(task.allowed_paths ?? []).map((path) => (
+                      <code key={path}>{path}</code>
+                    ))}
+                  </div>
+                ) : null}
+                {(task.forbidden_paths ?? []).length > 0 ? (
+                  <div>
+                    <span>{t("Запрещено")}</span>
+                    {(task.forbidden_paths ?? []).map((path) => (
+                      <code key={path}>{path}</code>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            )}
+            <small className="kh-criteria-hint">
+              {t("Quality Gate проверит каждый изменённый файл по этим путям.")}
+            </small>
+          </section>
+
           <section className="kh-canvas-card kh-canvas-review">
             <div className="kh-canvas-card-head">
               <h2>
@@ -2484,6 +2837,58 @@ export default function TaskCanvas({
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <RunFlow run={run} running={running} large />
+      </Modal>
+
+      <Modal
+        opened={boundariesOpen}
+        onClose={() => setBoundariesOpen(false)}
+        title={t("Границы задачи")}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-boundary-editor">
+          <small>
+            {t(
+              "Один путь или glob на строку. Пустое поле «Разрешено» означает любые папки, кроме запрещённых.",
+            )}
+          </small>
+          <label>
+            <span>{t("Разрешено менять")}</span>
+            <textarea
+              rows={5}
+              value={allowedDraft}
+              onChange={(event) => setAllowedDraft(event.currentTarget.value)}
+              placeholder={"src/\napp/\nassets/"}
+            />
+          </label>
+          <label>
+            <span>{t("Запрещено менять")}</span>
+            <textarea
+              rows={4}
+              value={forbiddenDraft}
+              onChange={(event) => setForbiddenDraft(event.currentTarget.value)}
+              placeholder={"dist/\nnode_modules/\n.env"}
+            />
+          </label>
+          <div className="kh-boundary-actions">
+            <Button
+              color="kova"
+              size="xs"
+              loading={boundariesSaving}
+              onClick={() => void saveBoundaries()}
+            >
+              {t("Сохранить границы")}
+            </Button>
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => setBoundariesOpen(false)}
+            >
+              {t("Отмена")}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </section>
   );

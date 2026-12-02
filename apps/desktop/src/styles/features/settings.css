@@ -549,3 +549,93 @@ html[data-density="compact"] .settings-grid {
     grid-template-columns: 1fr;
   }
 }
+
+/* Quality Gate */
+.quality-gate-card .style-bible-grid {
+  align-items: start;
+}
+
+.quality-gate-toggle {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  margin-left: 0;
+}
+
+.quality-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.quality-gate-error {
+  color: var(--warning-text);
+}
+
+.quality-gate-report {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.quality-gate-report-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.quality-gate-report-head b {
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
+}
+
+.quality-gate-report-head span {
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.quality-gate-findings {
+  display: flex;
+  max-height: 300px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.quality-gate-finding {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.quality-gate-finding.is-blocked {
+  border: 1px solid rgba(var(--danger-rgb), 0.35);
+}
+
+.quality-gate-finding.is-attention {
+  border: 1px solid rgba(var(--warning-rgb), 0.24);
+}
+
+.quality-gate-finding-path {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quality-gate-finding-message {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

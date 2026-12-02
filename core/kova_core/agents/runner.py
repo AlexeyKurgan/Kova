@@ -241,6 +241,14 @@ def _prompt_for(
         pipeline = adapters.context_text(hub, task, project)
         if pipeline:
             text = text + chr(10) * 2 + pipeline
+        from .. import decisions, quality_gate
+
+        log = decisions.context_text(hub)
+        if log:
+            text = text + chr(10) * 2 + log
+        quality = quality_gate.prompt_context(hub, task)
+        if quality:
+            text = text + chr(10) * 2 + quality
     except (OSError, ValueError):
         pass
     root = root or hub.parent
@@ -760,6 +768,20 @@ def _finish(
             changes_error = str(exc)
     else:
         changes_error = "Снапшот не создавался: дифф изменений недоступен."
+    quality: dict[str, Any] | None = None
+    try:
+        from .. import quality_gate
+
+        worktree_path = str(record.get("worktree_path") or "")
+        quality = quality_gate.build_run_report(
+            hub,
+            get_task(hub, str(record.get("task_id") or "")),
+            record,
+            changes=changes,
+            source_root=Path(worktree_path) if worktree_path and Path(worktree_path).is_dir() else None,
+        )
+    except (OSError, ValueError):
+        quality = None
     if status != "succeeded" and not error:
         error = provider_error(raw_output)
     limit = 400_000
@@ -830,6 +852,7 @@ def _finish(
         changes_total=changes_total,
         changes_truncated=changes_truncated,
         changes_error=changes_error,
+        quality=quality,
         queue_position=0,
         cli_session_id=cli_session_id,
         usage=usage,
@@ -1236,6 +1259,10 @@ def start_run(
         "worktree_applied_at": "",
         "worktree_applied": 0,
         "worktree_deleted": 0,
+        "worktree_applied_paths": [],
+        "worktree_rejected_paths": [],
+        "worktree_pending": 0,
+        "quality": None,
     }
     with LOCK:
         RUNS[run_id] = record
@@ -1333,7 +1360,13 @@ def shutdown_runs() -> None:
         )
 
 
-def apply_worktree_run(hub: Path, run_id: str) -> dict[str, Any]:
+def apply_worktree_run(
+    hub: Path,
+    run_id: str,
+    paths: list[str] | None = None,
+    rejected: list[str] | None = None,
+    reject_only: bool = False,
+) -> dict[str, Any]:
     record = get_run(hub, run_id)
     if record is None:
         raise FileNotFoundError("run not found")
@@ -1347,40 +1380,124 @@ def apply_worktree_run(hub: Path, run_id: str) -> dict[str, Any]:
     worktree = Path(worktree_path)
     if not worktree.is_dir():
         raise RuntimeError("папка worktree не найдена")
-    try:
-        create_snapshot(
-            hub,
-            f"before apply worktree: {record.get('task_title') or run_id}",
-            created_by="kova",
+    if paths is not None and rejected is not None:
+        raise RuntimeError("нельзя одновременно выбрать и отклонить файлы")
+    changes = list(record.get("changes") or [])
+    change_by_path = {
+        str(item.get("path") or ""): item
+        for item in changes
+        if item.get("path")
+    }
+    all_paths = list(change_by_path)
+    requested = list(dict.fromkeys(str(item) for item in (paths or []) if str(item)))
+    denied = list(dict.fromkeys(str(item) for item in (rejected or []) if str(item)))
+    unknown = [item for item in [*requested, *denied] if item not in change_by_path]
+    if unknown:
+        raise RuntimeError("неизвестные файлы в запуске: " + ", ".join(unknown[:8]))
+    applied_before = [
+        str(item) for item in (record.get("worktree_applied_paths") or []) if item
+    ]
+    rejected_before = [
+        str(item) for item in (record.get("worktree_rejected_paths") or []) if item
+    ]
+    if paths is not None:
+        selected = [
+            item
+            for item in requested
+            if item not in applied_before and item not in rejected_before
+        ]
+        rejected_after = rejected_before
+    elif rejected is not None:
+        rejected_after = list(dict.fromkeys([*rejected_before, *denied]))
+        selected = (
+            []
+            if reject_only
+            else [
+                item
+                for item in all_paths
+                if item not in applied_before and item not in rejected_after
+            ]
         )
-    except (OSError, ValueError):
-        pass
-    counters = worktrees.apply_changes(
-        hub.parent,
-        worktree,
-        list(record.get("changes") or []),
-    )
-    conflicts = list(counters.get("conflicts") or [])
-    if conflicts:
-        raise RuntimeError(
-            "конфликт: эти файлы изменены в проекте после запуска: "
-            + ", ".join(conflicts[:8])
-        )
-    if str(record.get("isolation") or "") == "sandbox":
-        worktrees.remove_sandbox(hub.parent, worktree)
     else:
-        worktrees.remove_worktree(hub.parent, worktree)
+        rejected_after = rejected_before
+        selected = [
+            item
+            for item in all_paths
+            if item not in applied_before and item not in rejected_after
+        ]
+    counters: dict[str, Any] = {
+        "applied": 0,
+        "deleted": 0,
+        "skipped": 0,
+        "conflicts": [],
+        "applied_paths": [],
+        "deleted_paths": [],
+        "skipped_paths": [],
+    }
+    if selected:
+        try:
+            create_snapshot(
+                hub,
+                f"before apply worktree: {record.get('task_title') or run_id}",
+                created_by="kova",
+            )
+        except (OSError, ValueError):
+            pass
+        counters = worktrees.apply_changes(
+            hub.parent,
+            worktree,
+            [change_by_path[item] for item in selected],
+        )
+        conflicts = list(counters.get("conflicts") or [])
+        if conflicts:
+            raise RuntimeError(
+                "конфликт: эти файлы изменены в проекте после запуска: "
+                + ", ".join(conflicts[:8])
+            )
+    applied_after = list(
+        dict.fromkeys(
+            [
+                *applied_before,
+                *[str(item) for item in counters.get("applied_paths") or []],
+                *[str(item) for item in counters.get("deleted_paths") or []],
+            ]
+        )
+    )
+    applied_set = set(applied_after)
+    rejected_set = set(rejected_after)
+    pending = [
+        item
+        for item in all_paths
+        if item not in applied_set and item not in rejected_set
+    ]
+    finalized = not pending
+    if finalized:
+        if str(record.get("isolation") or "") == "sandbox":
+            worktrees.remove_sandbox(hub.parent, worktree)
+        else:
+            worktrees.remove_worktree(hub.parent, worktree)
     updated = _update(
         hub,
         run_id,
-        worktree_applied_at=_now(),
-        worktree_applied=int(counters["applied"]),
-        worktree_deleted=int(counters["deleted"]),
+        worktree_applied_at=_now() if finalized else "",
+        worktree_applied=int(len(applied_after)),
+        worktree_deleted=int(
+            len(
+                [
+                    item
+                    for item in applied_after
+                    if change_by_path.get(item, {}).get("status") == "deleted"
+                ]
+            )
+        ),
+        worktree_applied_paths=applied_after,
+        worktree_rejected_paths=rejected_after,
+        worktree_pending=len(pending),
     )
     append_event(
         hub,
         LedgerEvent(
-            type="agent.worktree.applied",
+            type="agent.worktree.applied" if finalized else "agent.worktree.partial",
             subject=str(record.get("task_id") or ""),
             actor=str(record.get("provider_name") or "AI"),
             data={
@@ -1388,6 +1505,8 @@ def apply_worktree_run(hub: Path, run_id: str) -> dict[str, Any]:
                 "applied": counters["applied"],
                 "deleted": counters["deleted"],
                 "skipped": counters["skipped"],
+                "rejected": len(rejected_after),
+                "pending": len(pending),
             },
         ),
     )

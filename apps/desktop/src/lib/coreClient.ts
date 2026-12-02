@@ -1404,9 +1404,54 @@ export async function getProviderLimits(
   );
 }
 
-export async function applyWorktreeRun(runId: string): Promise<AiRun> {
+export async function applyWorktreeRun(
+  runId: string,
+  input?: { paths?: string[]; rejected?: string[]; reject_only?: boolean },
+): Promise<AiRun> {
   return request<AiRun>(`/ai/runs/${encodeURIComponent(runId)}/apply-worktree`, {
     method: "POST",
+    body: JSON.stringify(input ?? {}),
+  });
+}
+
+export async function getQualityGateRules(): Promise<
+  import("./types").QualityRulesResponse
+> {
+  return request<import("./types").QualityRulesResponse>("/quality-gate/rules");
+}
+
+export async function saveQualityGateRules(
+  rules: Record<string, unknown>,
+): Promise<import("./types").QualityRulesResponse> {
+  return request<import("./types").QualityRulesResponse>("/quality-gate/rules", {
+    method: "PUT",
+    body: JSON.stringify(rules),
+  });
+}
+
+export async function getRunQuality(
+  runId: string,
+): Promise<import("./types").QualityGateReport> {
+  return request<import("./types").QualityGateReport>(
+    `/quality-gate/run/${encodeURIComponent(runId)}`,
+  );
+}
+
+export async function scanProjectHygiene(
+  includeUnused = true,
+): Promise<import("./types").HygieneReport> {
+  return request<import("./types").HygieneReport>(
+    `/quality-gate/scan?include_unused=${includeUnused ? "true" : "false"}`,
+    { method: "POST" },
+  );
+}
+
+export async function trashProjectPaths(
+  paths: string[],
+): Promise<{ moved: number; failed: number; results: Array<Record<string, unknown>> }> {
+  return request("/quality-gate/trash", {
+    method: "POST",
+    body: JSON.stringify({ paths }),
   });
 }
 
