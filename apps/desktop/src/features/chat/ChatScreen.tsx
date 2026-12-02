@@ -18,9 +18,9 @@ import {
   LayoutGrid,
   MessageSquare,
   Mic,
-  PanelLeftClose,
-  PanelLeftOpen,
   PanelTop,
+  PanelTopClose,
+  PanelTopOpen,
   Paperclip,
   Pencil,
   Play,
@@ -379,7 +379,7 @@ export default function ChatScreen({
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const [runningSeconds, setRunningSeconds] = useState(0);
-  const [sessionsOpen, setSessionsOpen] = useState(true);
+  const [headerOpen, setHeaderOpen] = useState(true);
   const [skillList, setSkillList] = useState<Skill[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [skillScope, setSkillScope] = useState<SkillScope>("chat");
@@ -1453,7 +1453,7 @@ ${t(prompt)}` : t(prompt)));
 
 
   return (
-    <section className={`chat-page${sessionsOpen ? "" : " is-sessions-closed"}`}>
+    <section className={`chat-page${headerOpen ? "" : " is-header-hidden"}`}>
       <aside className="chat-sidebar">
         <div className="chat-side-head">
           <div>
@@ -1534,11 +1534,11 @@ ${t(prompt)}` : t(prompt)));
               <button
                 type="button"
                 className="chat-sidebar-toggle"
-                title={sessionsOpen ? t("Скрыть список чатов") : t("Показать список чатов")}
-                aria-label={sessionsOpen ? t("Скрыть список чатов") : t("Показать список чатов")}
-                onClick={() => setSessionsOpen((value) => !value)}
+                title={headerOpen ? t("Скрыть шапку чата") : t("Показать шапку чата")}
+                aria-label={headerOpen ? t("Скрыть шапку чата") : t("Показать шапку чата")}
+                onClick={() => setHeaderOpen((value) => !value)}
               >
-                {sessionsOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
+                {headerOpen ? <PanelTopClose size={15} /> : <PanelTopOpen size={15} />}
               </button>
               <div className="chat-title">
                 <b>{chat.title}</b>
@@ -1663,6 +1663,17 @@ ${t(prompt)}` : t(prompt)));
               </div>
             ) : null}
 
+            {!headerOpen ? (
+              <button
+                type="button"
+                className="chat-header-restore"
+                title={t("Показать шапку чата")}
+                aria-label={t("Показать шапку чата")}
+                onClick={() => setHeaderOpen(true)}
+              >
+                <PanelTopOpen size={15} />
+              </button>
+            ) : null}
             <div className="chat-thread" ref={threadRef}>
               {chat.messages.length === 0 && chat.status !== "running" ? (
                 <div className="chat-hint">

@@ -3025,4 +3025,6 @@ export const EN: Record<string, string> = {
   "Скрыть меню до иконок": "Collapse menu to icons",
   "Показать меню": "Show menu",
   "Открыть память и контекст проекта": "Open project memory and context",
+  "Скрыть шапку чата": "Hide chat header",
+  "Показать шапку чата": "Show chat header",
 };

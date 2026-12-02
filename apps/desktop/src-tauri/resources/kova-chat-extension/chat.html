@@ -789,6 +789,63 @@ button:disabled { opacity: 0.45; cursor: default; }
 .context-group-chevron { flex: none; color: var(--gold); transition: transform 140ms ease; }
 .context-group-head.is-collapsed .context-group-chevron { transform: rotate(-90deg); }
 .context-group .context-option { margin-left: 7px; }
+
+.composer { position: relative; }
+.slash-menu, .skills-panel {
+  position: absolute;
+  z-index: 40;
+  right: 12px;
+  bottom: calc(100% + 6px);
+  left: 12px;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.slash-menu.is-open, .skills-panel.is-open { display: flex; }
+.slash-menu { max-height: min(300px, 45vh); overflow: auto; padding: 4px; }
+.slash-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; color: var(--muted); font-size: 9px; }
+.slash-head b { color: var(--strong); font-size: 10px; }
+.slash-head small { margin-left: auto; font-size: 8.5px; }
+.slash-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 6px; background: none; text-align: left; }
+.slash-item:hover, .slash-item.is-active { background: var(--gold-soft); }
+.slash-item code { min-width: 62px; color: var(--gold); font: 10px/1.3 var(--vscode-editor-font-family, Consolas, monospace); }
+.slash-item span { color: var(--muted); font-size: 9px; }
+.skills-panel { max-height: min(380px, 58vh); padding: 8px; }
+.skills-head { display: flex; align-items: center; gap: 6px; padding: 2px 2px 7px; }
+.skills-head b { color: var(--strong); font-size: 11px; }
+.skills-head button { margin-left: auto; }
+.skills-search { width: 100%; height: 28px; margin-bottom: 6px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--inset); outline: none; font-size: 10px; }
+.skills-list { display: flex; min-height: 50px; flex-direction: column; gap: 2px; overflow: auto; }
+.skill-item { display: flex; align-items: flex-start; gap: 7px; width: 100%; padding: 7px; border: 0; border-radius: 6px; background: none; text-align: left; }
+.skill-item:hover, .skill-item.is-active { background: var(--gold-soft); }
+.skill-check { display: grid; width: 14px; height: 14px; flex: none; margin-top: 1px; place-items: center; border: 1px solid var(--border); border-radius: 4px; color: var(--gold); font-size: 9px; }
+.skill-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.skill-copy b { color: var(--fg); font-size: 9.5px; font-weight: 600; }
+.skill-copy small { overflow: hidden; color: var(--muted); font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }
+.skill-meta { margin-left: auto; flex: none; color: var(--muted); font-size: 7.5px; }
+.skills-foot { display: flex; align-items: center; gap: 6px; padding-top: 7px; border-top: 1px solid var(--border); }
+.skills-foot span { margin-right: auto; color: var(--muted); font-size: 8.5px; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 12px 7px; }
+.skill-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px; border: 1px solid var(--gold-line); border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-size: 8.5px; }
+.skill-chip button { display: grid; width: 14px; height: 14px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
+.skill-chip button:hover { background: rgba(255,255,255,.08); }
+
+.skills-foot button {
+  height: 25px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 9px;
+}
+.skills-foot button:hover { border-color: var(--gold-line); color: var(--gold); }
+.skills-foot button.primary { border-color: var(--gold); background: var(--gold); color: #1a1409; font-weight: 600; }
+.skills-empty { padding: 10px 6px; color: var(--muted); font-size: 9px; }
 </style>
 </head>
 <body>
@@ -843,6 +900,13 @@ button:disabled { opacity: 0.45; cursor: default; }
   <label>Effort
     <select id="effort"></select>
   </label>
+  <label>Язык
+    <select id="language">
+      <option value="ru">Русский</option>
+      <option value="en">English</option>
+      <option value="uk">Українська</option>
+    </select>
+  </label>
   <label>Внешние папки (только чтение)
     <textarea id="externalPaths" rows="3" placeholder="C:\work\shared — по одной на строку"></textarea>
   </label>
@@ -865,11 +929,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 <footer class="composer">
   <input id="fileInput" type="file" multiple hidden />
+  <div class="slash-menu" id="slashMenu"></div>
+  <div class="skills-panel" id="skillsPanel"></div>
+  <div class="skill-chips" id="skillChips"></div>
   <div class="composer-box">
     <textarea id="text" rows="1" placeholder="Спроси про проект, задачу или следующий шаг…"></textarea>
     <div class="composer-tools">
       <button class="tool-btn" id="file" title="Прикрепить изображение, видео или файл">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 6"/></svg>
+      </button>
+      <button class="tool-btn" id="skills" title="Скиллы">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z"/></svg>
       </button>
       <button class="send-btn" id="send" title="Отправить">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
@@ -924,6 +994,253 @@ let contextOpen = false;
 let menuSelection = new Set();
 let collapsedTaskGroups = new Set();
 
+const EDITOR_LANG_KEY = 'kova.editor.lang';
+let editorLang = (() => {
+  try {
+    const value = localStorage.getItem(EDITOR_LANG_KEY);
+    return value === 'en' || value === 'uk' ? value : 'ru';
+  } catch {
+    return 'ru';
+  }
+})();
+
+const EDITOR_I18N = {
+  en: {
+    'Проект и задачи': 'Project and tasks',
+    'Чат по проекту': 'Project chat',
+    'Чат по задаче': 'Task chat',
+    'История чатов': 'Chat history',
+    'Новый чат': 'New chat',
+    'История': 'History',
+    'Закрыть': 'Close',
+    'Поиск чатов…': 'Search chats…',
+    'Весь проект': 'Whole project',
+    'Поиск задач…': 'Search tasks…',
+    'Результат': 'Result',
+    'Провайдер и модель': 'Provider and model',
+    'Только чтение': 'Read only',
+    'Читает проект': 'Reads project',
+    'чат не меняет файлы проекта': 'chat does not change project files',
+    'Что мы создаём?': 'What are we creating?',
+    'Я вижу проект, задачи и ассеты. В чате только читаю проект и не меняю файлы. Спроси что угодно или прикрепи файл.': 'I can see the project, tasks and assets. In chat I only read the project and never change files. Ask anything or attach a file.',
+    'Что сейчас по проекту?': 'What is happening in the project?',
+    'Какие задачи в работе?': 'Which tasks are in progress?',
+    'Предложи следующий шаг': 'Suggest the next step',
+    'Что умеет Kova?': 'What can Kova do?',
+    'Недавние': 'Recent',
+    'Все чаты': 'All chats',
+    'Пустой чат': 'Empty chat',
+    'Спроси про проект, задачу или следующий шаг…': 'Ask about the project, a task or the next step…',
+    'Enter — отправить · Shift+Enter — новая строка · Ctrl+V — вставить файл': 'Enter to send · Shift+Enter — new line · Ctrl+V — paste file',
+    'Провайдер': 'Provider',
+    'Модель': 'Model',
+    'Поиск модели…': 'Search models…',
+    'Внешние папки (только чтение)': 'External folders (read only)',
+    'Разрешает чтение вне проекта для этого чата. Изменения, команды и сеть остаются запрещены.': 'Allows reading outside the project for this chat. Changes, commands and network remain blocked.',
+    'Результат запуска': 'Run result',
+    'Готово': 'Done',
+    'Язык': 'Language',
+    'Скиллы': 'Skills',
+    'Найти скилл…': 'Find a skill…',
+    'Скиллы не найдены': 'No skills found',
+    'Очистить': 'Clear',
+    'Выбрано:': 'Selected:',
+    'Команды': 'Commands',
+    'Enter — выбрать · Esc — закрыть': 'Enter to choose · Esc to close',
+    'Подключить скилл': 'Attach a skill',
+    'Активные скиллы': 'Active skills',
+    'Составить план': 'Make a plan',
+    'Краткое резюме чата': 'Chat summary',
+    'Разобрать результат': 'Review the result',
+    'Сменить модель': 'Change model',
+    'Создать задачу из ответа': 'Create task from answer',
+    'Все команды': 'All commands',
+    'Спроси про проект, задачу или следующий шаг. Контекст проекта уже со мной.': 'Ask about the project, a task or the next step. Project context is already with me.',
+    'Составь план: шаги, риски и критерии проверки.': 'Make a plan: steps, risks and acceptance criteria.',
+    'Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.': 'Summarize this chat: decisions, open questions and the next step.',
+    'Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.': 'Review the result against criteria and quality gates: what passed, what did not and what to fix.',
+    "Вы": "You",
+    "Копировать": "Copy",
+    "Создать задачу": "Create task",
+    "строк": "lines",
+    "Открыть и прочитать": "Open and read",
+    "Убрать файл": "Remove file",
+    "Убрать скилл": "Remove skill",
+    "Без критериев": "No criteria",
+    "Обновить задачу": "Update task",
+    "Изменить настройки проекта": "Change project settings",
+    "Создай задачу из этого обсуждения: сформулируй цель, критерии и следующий шаг.": "Create a task from this discussion: define the goal, criteria and next step.",
+    "Что сейчас по проекту? Какие задачи в работе и что делать дальше?": "What is happening in the project? Which tasks are in progress and what should we do next?",
+    "Какие задачи сейчас в работе и что нужно сделать дальше?": "Which tasks are in progress and what needs to be done next?",
+    "Предложи следующий шаг для проекта и объясни почему.": "Suggest the next step for the project and explain why.",
+    "Расскажи, что умеет Kova: какие разделы есть, какие настройки важны и с чего начать работу.": "Tell me what Kova can do: which sections exist, which settings matter and where to start.",
+    "Загрузка моделей…": "Loading models…",
+    "Ничего не найдено": "Nothing found",
+    "У провайдера нет списка моделей": "Provider has no model list",
+    "Запустить": "Run",
+    "Подтвердить": "Confirm",
+    "Отклонить": "Reject",
+    "Выполнено": "Done",
+    "Отклонено": "Rejected",
+    "Ошибка": "Error",
+    "Запустить агента": "Start agent",
+    "Черновик": "Draft",
+    "Готова": "Ready",
+    "В работе": "In progress",
+    "Проверка": "Checking",
+    "Блок": "Blocked",
+    "Архив": "Archived",
+  },
+  uk: {
+    'Проект и задачи': 'Проєкт і завдання',
+    'Чат по проекту': 'Чат про проєкт',
+    'Чат по задаче': 'Чат про завдання',
+    'История чатов': 'Історія чатів',
+    'Новый чат': 'Новий чат',
+    'История': 'Історія',
+    'Закрыть': 'Закрити',
+    'Поиск чатов…': 'Пошук чатів…',
+    'Весь проект': 'Увесь проєкт',
+    'Поиск задач…': 'Пошук завдань…',
+    'Результат': 'Результат',
+    'Провайдер и модель': 'Провайдер і модель',
+    'Только чтение': 'Лише читання',
+    'Читает проект': 'Читає проєкт',
+    'чат не меняет файлы проекта': 'чат не змінює файли проєкту',
+    'Что мы создаём?': 'Що ми створюємо?',
+    'Я вижу проект, задачи и ассеты. В чате только читаю проект и не меняю файлы. Спроси что угодно или прикрепи файл.': 'Я бачу проєкт, завдання й асети. У чаті лише читаю проєкт і не змінюю файли. Запитай будь-що або прикріпи файл.',
+    'Что сейчас по проекту?': 'Що зараз у проєкті?',
+    'Какие задачи в работе?': 'Які завдання в роботі?',
+    'Предложи следующий шаг': 'Запропонуй наступний крок',
+    'Что умеет Kova?': 'Що вміє Kova?',
+    'Недавние': 'Нещодавні',
+    'Все чаты': 'Усі чати',
+    'Пустой чат': 'Порожній чат',
+    'Спроси про проект, задачу или следующий шаг…': 'Запитай про проєкт, завдання або наступний крок…',
+    'Enter — отправить · Shift+Enter — новая строка · Ctrl+V — вставить файл': 'Enter — надіслати · Shift+Enter — новий рядок · Ctrl+V — вставити файл',
+    'Провайдер': 'Провайдер',
+    'Модель': 'Модель',
+    'Поиск модели…': 'Пошук моделей…',
+    'Внешние папки (только чтение)': 'Зовнішні папки (лише читання)',
+    'Разрешает чтение вне проекта для этого чата. Изменения, команды и сеть остаются запрещены.': 'Дозволяє читання поза проєктом для цього чату. Зміни, команди й мережа залишаються забороненими.',
+    'Результат запуска': 'Результат запуску',
+    'Готово': 'Готово',
+    'Язык': 'Мова',
+    'Скиллы': 'Скіли',
+    'Найти скилл…': 'Знайти скіл…',
+    'Скиллы не найдены': 'Скіли не знайдено',
+    'Очистить': 'Очистити',
+    'Выбрано:': 'Вибрано:',
+    'Команды': 'Команди',
+    'Enter — выбрать · Esc — закрыть': 'Enter — вибрати · Esc — закрити',
+    'Подключить скилл': 'Підключити скіл',
+    'Активные скиллы': 'Активні скіли',
+    'Составить план': 'Скласти план',
+    'Краткое резюме чата': 'Коротке резюме чату',
+    'Разобрать результат': 'Розібрати результат',
+    'Сменить модель': 'Змінити модель',
+    'Создать задачу из ответа': 'Створити завдання з відповіді',
+    'Все команды': 'Усі команди',
+    'Спроси про проект, задачу или следующий шаг. Контекст проекта уже со мной.': 'Запитай про проєкт, завдання або наступний крок. Контекст проєкту вже зі мною.',
+    'Составь план: шаги, риски и критерии проверки.': 'Склади план: кроки, ризики й критерії перевірки.',
+    'Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.': 'Зроби коротке резюме цього чату: рішення, відкриті питання й наступний крок.',
+    'Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.': 'Розбери результат за критеріями й quality gates: що пройшло, що ні й що виправити.',
+    "Вы": "Ви",
+    "Копировать": "Копіювати",
+    "Создать задачу": "Створити завдання",
+    "строк": "рядків",
+    "Открыть и прочитать": "Відкрити й прочитати",
+    "Убрать файл": "Прибрати файл",
+    "Убрать скилл": "Прибрати скіл",
+    "Без критериев": "Без критеріїв",
+    "Обновить задачу": "Оновити завдання",
+    "Изменить настройки проекта": "Змінити налаштування проєкту",
+    "Создай задачу из этого обсуждения: сформулируй цель, критерии и следующий шаг.": "Створи завдання з цього обговорення: сформулюй мету, критерії й наступний крок.",
+    "Что сейчас по проекту? Какие задачи в работе и что делать дальше?": "Що зараз у проєкті? Які завдання в роботі й що робити далі?",
+    "Какие задачи сейчас в работе и что нужно сделать дальше?": "Які завдання зараз у роботі й що потрібно зробити далі?",
+    "Предложи следующий шаг для проекта и объясни почему.": "Запропонуй наступний крок для проєкту й поясни чому.",
+    "Расскажи, что умеет Kova: какие разделы есть, какие настройки важны и с чего начать работу.": "Розкажи, що вміє Kova: які розділи є, які налаштування важливі й з чого почати.",
+    "Загрузка моделей…": "Завантажую моделі…",
+    "Ничего не найдено": "Нічого не знайдено",
+    "У провайдера нет списка моделей": "Провайдер не має списку моделей",
+    "Запустить": "Запустити",
+    "Подтвердить": "Підтвердити",
+    "Отклонить": "Відхилити",
+    "Выполнено": "Виконано",
+    "Отклонено": "Відхилено",
+    "Ошибка": "Помилка",
+    "Запустить агента": "Запустити агента",
+    "Черновик": "Чернетка",
+    "Готова": "Готова",
+    "В работе": "У роботі",
+    "Проверка": "Перевірка",
+    "Блок": "Блок",
+    "Архив": "Архів",
+  },
+};
+
+function tr(text) {
+  if (editorLang === 'ru') return text;
+  return (EDITOR_I18N[editorLang] && EDITOR_I18N[editorLang][text]) || text;
+}
+
+function setLabelText(index, key) {
+  const label = document.querySelectorAll('#settingsPanel > label')[index];
+  if (!label || !label.firstChild) return;
+  label.firstChild.nodeValue = tr(key) + ' ';
+}
+
+function applyLanguage() {
+  document.documentElement.lang = editorLang;
+  const select = $('language');
+  if (select) select.value = editorLang;
+  document.querySelectorAll('.composer-hint').forEach((node) => {
+    node.textContent = tr('Enter — отправить · Shift+Enter — новая строка · Ctrl+V — вставить файл');
+  });
+  const input = $('text');
+  if (input) input.placeholder = tr('Спроси про проект, задачу или следующий шаг…');
+  const file = $('file');
+  if (file) file.title = editorLang === 'en' ? 'Attach a file' : editorLang === 'uk' ? 'Прикріпити файл' : 'Прикрепить изображение, видео или файл';
+  const send = $('send');
+  if (send) send.title = editorLang === 'en' ? 'Send' : editorLang === 'uk' ? 'Надіслати' : 'Отправить';
+  const skillsButton = $('skills');
+  if (skillsButton) skillsButton.title = tr('Скиллы');
+  const historyButton = $('historyBtn');
+  if (historyButton) historyButton.title = tr('История чатов');
+  const newButton = $('new');
+  if (newButton) newButton.title = tr('Новый чат');
+  const settingsButton = $('settingsBtn');
+  if (settingsButton) settingsButton.title = tr('Провайдер и модель');
+  const historyClose = $('historyClose');
+  if (historyClose) historyClose.title = tr('Закрыть');
+  const historySearch = $('historySearch');
+  if (historySearch) historySearch.placeholder = tr('Поиск чатов…');
+  const taskSearch = $('taskSearch');
+  if (taskSearch) taskSearch.placeholder = tr('Поиск задач…');
+  const runQuick = $('runQuick');
+  if (runQuick) runQuick.textContent = tr('Результат');
+  setLabelText(0, 'Провайдер');
+  setLabelText(1, 'Модель');
+  setLabelText(2, 'Effort');
+  setLabelText(3, 'Язык');
+  setLabelText(4, 'Внешние папки (только чтение)');
+  const hint = document.querySelector('.settings-hint');
+  if (hint) hint.textContent = tr('Разрешает чтение вне проекта для этого чата. Изменения, команды и сеть остаются запрещены.');
+  const run = $('run');
+  if (run) run.textContent = tr('Результат запуска');
+  const close = $('settingsClose');
+  if (close) close.textContent = tr('Готово');
+  const safetyPill = $('safetyPill');
+  if (safetyPill) {
+    safetyPill.textContent = tr('Только чтение');
+    safetyPill.title = tr('чат не меняет файлы проекта');
+  }
+  const safetyText = document.querySelector('.safety-strip > span:last-child');
+  if (safetyText) safetyText.textContent = tr('чат не меняет файлы проекта');
+  const historyHead = document.querySelector('.history-head b');
+  if (historyHead) historyHead.textContent = tr('История');
+}
+
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -946,6 +1263,7 @@ function tokenQuery() {
 
 async function api(path, method = 'GET', body) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
+  headers['X-Kova-Language'] = editorLang;
   if (CORE_TOKEN) headers['X-Kova-Token'] = CORE_TOKEN;
   const response = await fetch(API + path, {
     method,
@@ -1139,7 +1457,7 @@ function renderHistory() {
         const actions = pendingDelete === item.id
           ? '<span class="history-confirm"><button data-confirm-delete="' + esc(item.id) + '" class="is-danger">Удалить</button><button data-cancel-delete="1">Отмена</button></span>'
           : '<button class="history-delete" data-delete="' + esc(item.id) + '" title="Удалить чат"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13"/></svg></button>';
-        return '<div class="history-item ' + (active ? 'is-active' : '') + '" data-chat="' + esc(item.id) + '"><span class="history-copy"><b>' + esc(item.title) + '</b><small>' + esc(item.last_message || 'Пустой чат') + '</small></span><time class="history-date">' + esc(formatDate(item.updated_at)) + '</time>' + actions + '</div>';
+        return '<div class="history-item ' + (active ? 'is-active' : '') + '" data-chat="' + esc(item.id) + '"><span class="history-copy"><b>' + esc(item.title) + '</b><small>' + esc(item.last_message || tr('Пустой чат')) + '</small></span><time class="history-date">' + esc(formatDate(item.updated_at)) + '</time>' + actions + '</div>';
       }).join('')
     : '<div class="empty-tip">Чатов пока нет</div>';
 }
@@ -1189,9 +1507,9 @@ function renderModels() {
     .map((group) => ({ ...group, models: group.models.filter((model) => ((model.name || '') + ' ' + model.id).toLowerCase().includes(query)) }))
     .filter((group) => group.models.length);
   if (catalogLoading) {
-    $('modelGroups').innerHTML = '<div class="editor-model-empty">Загрузка моделей…</div>';
+    $('modelGroups').innerHTML = '<div class="editor-model-empty">' + tr('Загрузка моделей…') + '</div>';
   } else if (!groups.length) {
-    $('modelGroups').innerHTML = '<div class="editor-model-empty">' + (catalogGroups.length ? 'Ничего не найдено' : 'У провайдера нет списка моделей') + '</div>';
+    $('modelGroups').innerHTML = '<div class="editor-model-empty">' + (catalogGroups.length ? tr('Ничего не найдено') : tr('У провайдера нет списка моделей')) + '</div>';
   } else {
     $('modelGroups').innerHTML = groups.map((group) => '<div class="editor-model-group"><div class="editor-model-head"><span>' + esc(group.label) + '</span><b>' + group.models.length + '</b></div>'
       + group.models.map((model) => '<button class="editor-model-row ' + (chat && chat.model === model.id ? 'is-active' : '') + '" data-model="' + esc(model.id) + '"><span>' + esc(model.name) + '</span>' + (model.free ? '<em>Free</em>' : '') + '</button>').join('')
@@ -1296,7 +1614,7 @@ function renderTaskMenu() {
         const criteria = Array.isArray(task.criteria) ? task.criteria : [];
         const done = criteria.filter((item) => item && item.done).length;
         const goal = String(task.goal || '').trim();
-        const statusLabel = TASK_STATUS_LABELS[status] || status;
+        const statusLabel = tr(TASK_STATUS_LABELS[status] || status);
         return '<button class="context-option ' + (active ? 'is-active' : '') + '" data-task-id="' + esc(task.id) + '">'
           + '<span class="context-check">' + (active ? '✓' : '') + '</span>'
           + '<span class="context-task-icon is-' + esc(task.type || 'code') + '">' + kind.icon + '</span>'
@@ -1320,7 +1638,7 @@ function renderTasks() {
   const selected = selectedTaskIds();
   const selectedTasks = tasks.filter((task) => selected.includes(task.id));
   const label = selectedTasks.length === 0
-    ? 'Весь проект'
+    ? tr('Весь проект')
     : selectedTasks.length === 1
       ? selectedTasks[0].title
       : selectedTasks.length + (selectedTasks.length < 5 ? ' задачи' : ' задач');
@@ -1333,18 +1651,18 @@ function renderTasks() {
 function recentHtml(limit) {
   const rows = chats.slice(0, limit);
   if (!rows.length) return '';
-  return '<div class="recent"><div class="recent-head"><b>Недавние</b><button data-all="1">Все чаты</button></div><div class="recent-list">'
-    + rows.map((item) => '<div class="recent-item" data-chat="' + esc(item.id) + '"><span><b>' + esc(item.title) + '</b><small>' + esc(item.last_message || 'Пустой чат') + '</small></span><time>' + esc(formatDate(item.updated_at)) + '</time></div>').join('')
+  return '<div class="recent"><div class="recent-head"><b>' + tr('Недавние') + '</b><button data-all="1">' + tr('Все чаты') + '</button></div><div class="recent-list">'
+    + rows.map((item) => '<div class="recent-item" data-chat="' + esc(item.id) + '"><span><b>' + esc(item.title) + '</b><small>' + esc(item.last_message || tr('Пустой чат')) + '</small></span><time>' + esc(formatDate(item.updated_at)) + '</time></div>').join('')
     + '</div></div>';
 }
 
 function welcomeHtml(withRecent) {
-  return '<div class="welcome"><div class="hero">' + avatarHtml('idle', 118) + '<h1>Что мы <em>создаём?</em></h1><p>Я вижу проект, задачи и ассеты. В чате только читаю проект и не меняю файлы. Спроси что угодно или прикрепи файл.</p></div>'
+  return '<div class="welcome"><div class="hero">' + avatarHtml('idle', 118) + '<h1>' + (editorLang === 'en' ? 'What are we <em>creating?</em>' : editorLang === 'uk' ? 'Що ми <em>створюємо?</em>' : 'Что мы <em>создаём?</em>') + '</h1><p>' + tr('Я вижу проект, задачи и ассеты. В чате только читаю проект и не меняю файлы. Спроси что угодно или прикрепи файл.') + '</p></div>'
     + '<div class="suggestions">'
-    + '<button class="suggestion" data-prompt="Что сейчас по проекту? Какие задачи в работе и что делать дальше?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>Что сейчас по проекту?</button>'
-    + '<button class="suggestion" data-prompt="Какие задачи сейчас в работе и что нужно сделать дальше?"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>Какие задачи в работе?</button>'
-    + '<button class="suggestion" data-prompt="Предложи следующий шаг для проекта и объясни почему."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 6.3L21 11l-6.8 1.7L12 19l-2.2-6.3L3 11l6.8-1.7Z"/></svg>Предложи следующий шаг</button>'
-    + '<button class="suggestion" data-prompt="Расскажи, что умеет Kova: какие разделы есть, какие настройки важны и с чего начать работу."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg>Что умеет Kova?</button>'
+    + '<button class="suggestion" data-prompt="' + esc(tr('Что сейчас по проекту? Какие задачи в работе и что делать дальше?')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>' + tr('Что сейчас по проекту?') + '</button>'
+    + '<button class="suggestion" data-prompt="' + esc(tr('Какие задачи сейчас в работе и что нужно сделать дальше?')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg>' + tr('Какие задачи в работе?') + '</button>'
+    + '<button class="suggestion" data-prompt="' + esc(tr('Предложи следующий шаг для проекта и объясни почему.')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 6.3L21 11l-6.8 1.7L12 19l-2.2-6.3L3 11l6.8-1.7Z"/></svg>' + tr('Предложи следующий шаг') + '</button>'
+    + '<button class="suggestion" data-prompt="' + esc(tr('Расскажи, что умеет Kova: какие разделы есть, какие настройки важны и с чего начать работу.')) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v6l4 2"/><circle cx="12" cy="12" r="9"/></svg>' + tr('Что умеет Kova?') + '</button>'
     + '</div>' + (withRecent ? recentHtml(5) : '') + '</div>';
 }
 
@@ -1353,8 +1671,8 @@ function actionsHtml(message) {
   return '<div class="actions">' + message.actions.map((action) => {
     const taskId = action.result && action.result.task_id ? String(action.result.task_id) : '';
     const buttons = action.status === 'pending'
-      ? '<div class="action-buttons"><button class="primary" data-action="approve" data-id="' + esc(action.id) + '">' + (action.type === 'start_agent_run' ? 'Запустить' : 'Подтвердить') + '</button><button data-action="reject" data-id="' + esc(action.id) + '">Отклонить</button></div>'
-      : '<small class="action-state is-' + esc(action.status) + '">' + (action.status === 'approved' ? 'Выполнено' : action.status === 'rejected' ? 'Отклонено' : 'Ошибка') + '</small>';
+      ? '<div class="action-buttons"><button class="primary" data-action="approve" data-id="' + esc(action.id) + '">' + (action.type === 'start_agent_run' ? tr('Запустить') : tr('Подтвердить')) + '</button><button data-action="reject" data-id="' + esc(action.id) + '">Отклонить</button></div>'
+      : '<small class="action-state is-' + esc(action.status) + '">' + (action.status === 'approved' ? tr('Выполнено') : action.status === 'rejected' ? tr('Отклонено') : tr('Ошибка')) + '</small>';
     const result = taskId ? '<button class="link-btn" data-open-task="' + esc(taskId) + '">Открыть задачу →</button>' : '';
     const error = action.error ? '<small class="action-error">' + esc(action.error) + '</small>' : '';
     return '<div class="action is-' + esc(action.status) + '"><div class="action-head"><span class="action-icon">▣</span><span class="action-copy"><b>' + esc(actionLabel(action)) + '</b><small>' + esc(actionDetail(action)) + '</small></span></div>' + buttons + error + result + '</div>';
@@ -1362,9 +1680,9 @@ function actionsHtml(message) {
 }
 
 function actionLabel(action) {
-  if (action.type === 'create_task') return 'Создать задачу';
-  if (action.type === 'update_task') return 'Обновить задачу';
-  if (action.type === 'update_project_settings') return 'Изменить настройки проекта';
+  if (action.type === 'create_task') return tr('Создать задачу из ответа');
+  if (action.type === 'update_task') return tr('Обновить задачу');
+  if (action.type === 'update_project_settings') return tr('Изменить настройки проекта');
   return 'Запустить агента';
 }
 
@@ -1540,8 +1858,10 @@ function render() {
   renderTasks();
   renderEffort();
   renderHistory();
-  const scope = chat ? (chat.scope === 'task' ? 'Чат по задаче' : 'Чат по проекту') : 'Проект и задачи';
-  $('subtitle').textContent = chat ? scope : 'Проект и задачи';
+  const scope = chat ? (chat.scope === 'task' ? tr('Чат по задаче') : tr('Чат по проекту')) : tr('Проект и задачи');
+  $('subtitle').textContent = scope;
+  renderSkillChips();
+  applyLanguage();
 
   if (!chat) {
     $('thread').innerHTML = welcomeHtml(true);
@@ -1552,14 +1872,14 @@ function render() {
     const isUser = message.role === 'user';
     const canTask = !isUser && message.content && !(message.actions && message.actions.length);
     return '<article class="msg ' + (isUser ? 'user' : 'assistant') + '">'
-      + '<div class="msg-head"><span class="msg-avatar">' + (isUser ? '●' : avatarHtml(activityState(message.activity || [], false, String(message.content || '').startsWith('Ошибка')), 24)) + '</span><span class="msg-name">' + (isUser ? 'Вы' : 'Kova') + '</span></div>'
+      + '<div class="msg-head"><span class="msg-avatar">' + (isUser ? '●' : avatarHtml(activityState(message.activity || [], false, String(message.content || '').startsWith('Ошибка')), 24)) + '</span><span class="msg-name">' + (isUser ? tr('Вы') : 'Kova') + '</span></div>'
       + (isUser ? '' : activityHtml(message.activity || [], false) + egressHtml(message.egress))
       + '<div class="msg-body">' + renderMarkdown(message.content) + '</div>'
       + attachmentsHtml(message)
       + actionsHtml(message)
       + '<div class="msg-foot"><small>' + esc(new Date(message.created_at).toLocaleString()) + '</small>'
-      + (isUser ? '' : '<span class="msg-actions"><button class="link-btn" data-copy-message="' + esc(message.id) + '">Копировать</button>'
-        + (canTask ? '<button class="link-btn" data-make-task="' + esc(message.id) + '">Создать задачу</button>' : '') + '</span>')
+      + (isUser ? '' : '<span class="msg-actions"><button class="link-btn" data-copy-message="' + esc(message.id) + '">' + tr('Копировать') + '</button>'
+        + (canTask ? '<button class="link-btn" data-make-task="' + esc(message.id) + '">' + tr('Создать задачу') + '</button>' : '') + '</span>')
       + '</div></article>';
   }).join('');
 
@@ -1579,12 +1899,12 @@ function renderPending() {
       : item.kind === 'video'
         ? '<video src="' + item.dataUrl + '" muted preload="metadata"></video>'
         : '<span class="pending-doc">▣</span>';
-    const meta = item.lines ? item.lines + ' строк' : formatBytes(item.size);
+    const meta = item.lines ? item.lines + ' ' + tr('строк') : formatBytes(item.size);
     return '<div class="pending-item is-' + esc(item.kind) + '">'
-      + '<button type="button" class="pending-main" data-preview="' + index + '" title="Открыть и прочитать">'
+      + '<button type="button" class="pending-main" data-preview="' + index + '" title="' + esc(tr('Открыть и прочитать')) + '">'
       + preview + '<span class="pending-copy"><b>' + esc(item.name) + '</b><small>' + esc(meta) + '</small></span>'
       + '</button>'
-      + '<button type="button" class="pending-remove" data-remove="' + index + '" title="Убрать файл"><span>×</span></button>'
+      + '<button type="button" class="pending-remove" data-remove="' + index + '" title="' + esc(tr('Убрать файл')) + '"><span>×</span></button>'
       + '</div>';
   }).join('');
   $('attach') && ($('attach').className = 'attach');
@@ -1726,6 +2046,131 @@ function resizeComposer() {
   node.style.overflowY = node.scrollHeight > max ? 'auto' : 'hidden';
 }
 
+
+const EDITOR_COMMANDS = [
+  { id: 'skill', label: '/skill', hint: 'Подключить скилл' },
+  { id: 'skills', label: '/skills', hint: 'Активные скиллы' },
+  { id: 'plan', label: '/plan', hint: 'Составить план' },
+  { id: 'summary', label: '/summary', hint: 'Краткое резюме чата' },
+  { id: 'review', label: '/review', hint: 'Разобрать результат' },
+  { id: 'model', label: '/model', hint: 'Сменить модель' },
+  { id: 'task', label: '/task', hint: 'Создать задачу из ответа' },
+  { id: 'help', label: '/help', hint: 'Все команды' },
+];
+
+let editorSkills = [];
+let selectedSkills = [];
+let skillsOpen = false;
+let skillQuery = '';
+let slashOpen = false;
+let slashIndex = 0;
+
+function renderSkillChips() {
+  const box = $('skillChips');
+  if (!box) return;
+  box.innerHTML = selectedSkills.map((name) =>
+    '<span class="skill-chip">' + esc(name) +
+    '<button type="button" data-remove-skill="' + esc(name) + '" title="' + esc(tr('Убрать скилл')) + '">×</button></span>'
+  ).join('');
+}
+
+async function ensureSkills() {
+  if (editorSkills.length) return;
+  try {
+    editorSkills = await api('/skills');
+  } catch (error) {
+    editorSkills = [];
+  }
+}
+
+async function openSkills() {
+  await ensureSkills();
+  skillsOpen = true;
+  renderSkillsPanel();
+  $('skillsPanel').classList.add('is-open');
+  window.setTimeout(() => $('skillSearch')?.focus(), 30);
+}
+
+function renderSkillsPanel() {
+  const panel = $('skillsPanel');
+  if (!panel) return;
+  const query = skillQuery.trim().toLowerCase();
+  const rows = editorSkills.filter((skill) =>
+    (skill.name + ' ' + (skill.description || '') + ' ' + (skill.category_label || ''))
+      .toLowerCase().includes(query));
+  panel.innerHTML =
+    '<div class="skills-head"><b>' + esc(tr('Скиллы')) + '</b><button type="button" class="icon-btn" data-close-skills="1" title="' + esc(tr('Закрыть')) + '">×</button></div>' +
+    '<input class="skills-search" id="skillSearch" placeholder="' + esc(tr('Найти скилл…')) + '" value="' + esc(skillQuery) + '" />' +
+    '<div class="skills-list">' + (rows.length ? rows.map((skill) => {
+      const active = selectedSkills.includes(skill.name);
+      return '<button type="button" class="skill-item' + (active ? ' is-active' : '') + '" data-skill="' + esc(skill.name) + '">' +
+        '<span class="skill-check">' + (active ? '✓' : '') + '</span>' +
+        '<span class="skill-copy"><b>' + esc(skill.name) + '</b><small>' + esc(skill.description || '') + '</small></span>' +
+        '<span class="skill-meta">' + esc(tr(skill.category_label || '')) + '</span></button>';
+    }).join('') : '<small class="skills-empty">' + esc(tr('Скиллы не найдены')) + '</small>') + '</div>' +
+    '<div class="skills-foot"><span>' + esc(tr('Выбрано:')) + ' ' + selectedSkills.length + '</span>' +
+    '<button type="button" data-clear-skills="1">' + esc(tr('Очистить')) + '</button>' +
+    '<button type="button" class="primary" data-close-skills="1">' + esc(tr('Готово')) + '</button></div>';
+  const search = $('skillSearch');
+  if (search) search.oninput = (event) => { skillQuery = event.target.value; renderSkillsPanel(); $('skillSearch')?.focus(); };
+}
+
+function closeSkillsPanel() {
+  skillsOpen = false;
+  $('skillsPanel')?.classList.remove('is-open');
+}
+
+function toggleSkill(name) {
+  selectedSkills = selectedSkills.includes(name)
+    ? selectedSkills.filter((item) => item !== name)
+    : [...selectedSkills, name];
+  renderSkillChips();
+  renderSkillsPanel();
+}
+
+function renderSlash() {
+  const menu = $('slashMenu');
+  if (!menu) return;
+  const query = $('text').value.trim().toLowerCase();
+  const rows = EDITOR_COMMANDS.filter((command) =>
+    (command.label + ' ' + tr(command.hint)).toLowerCase().includes(query));
+  menu.innerHTML = '<div class="slash-head"><b>' + esc(tr('Команды')) + '</b><small>' + esc(tr('Enter — выбрать · Esc — закрыть')) + '</small></div>' +
+    (rows.length ? rows.map((command, index) =>
+      '<button type="button" class="slash-item' + (index === slashIndex ? ' is-active' : '') + '" data-command="' + command.id + '">' +
+      '<code>' + command.label + '</code><span>' + esc(tr(command.hint)) + '</span></button>').join('')
+      : '<div class="slash-head">' + esc(tr('Скиллы не найдены')) + '</div>');
+  menu.classList.add('is-open');
+}
+
+function closeSlash() {
+  slashOpen = false;
+  $('slashMenu')?.classList.remove('is-open');
+}
+
+async function executeCommand(id) {
+  closeSlash();
+  $('text').value = '';
+  resizeComposer();
+  if (id === 'skill' || id === 'skills') { await openSkills(); return; }
+  if (id === 'model') { $('settingsPanel').classList.add('is-open'); return; }
+  if (id === 'task') {
+    $('text').value = tr('Создай задачу из этого обсуждения: сформулируй цель, критерии и следующий шаг.');
+  } else if (id === 'plan') {
+    $('text').value = tr('Составь план: шаги, риски и критерии проверки.');
+  } else if (id === 'summary') {
+    $('text').value = tr('Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.');
+  } else if (id === 'review') {
+    $('text').value = tr('Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.');
+  } else if (id === 'help') {
+    $('text').value = '/';
+    slashOpen = true;
+    renderSlash();
+    return;
+  }
+  $('text').focus();
+  resizeComposer();
+}
+
 async function send() {
   const text = $('text').value.trim();
   if (busy || (chat && chat.status === 'running') || (!text && !pending.length)) return;
@@ -1769,7 +2214,7 @@ async function send() {
   busy = true;
   showError('');
   try {
-    chat = await api('/chats/' + encodeURIComponent(chat.id) + '/messages', 'POST', { text, attachments });
+    chat = await api('/chats/' + encodeURIComponent(chat.id) + '/messages', 'POST', { text, attachments, skills: selectedSkills.slice() });
     pending = [];
     renderPending();
     render();
@@ -2035,8 +2480,75 @@ $('modelGroups').addEventListener('click', (event) => {
 });
 $('run').onclick = () => { const ids = selectedTaskIds(); if (ids.length) { vscode.postMessage({ type: 'openRun', taskId: ids[0] }); $('settingsPanel').classList.remove('is-open'); } };
 $('runQuick').onclick = () => { const ids = selectedTaskIds(); if (ids.length) vscode.postMessage({ type: 'openRun', taskId: ids[0] }); };
-$('text').addEventListener('input', resizeComposer);
-$('text').addEventListener('keydown', (event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); } });
+$('text').addEventListener('input', () => {
+  resizeComposer();
+  const value = $('text').value;
+  slashOpen = /^\/[a-z-]*$/i.test(value);
+  if (slashOpen) {
+    slashIndex = 0;
+    renderSlash();
+  } else {
+    closeSlash();
+  }
+});
+$('text').addEventListener('keydown', (event) => {
+  if (slashOpen) {
+    const items = document.querySelectorAll('#slashMenu .slash-item');
+    if (items.length) {
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        slashIndex = (slashIndex + 1) % items.length;
+        renderSlash();
+        return;
+      }
+      if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        slashIndex = (slashIndex - 1 + items.length) % items.length;
+        renderSlash();
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        event.preventDefault();
+        items[slashIndex]?.click();
+        return;
+      }
+    }
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSlash();
+      return;
+    }
+  }
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send(); }
+});
+
+$('skills').onclick = () => void openSkills();
+$('slashMenu').addEventListener('click', (event) => {
+  const item = event.target.closest('[data-command]');
+  if (item) void executeCommand(item.dataset.command);
+});
+$('skillsPanel').addEventListener('click', (event) => {
+  const close = event.target.closest('[data-close-skills]');
+  if (close) { closeSkillsPanel(); return; }
+  const clear = event.target.closest('[data-clear-skills]');
+  if (clear) { selectedSkills = []; renderSkillChips(); renderSkillsPanel(); return; }
+  const skill = event.target.closest('[data-skill]');
+  if (skill) { toggleSkill(skill.dataset.skill); return; }
+});
+$('skillChips').addEventListener('click', (event) => {
+  const remove = event.target.closest('[data-remove-skill]');
+  if (remove) toggleSkill(remove.dataset.removeSkill);
+});
+$('language').onchange = (event) => {
+  const value = event.target.value;
+  editorLang = value === 'en' || value === 'uk' ? value : 'ru';
+  try { localStorage.setItem(EDITOR_LANG_KEY, editorLang); } catch {}
+  applyLanguage();
+  render();
+  if (skillsOpen) renderSkillsPanel();
+};
+applyLanguage();
+renderSkillChips();
 
 $('thread').addEventListener('click', (event) => {
   const copyButton = event.target.closest('[data-copy-message]');

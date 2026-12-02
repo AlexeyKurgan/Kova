@@ -3495,12 +3495,37 @@
   cursor: default;
 }
 
-.chat-page.is-sessions-closed {
-  grid-template-columns: minmax(0, 1fr);
+.chat-main {
+  position: relative;
 }
 
-.chat-page.is-sessions-closed .chat-sidebar {
+.chat-page.is-header-hidden .chat-head {
   display: none;
+}
+
+.chat-page.is-header-hidden .chat-thread {
+  padding-top: 48px;
+}
+
+.chat-header-restore {
+  position: absolute;
+  z-index: 25;
+  top: 10px;
+  left: 12px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-muted);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.chat-header-restore:hover {
+  border-color: rgba(var(--accent-rgb), 0.45);
+  color: var(--accent-strong);
 }
 
 .chat-sidebar-toggle {

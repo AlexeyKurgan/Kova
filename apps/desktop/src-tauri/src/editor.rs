@@ -71,7 +71,7 @@ fn ensure_branding() -> Result<(), String> {
 fn ensure_kova_chat_extension() -> Result<(), String> {
     let directory = editor_root()
         .join("extensions")
-        .join("kova.kova-chat-0.3.0");
+        .join("kova.kova-chat-0.3.1");
     let files: [(&str, &str); 5] = [
         (
             "package.json",
@@ -106,7 +106,7 @@ fn ensure_kova_chat_extension() -> Result<(), String> {
             for entry in entries.flatten() {
                 let name = entry.file_name();
                 let text = name.to_string_lossy();
-                if text.starts_with("kova.kova-chat-") && text != "kova.kova-chat-0.3.0" {
+                if text.starts_with("kova.kova-chat-") && text != "kova.kova-chat-0.3.1" {
                     let _ = fs::remove_dir_all(entry.path());
                 }
             }
@@ -129,9 +129,9 @@ fn ensure_kova_chat_extension() -> Result<(), String> {
         }
         registry.push(serde_json::json!({
             "identifier": { "id": "kova.kova-chat" },
-            "version": "0.3.0",
+            "version": "0.3.1",
             "location": { "$mid": 1, "path": path, "scheme": "file" },
-            "relativeLocation": "kova.kova-chat-0.3.0"
+            "relativeLocation": "kova.kova-chat-0.3.1"
         }));
         let _ = fs::write(
             registry_path,
