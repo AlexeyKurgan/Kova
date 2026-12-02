@@ -447,7 +447,7 @@ export default function PackagesScreen({
               className={`pkg-tab${view === value ? " is-active" : ""}`}
               onClick={() => (value === "market" ? openMarket() : setView(value))}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>

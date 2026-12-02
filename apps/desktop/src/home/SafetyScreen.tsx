@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@mantine/core";
+import { t } from "../lib/i18n";
 import {
   backupProject,
   createSnapshot,
@@ -184,12 +185,11 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
         <div>
           <span className="kh-eyebrow">
             <ShieldCheck size={13} />
-            ЗАЩИТА ПРОЕКТА
+            {t("ЗАЩИТА ПРОЕКТА")}
           </span>
-          <h1>Защита</h1>
+          <h1>{t("Защита")}</h1>
           <p>
-            Изоляция запусков, сетевые ограничения и резервные копии. Всё
-            хранится локально.
+            {t("Изоляция запусков, сетевые ограничения и резервные копии. Всё хранится локально.")}
           </p>
         </div>
         <Button
@@ -198,7 +198,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
           loading={busy === "backup"}
           onClick={() => void makeBackup()}
         >
-          Резервная копия
+          {t("Резервная копия")}
         </Button>
       </header>
 
@@ -212,8 +212,8 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               <ShieldCheck size={17} />
             </span>
             <div>
-              <b>Изоляция запусков</b>
-              <span>Где агент меняет файлы проекта.</span>
+              <b>{t("Изоляция запусков")}</b>
+              <span>{t("Где агент меняет файлы проекта.")}</span>
             </div>
           </div>
           <div className="kh-safety-modes">
@@ -231,18 +231,18 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
                   onClick={() => void changeIsolation(mode.id)}
                   title={
                     disabled
-                      ? "Проект не является git-репозиторием"
-                      : mode.hint
+                      ? t("Проект не является git-репозиторием")
+                      : t(mode.hint)
                   }
                 >
                   <Icon size={16} />
-                  <b>{mode.label}</b>
-                  <span>{mode.hint}</span>
-                  {disabled ? <small>нужен git-репозиторий</small> : null}
+                  <b>{t(mode.label)}</b>
+                  <span>{t(mode.hint)}</span>
+                  {disabled ? <small>{t("нужен git-репозиторий")}</small> : null}
                   {isolation === mode.id ? (
                     <i>
                       <CheckCircle2 size={12} />
-                      выбрано
+                      {t("выбрано")}
                     </i>
                   ) : null}
                 </button>
@@ -250,9 +250,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
             })}
           </div>
           <p className="kh-safety-note">
-            Worktree и sandbox создают отдельную копию: результат применяется в
-            проект только после проверки. Direct работает быстрее, но изменения
-            появляются сразу.
+            {t("Worktree и sandbox создают отдельную копию: результат применяется в проект только после проверки. Direct работает быстрее, но изменения появляются сразу.")}
           </p>
         </section>
 
@@ -262,14 +260,14 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               <Globe2 size={17} />
             </span>
             <div>
-              <b>Сеть</b>
-              <span>Ограничения для агентов и чата.</span>
+              <b>{t("Сеть")}</b>
+              <span>{t("Ограничения для агентов и чата.")}</span>
             </div>
           </div>
           <label className="kh-safety-toggle">
             <span>
-              <b>Только локальные модели</b>
-              <small>Запрещает удалённые API-провайдеры.</small>
+              <b>{t("Только локальные модели")}</b>
+              <small>{t("Запрещает удалённые API-провайдеры.")}</small>
             </span>
             <input
               type="checkbox"
@@ -283,7 +281,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
           <label className="kh-safety-toggle">
             <span>
               <b>Egress guard</b>
-              <small>Блокирует неожиданные сетевые запросы агентов.</small>
+              <small>{t("Блокирует неожиданные сетевые запросы агентов.")}</small>
             </span>
             <input
               type="checkbox"
@@ -302,17 +300,17 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               <Camera size={17} />
             </span>
             <div>
-              <b>Точки отката</b>
-              <span>Снапшоты проекта.</span>
+              <b>{t("Точки отката")}</b>
+              <span>{t("Снапшоты проекта.")}</span>
             </div>
           </div>
           <div className="kh-safety-snapshot">
             <b>{snapshots.length}</b>
-            <span>снапшотов</span>
+            <span>{t("снапшотов")}</span>
             <small>
               {latest
-                ? `Последний: ${formatDate(latest.created_at)}`
-                : "Снапшотов ещё нет."}
+                ? `${t("Последний")}: ${formatDate(latest.created_at)}`
+                : t("Снапшотов ещё нет.")}
             </small>
           </div>
           <div className="kh-safety-actions">
@@ -323,10 +321,10 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               loading={busy === "snapshot"}
               onClick={() => void makeSnapshot()}
             >
-              Создать
+              {t("Создать")}
             </Button>
             <Button variant="subtle" size="xs" onClick={onOpenSnapshots}>
-              Открыть снапшоты
+              {t("Открыть снапшоты")}
             </Button>
           </div>
         </section>
@@ -337,10 +335,9 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               <HardDriveDownload size={17} />
             </span>
             <div>
-              <b>Резервная копия проекта</b>
+              <b>{t("Резервная копия проекта")}</b>
               <span>
-                Портативный архив `.kovaproj`: проект, задачи, память и
-                артефакты.
+                {t("Портативный архив .kovaproj: проект, задачи, память и артефакты.")}
               </span>
             </div>
             <Button
@@ -350,7 +347,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               loading={busy === "backup"}
               onClick={() => void makeBackup()}
             >
-              Сохранить копию
+              {t("Сохранить копию")}
             </Button>
           </div>
           {backup ? (
@@ -362,13 +359,12 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
               <code title={backup.path}>{backup.path}</code>
               <button type="button" onClick={() => void copyPath()}>
                 <Copy size={12} />
-                Путь
+                {t("Путь")}
               </button>
             </div>
           ) : (
             <p className="kh-safety-note">
-              Архив не включает `.git`, `node_modules`, кэши и секреты. Его можно
-              открыть на другом устройстве через «Проекты → Импорт».
+              {t("Архив не включает .git, node_modules, кэши и секреты. Его можно открыть на другом устройстве через «Проекты → Импорт».")}
             </p>
           )}
         </section>

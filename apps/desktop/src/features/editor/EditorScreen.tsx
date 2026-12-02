@@ -260,7 +260,7 @@ export default function EditorScreen({ projectPath }: Props) {
               <option value="all">{t("Все категории")}</option>
               {EXTENSION_CATEGORIES.filter((item) => item.id !== "all").map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.label}
+                  {t(item.label)}
                 </option>
               ))}
             </select>
@@ -299,7 +299,7 @@ export default function EditorScreen({ projectPath }: Props) {
             return (
               <article className="pack-card" key={pack.id}>
                 <div className="pack-card-head">
-                  <span className="pack-label">{pack.label}</span>
+                  <span className="pack-label">{t(pack.label)}</span>
                   <span className="pack-count">{pack.extensions.length}</span>
                 </div>
                 <ul className="pack-ext-list">
@@ -377,7 +377,7 @@ function ExtensionCard({
           <span className="ext-publisher">{extension.publisher}</span>
         </div>
       </div>
-      <p className="ext-desc">{extension.description}</p>
+      <p className="ext-desc">{t(extension.description)}</p>
       <div className="ext-card-foot">
         {installed ? (
           <button

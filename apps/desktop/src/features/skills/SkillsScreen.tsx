@@ -5,6 +5,7 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { t } from "../../lib/i18n";
 import {
   BookOpen,
   Box,
@@ -486,10 +487,9 @@ export default function SkillsScreen({
           <Sparkles size={32} strokeWidth={1.4} />
         </span>
         <div className="sk-head-copy">
-          <h1>Скиллы</h1>
+          <h1>{t("Скиллы")}</h1>
           <p>
-            Инструкции для AI: Blender, код, движки и общие правила. Выбирай нужные в задаче —
-            остальные не тратят контекст.
+            {t("Инструкции для AI: Blender, код, движки и общие правила. Выбирай нужные в задаче — остальные не тратят контекст.")}
           </p>
         </div>
         <div className="sk-head-actions">
@@ -500,7 +500,7 @@ export default function SkillsScreen({
             onClick={() => void exportSkills()}
           >
             <Download size={15} />
-            Экспорт
+            {t("Экспорт")}
           </button>
           <button
             type="button"
@@ -509,7 +509,7 @@ export default function SkillsScreen({
             onClick={() => importRef.current?.click()}
           >
             <Upload size={15} />
-            Импорт
+            {t("Импорт")}
           </button>
           <button
             type="button"
@@ -520,7 +520,7 @@ export default function SkillsScreen({
             }}
           >
             <Plus size={15} />
-            Новый скилл
+            {t("Новый скилл")}
           </button>
           <input
             ref={importRef}
@@ -546,7 +546,7 @@ export default function SkillsScreen({
           }}
         >
           <LayoutGrid size={17} />
-          <span>Все</span>
+          <span>{t("Все")}</span>
           <b>({skills.length})</b>
         </button>
         {CATEGORY_ORDER.map((item) => {
@@ -566,7 +566,7 @@ export default function SkillsScreen({
               ) : (
                 <Icon size={16} />
               )}
-              <span>{CATEGORY_LABELS[item]}</span>
+              <span>{t(CATEGORY_LABELS[item])}</span>
               <b>({categoryCounts.get(item) ?? 0})</b>
             </button>
           );
@@ -581,12 +581,12 @@ export default function SkillsScreen({
             setSort(event.target.value);
             setPage(0);
           }}
-          aria-label="Сортировка"
+          aria-label={t("Сортировка")}
         >
-          <option value="recent">Последние</option>
-          <option value="name">По имени</option>
-          <option value="usage">По использованию</option>
-          <option value="category">По категории</option>
+          <option value="recent">{t("Последние")}</option>
+          <option value="name">{t("По имени")}</option>
+          <option value="usage">{t("По использованию")}</option>
+          <option value="category">{t("По категории")}</option>
         </select>
         <label className="resource-search">
           <Search size={14} />
@@ -597,15 +597,15 @@ export default function SkillsScreen({
               setQuery(event.target.value);
               setPage(0);
             }}
-            placeholder="Найти скилл: uv, материал, анимация…"
-            aria-label="Найти скилл"
+            placeholder={t("Найти скилл: uv, материал, анимация…")}
+            aria-label={t("Найти скилл")}
           />
         </label>
         <div className="tk-view-switch">
           <button
             type="button"
             className={view === "list" ? "is-active" : ""}
-            title="Списком"
+            title={t("Списком")}
             onClick={() => setView("list")}
           >
             <List size={15} />
@@ -613,7 +613,7 @@ export default function SkillsScreen({
           <button
             type="button"
             className={view === "grid" ? "is-active" : ""}
-            title="Плиткой"
+            title={t("Плиткой")}
             onClick={() => setView("grid")}
           >
             <LayoutGrid size={15} />
@@ -677,7 +677,7 @@ export default function SkillsScreen({
                     </span>
                     <span className={`sk-status is-${status.tone}`}>
                       <i />
-                      {status.label}
+                      {t(status.label)}
                     </span>
                   </button>
                 );
@@ -703,7 +703,7 @@ export default function SkillsScreen({
                     </span>
                     <span className={`sk-status is-${status.tone}`}>
                       <i />
-                      {status.label}
+                      {t(status.label)}
                     </span>
                     <div className="sk-row-menu-wrap">
                       <button
@@ -713,7 +713,7 @@ export default function SkillsScreen({
                           event.stopPropagation();
                           setMenuFor(menuFor === skill.id ? null : skill.id);
                         }}
-                        aria-label="Действия со скиллом"
+                        aria-label={t("Действия со скиллом")}
                       >
                         <MoreVertical size={14} />
                       </button>
@@ -780,7 +780,7 @@ export default function SkillsScreen({
                 type="button"
                 disabled={currentPage === 0}
                 onClick={() => setPage(Math.max(0, currentPage - 1))}
-                aria-label="Назад"
+                aria-label={t("Назад")}
               >
                 <ChevronLeft size={14} />
               </button>
@@ -808,12 +808,12 @@ export default function SkillsScreen({
                 type="button"
                 disabled={currentPage >= pageCount - 1}
                 onClick={() => setPage(Math.min(pageCount - 1, currentPage + 1))}
-                aria-label="Вперёд"
+                aria-label={t("Вперёд")}
               >
                 <ChevronRight size={14} />
               </button>
             </div>
-            <span>Всего: {sorted.length} навыков</span>
+            <span>{t("Всего")}: {sorted.length} {t("навыков")}</span>
           </footer>
         </div>
 
@@ -824,7 +824,7 @@ export default function SkillsScreen({
             setListWidth(440);
             window.localStorage.setItem("kova-skills-list-width", "440");
           }}
-          title="Потяни, чтобы изменить ширину. Двойной клик — сброс."
+          title={t("Потяни, чтобы изменить ширину. Двойной клик — сброс.")}
         />
 
         <div className="sk-detail">
@@ -905,10 +905,9 @@ export default function SkillsScreen({
           ) : !detail ? (
             <div className="sk-placeholder">
               <BookOpen size={26} />
-              <b>Выбери скилл</b>
+              <b>{t("Выбери скилл")}</b>
               <span>
-                Слева — карточки. Здесь появится полный текст инструкции, категория и защита от
-                изменений AI.
+                {t("Слева — карточки. Здесь появится полный текст инструкции, категория и защита от изменений AI.")}
               </span>
             </div>
           ) : (
@@ -919,7 +918,7 @@ export default function SkillsScreen({
                   <h2>{detail.name}</h2>
                   <span className={`sk-status is-${statusFor(detail).tone}`}>
                     <i />
-                    {statusFor(detail).label}
+                    {t(statusFor(detail).label)}
                   </span>
                 </div>
                 <div className="sk-panel-actions">
@@ -945,7 +944,7 @@ export default function SkillsScreen({
 
               <div className="sk-chips">
                 <span className={`sk-cat is-${detail.category}`}>{detail.category_label}</span>
-                <span className="sk-chip">{detail.source === "builtin" ? "Системный" : "Свой"}</span>
+                <span className="sk-chip">{detail.source === "builtin" ? t("Системный") : t("Свой")}</span>
                 {counts.get(detail.name) ? (
                   <span className="sk-chip">{counts.get(detail.name)} задач</span>
                 ) : null}

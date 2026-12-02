@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { t } from "../lib/i18n";
 import {
   ActionIcon,
   Badge,
@@ -289,16 +290,15 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
         <div>
           <span className="kh-eyebrow">
             <WorkflowIcon size={13} />
-            ПРОИЗВОДСТВО
+            {t("ПРОИЗВОДСТВО")}
           </span>
           <h1>Workflows</h1>
           <p>
-            Рецепты работы: шаги, критерии и проверки. Запуск создаёт задачу, а не меняет
-            проект сам по себе.
+            {t("Рецепты работы: шаги, критерии и проверки. Запуск создаёт задачу, а не меняет проект сам по себе.")}
           </p>
         </div>
         <Button color="kova" leftSection={<Plus size={16} />} onClick={openNew}>
-          Новый workflow
+          {t("Новый workflow")}
         </Button>
       </header>
 
@@ -327,7 +327,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
               className={scope === id ? "is-active" : ""}
               onClick={() => setScope(id)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
@@ -337,11 +337,11 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             <input
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Найти workflow…"
+              placeholder={t("Найти workflow…")}
             />
           </div>
           <select value={engine} onChange={(event) => setEngine(event.target.value)}>
-            <option value="">Все движки</option>
+            <option value="">{t("Все движки")}</option>
             {ENGINE_OPTIONS.map((option) => (
               <option value={option.value} key={option.value}>
                 {option.label}
@@ -349,7 +349,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             ))}
           </select>
           <select value={type} onChange={(event) => setType(event.target.value)}>
-            <option value="">Все типы</option>
+            <option value="">{t("Все типы")}</option>
             {TYPE_OPTIONS.map((option) => (
               <option value={option.value} key={option.value}>
                 {option.label}
@@ -360,12 +360,12 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
       </div>
 
       {loading ? (
-        <div className="kh-wf-empty">Загружаю workflows…</div>
+        <div className="kh-wf-empty">{t("Загружаю workflows…")}</div>
       ) : filtered.length === 0 ? (
         <div className="kh-wf-empty">
           <WorkflowIcon size={24} />
-          <b>Ничего не найдено</b>
-          <span>Создай свой workflow или сбрось фильтры.</span>
+          <b>{t("Ничего не найдено")}</b>
+          <span>{t("Создай свой workflow или сбрось фильтры.")}</span>
         </div>
       ) : (
         <div className="kh-wf-grid">
@@ -376,24 +376,24 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                   <WorkflowIcon size={17} />
                 </span>
                 <div className="kh-wf-title">
-                  <b>{workflow.name}</b>
+                  <b>{t(workflow.name)}</b>
                   <small>
                     {TASK_TYPE_LABELS[workflow.type]} ·{" "}
-                    {workflow.engine === "generic" ? "движок проекта" : ENGINE_LABELS[workflow.engine]}
+                    {workflow.engine === "generic" ? t("движок проекта") : ENGINE_LABELS[workflow.engine]}
                   </small>
                 </div>
                 <Badge color={workflow.builtin ? "gray" : "kova"} variant="light">
-                  {workflow.builtin ? "Встроенный" : "Свой"}
+                  {workflow.builtin ? t("Встроенный") : t("Свой")}
                 </Badge>
                 <Menu position="bottom-end" width={210}>
                   <Menu.Target>
-                    <ActionIcon variant="subtle" color="gray" aria-label="Действия">
+                    <ActionIcon variant="subtle" color="gray" aria-label={t("Действия")}>
                       <MoreHorizontal size={16} />
                     </ActionIcon>
                   </Menu.Target>
                   <Menu.Dropdown className="kh-menu">
                     <Menu.Item leftSection={<Copy size={14} />} onClick={() => void copy(workflow)}>
-                      Дублировать
+                      {t("Дублировать")}
                     </Menu.Item>
                     {!workflow.builtin ? (
                       <>
@@ -401,14 +401,14 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                           leftSection={<Pencil size={14} />}
                           onClick={() => openEdit(workflow)}
                         >
-                          Редактировать
+                          {t("Редактировать")}
                         </Menu.Item>
                         <Menu.Item
                           color="red"
                           leftSection={<Trash2 size={14} />}
                           onClick={() => void remove(workflow)}
                         >
-                          Удалить
+                          {t("Удалить")}
                         </Menu.Item>
                       </>
                     ) : null}
@@ -417,17 +417,17 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
               </div>
 
               <p className="kh-wf-desc">
-                {workflow.description || workflow.goal || "Без описания"}
+                {t(workflow.description || workflow.goal || "Без описания")}
               </p>
 
               <div className="kh-wf-meta">
                 <span>
                   <ListChecks size={12} />
-                  {workflow.steps.length} шагов
+                  {workflow.steps.length} {t("шагов")}
                 </span>
                 <span>
                   <Sparkles size={12} />
-                  {workflow.criteria.length} критериев
+                  {workflow.criteria.length} {t("критериев")}
                 </span>
                 {workflow.tags.slice(0, 3).map((tag) => (
                   <span className="is-tag" key={tag}>
@@ -444,7 +444,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                   loading={starting === workflow.id}
                   onClick={() => void start(workflow)}
                 >
-                  Создать задачу
+                  {t("Создать задачу")}
                 </Button>
                 {workflow.builtin ? (
                   <Tooltip label="Сделать свою копию">
@@ -452,7 +452,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                       variant="subtle"
                       color="gray"
                       onClick={() => void copy(workflow)}
-                      aria-label="Дублировать"
+                      aria-label={t("Дублировать")}
                     >
                       <Copy size={15} />
                     </ActionIcon>

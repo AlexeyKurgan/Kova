@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { t } from "../lib/i18n";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -304,12 +305,11 @@ export default function TeamScreen({ onChanged }: Props) {
         <div>
           <span className="kh-eyebrow">
             <Users size={13} />
-            КОМАНДНОЕ ПРОСТРАНСТВО
+            {t("КОМАНДНОЕ ПРОСТРАНСТВО")}
           </span>
-          <h1>Команда</h1>
+          <h1>{t("Команда")}</h1>
           <p>
-            Общая папка или Git-ветка для срезов проекта. Изменения приходят
-            списком файлов, с конфликтами и откатом.
+            {t("Общая папка или Git-ветка для срезов проекта. Изменения приходят списком файлов, с конфликтами и откатом.")}
           </p>
         </div>
         <div className="kh-team-head-actions">
@@ -320,7 +320,7 @@ export default function TeamScreen({ onChanged }: Props) {
               loading={busy === "check"}
               onClick={() => void check()}
             >
-              Проверить изменения
+              {t("Проверить изменения")}
             </Button>
           ) : null}
           {status?.can_rollback ? (
@@ -330,7 +330,7 @@ export default function TeamScreen({ onChanged }: Props) {
               loading={busy === "rollback"}
               onClick={() => void rollback()}
             >
-              Откатить
+              {t("Откатить")}
             </Button>
           ) : null}
           {status?.connected ? (
@@ -341,7 +341,7 @@ export default function TeamScreen({ onChanged }: Props) {
               loading={busy === "leave"}
               onClick={() => void disconnect()}
             >
-              Отключить
+              {t("Отключить")}
             </Button>
           ) : null}
         </div>
@@ -353,15 +353,15 @@ export default function TeamScreen({ onChanged }: Props) {
       {loading && !status ? (
         <div className="kh-assets-empty">
           <Loader2 size={18} className="kh-spin" />
-          <span>Загружаю пространство…</span>
+          <span>{t("Загружаю пространство…")}</span>
         </div>
       ) : !status?.connected ? (
         <form className="kh-team-connect" onSubmit={(event) => void connect(event)}>
           <div className="kh-team-card-head">
             <Link2 size={17} />
             <div>
-              <b>Подключить пространство</b>
-              <span>Создай новое или подключись к существующему.</span>
+              <b>{t("Подключить пространство")}</b>
+              <span>{t("Создай новое или подключись к существующему.")}</span>
             </div>
           </div>
 
@@ -372,7 +372,7 @@ export default function TeamScreen({ onChanged }: Props) {
               onClick={() => setKind("folder")}
             >
               <FolderSync size={13} />
-              Общая папка
+              {t("Общая папка")}
             </button>
             <button
               type="button"
@@ -386,16 +386,16 @@ export default function TeamScreen({ onChanged }: Props) {
 
           <div className="kh-team-form-grid">
             <label>
-              <span>Название</span>
+              <span>{t("Название")}</span>
               <input
                 value={name}
                 onChange={(event) => setName(event.currentTarget.value)}
-                placeholder="Команда проекта"
+                placeholder={t("Команда проекта")}
                 maxLength={80}
               />
             </label>
             <label>
-              <span>Твоё имя</span>
+              <span>{t("Твоё имя")}</span>
               <input
                 value={member}
                 onChange={(event) => setMember(event.currentTarget.value)}
@@ -404,7 +404,7 @@ export default function TeamScreen({ onChanged }: Props) {
               />
             </label>
             <label className="is-wide">
-              <span>{kind === "folder" ? "Папка" : "Git-адрес"}</span>
+              <span>{kind === "folder" ? t("Папка") : t("Git-адрес")}</span>
               <div className="kh-team-path">
                 <input
                   value={location}
@@ -422,7 +422,7 @@ export default function TeamScreen({ onChanged }: Props) {
                     size="xs"
                     leftSection={<FolderOpen size={13} />}
                     onClick={() => {
-                      void pickFolder("Выбрать папку пространства").then(
+                      void pickFolder(t("Выбрать папку пространства")).then(
                         (selected) => {
                           if (!selected) return;
                           setLocation(selected);
@@ -436,7 +436,7 @@ export default function TeamScreen({ onChanged }: Props) {
                       );
                     }}
                   >
-                    Выбрать
+                    {t("Выбрать")}
                   </Button>
                 ) : null}
               </div>
@@ -468,7 +468,7 @@ export default function TeamScreen({ onChanged }: Props) {
 
           <p className="kh-team-hint">
             {kind === "folder"
-              ? "Подойдёт OneDrive, Dropbox, NAS или сетевая папка. Файлы не покидают выбранное хранилище."
+              ? t("Подойдёт OneDrive, Dropbox, NAS или сетевая папка. Файлы не покидают выбранное хранилище.")
               : "Kova хранит срезы на отдельной ветке и не трогает основную историю проекта."}
           </p>
 
@@ -479,7 +479,7 @@ export default function TeamScreen({ onChanged }: Props) {
             loading={busy === "connect"}
             disabled={!location.trim()}
           >
-            Подключить
+            {t("Подключить")}
           </Button>
         </form>
       ) : (
