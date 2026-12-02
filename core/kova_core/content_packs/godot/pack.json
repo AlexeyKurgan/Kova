@@ -1,0 +1,19 @@
+{
+  "id": "godot",
+  "name": "Godot",
+  "version": "1.0.0",
+  "description": "Godot 4 project structure, scenes, signals, resources and headless checks.",
+  "engines": [
+    "godot"
+  ],
+  "tags": [
+    "godot",
+    "game",
+    "gamedev"
+  ],
+  "stacks": [
+    "godot4",
+    "gdscript"
+  ],
+  "official": true
+}

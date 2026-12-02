@@ -1,0 +1,22 @@
+{
+  "id": "blender-game-art",
+  "name": "Blender Game Art",
+  "version": "1.0.0",
+  "description": "Game-ready model, rig, environment and technical art pipelines.",
+  "engines": [
+    "blender",
+    "godot",
+    "unity",
+    "unreal",
+    "roblox"
+  ],
+  "tags": [
+    "blender",
+    "art",
+    "pipeline"
+  ],
+  "stacks": [
+    "blender5"
+  ],
+  "official": true
+}

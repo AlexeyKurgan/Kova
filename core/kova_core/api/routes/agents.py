@@ -87,6 +87,14 @@ class RoutingPayload(BaseModel):
     roles: list[AgentRole] = Field(default_factory=list)
 
 
+class RolePresetInfo(BaseModel):
+    id: str
+    name: str
+    description: str = ""
+    prompt: str = ""
+    builtin: bool = True
+
+
 class ApprovalRequest(BaseModel):
     decision: str
 
@@ -299,6 +307,13 @@ def save_routing(payload: RoutingPayload) -> RoutingPayload:
         rules=[RoutingRule(**row) for row in data["rules"]],
         roles=[AgentRole(**row) for row in data["roles"]],
     )
+
+
+@router.get("/role-presets", response_model=list[RolePresetInfo])
+def list_role_presets() -> list[RolePresetInfo]:
+    from ...agents.role_presets import list_presets
+
+    return [RolePresetInfo(**row) for row in list_presets()]
 
 
 @router.get("/routing/recommend")

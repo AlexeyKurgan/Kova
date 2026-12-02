@@ -1,0 +1,20 @@
+{
+  "id": "unity",
+  "name": "Unity (BETA)",
+  "version": "0.1.0",
+  "description": "Unity project conventions and beta bridge guidance. The bridge may be incorrect.",
+  "engines": [
+    "unity"
+  ],
+  "tags": [
+    "unity",
+    "game",
+    "beta"
+  ],
+  "stacks": [
+    "unity6",
+    "csharp"
+  ],
+  "beta": true,
+  "official": true
+}

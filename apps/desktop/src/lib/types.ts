@@ -63,6 +63,8 @@ export type AgentRole = {
   name: string;
   prompt: string;
   provider_id: string;
+  description?: string;
+  builtin?: boolean;
 };
 
 export type ProviderCatalogItem = {
@@ -784,6 +786,40 @@ export type HygieneReport = {
   rules_exists: boolean;
 };
 
+export type PackInfo = {
+  id: string;
+  name: string;
+  version: string;
+  description: string;
+  engines: string[];
+  tags: string[];
+  stacks: string[];
+  beta: boolean;
+  official: boolean;
+  path: string;
+  files: Record<string, string[]>;
+  enabled: boolean;
+  readme?: string;
+};
+
+export type ProjectProfile = {
+  version: number;
+  kind: string;
+  summary: string;
+  stack: Record<string, string>;
+  packs: string[];
+  validation: Record<string, string>;
+  notes: string;
+  updated_at: string;
+};
+
+export type ProjectProfileResponse = {
+  path: string;
+  exists: boolean;
+  profile: ProjectProfile;
+  kinds: string[];
+};
+
 export type QualityRulesResponse = {
   path: string;
   exists: boolean;
@@ -957,6 +993,7 @@ export type EngineInfo = {
   import_dir: string;
   formats: string[];
   message: string;
+  beta: boolean;
 };
 
 export type KovaPackage = {

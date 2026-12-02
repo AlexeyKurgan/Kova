@@ -16,6 +16,7 @@ from ...storage.assets import get_asset
 from ...storage.ledger import append_event
 from ..deps import require_hub
 from ...engines import adapters
+from ...engines import godot_scene
 from ...storage.projects import load_project
 from ...storage.tasks import get_task
 
@@ -45,6 +46,24 @@ def task_pipeline(
     if task is None:
         raise HTTPException(status_code=404, detail="task not found")
     return adapters.public_pipeline(hub, task, load_project(hub))
+
+
+@router.get("/godot/scenes")
+def list_godot_scenes(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    return godot_scene.index_project(hub.parent)
+
+
+@router.get("/godot/scenes/detail")
+def get_godot_scene(
+    path: str,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    try:
+        return godot_scene.find_scene(hub.parent, path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/{engine}")

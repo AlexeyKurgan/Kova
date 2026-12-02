@@ -1,0 +1,24 @@
+{
+  "id": "web-core",
+  "name": "Web Core",
+  "version": "1.0.0",
+  "description": "Stack-agnostic web architecture, component reuse, testing and accessibility.",
+  "engines": [
+    "web"
+  ],
+  "tags": [
+    "web",
+    "architecture",
+    "frontend",
+    "quality"
+  ],
+  "stacks": [
+    "react",
+    "nextjs",
+    "vue",
+    "nuxt",
+    "svelte",
+    "vite"
+  ],
+  "official": true
+}

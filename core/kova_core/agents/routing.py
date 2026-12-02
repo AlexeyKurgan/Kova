@@ -85,7 +85,9 @@ def get_role(role_id: str) -> dict[str, Any] | None:
     for row in load()["roles"]:
         if str(row.get("id")) == role_id:
             return row
-    return None
+    from .role_presets import get_preset
+
+    return get_preset(role_id)
 
 
 def recommend(task, providers: list[dict[str, Any]]) -> dict[str, Any]:

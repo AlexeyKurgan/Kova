@@ -241,8 +241,20 @@ def _prompt_for(
         pipeline = adapters.context_text(hub, task, project)
         if pipeline:
             text = text + chr(10) * 2 + pipeline
-        from .. import decisions, quality_gate
+        from .. import decisions, pack_library, project_profile, quality_gate
 
+        profile = project_profile.context_text(hub)
+        if profile:
+            text = text + chr(10) * 2 + profile
+        packs = pack_library.context_text(hub)
+        if packs:
+            text = text + chr(10) * 2 + packs
+        if task.engine.value == "godot" or project.engine.value == "godot":
+            from ..engines import godot_scene
+
+            scenes = godot_scene.context_text(hub.parent)
+            if scenes:
+                text = text + chr(10) * 2 + scenes
         log = decisions.context_text(hub)
         if log:
             text = text + chr(10) * 2 + log

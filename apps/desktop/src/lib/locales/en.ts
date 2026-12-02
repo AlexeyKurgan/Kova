@@ -3130,4 +3130,51 @@ export const EN: Record<string, string> = {
   "Превышен лимит строк": "Line budget exceeded",
   "Превышен лимит бинарных файлов": "Binary budget exceeded",
   "Возможный секрет": "Possible secret",
+
+  // Roles
+  "Роль": "Role",
+  "Без роли": "No role",
+  "Роль добавляет инструкции к промпту агента.":
+    "The role adds instructions to the agent prompt.",
+  "Не удалось сохранить роль": "Could not save the role",
+
+  // Project profile
+  "Профиль проекта": "Project profile",
+  "Загрузка профиля…": "Loading the profile…",
+  "Не удалось загрузить профиль": "Could not load the profile",
+  "Стек выбирает проект, а не Kova": "The project chooses the stack, not Kova",
+  "Тип проекта": "Project type",
+  "Паки": "Packs",
+  "Кратко о проекте": "Project summary",
+  "Что это за проект и для кого": "What is this project and who is it for",
+  "Пока пусто. Добавь framework, language, database, cms, payments и т.д.":
+    "Empty for now. Add framework, language, database, cms, payments, etc.",
+  "Команды проверки": "Validation commands",
+  "Например: lint, typecheck, test, build, smoke.":
+    "For example: lint, typecheck, test, build, smoke.",
+  "Заметки": "Notes",
+  "Ограничения, договорённости, ссылки на решения":
+    "Constraints, agreements, links to decisions",
+  "Сохранить профиль": "Save profile",
+  "Не удалось сохранить профиль": "Could not save the profile",
+  game: "Game",
+  web: "Web",
+  ecommerce: "E-commerce",
+  app: "Application",
+  tool: "Tool",
+  library: "Library",
+  other: "Other",
+
+  // Content packs
+  "Контент-паки": "Content packs",
+  "Скиллы, шаблоны задач и чеклисты. Пак не меняет стек проекта и его можно выключить.":
+    "Skills, task templates and checklists. A pack does not change the project stack and can be disabled.",
+  "БЕТА": "BETA",
+  "Бета: мост может работать некорректно. Проверяй изменения в редакторе.":
+    "Beta: the bridge may behave incorrectly. Verify changes in the editor.",
+  "Открыть описание": "Open description",
+  "Описание пока пустое.": "The description is empty for now.",
+  "Не удалось загрузить паки": "Could not load the packs",
+  "Не удалось изменить пак": "Could not change the pack",
+  "Не удалось открыть пак": "Could not open the pack",
 };

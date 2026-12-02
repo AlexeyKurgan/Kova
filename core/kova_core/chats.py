@@ -792,13 +792,17 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         from . import skills as skill_store
 
         skill_text = skill_store.skill_prompt(chat_skills)
-    from . import decisions
+    from . import decisions, pack_library, project_profile
 
+    profile_text = project_profile.context_text(hub, max_chars=1600)
+    pack_text = pack_library.context_text(hub, max_chars=2400)
     decision_text = decisions.context_text(hub, max_chars=2400)
     context = (
         _task_context(hub, chat)
         + nl * 2
         + _settings_context(hub, chat)
+        + (nl * 2 + profile_text if profile_text else "")
+        + (nl * 2 + pack_text if pack_text else "")
         + (nl * 2 + decision_text if decision_text else "")
         + (nl * 2 + materials if materials else "")
         + (nl * 2 + skill_text if skill_text else "")

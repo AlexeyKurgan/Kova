@@ -62,6 +62,8 @@ import {
   cancelAiRun,
   createSnapshot,
   deleteTask,
+  getAgentRolePresets,
+  getAgentRouting,
   getModelCatalog,
   getQualityReport,
   getRunChangePatch,
@@ -94,6 +96,7 @@ import {
 } from "../lib/labels";
 import { getLanguage, t, tp } from "../lib/i18n";
 import type {
+  AgentRole,
   AiRun,
   AiRunStatus,
   AssetPassport,
@@ -375,6 +378,8 @@ export default function TaskCanvas({
   const [qualityBusy, setQualityBusy] = useState(false);
   const [runProviderId, setRunProviderId] = useState("");
   const [runModel, setRunModel] = useState("");
+  const [runRoleId, setRunRoleId] = useState("");
+  const [roles, setRoles] = useState<AgentRole[]>([]);
   const [runEffort, setRunEffort] = useState("auto");
   const [runTimeout, setRunTimeout] = useState(0);
   const [runTokenBudget, setRunTokenBudget] = useState(0);
@@ -889,6 +894,34 @@ export default function TaskCanvas({
   }, [task?.id, availableProviders, defaultProvider]);
 
   useEffect(() => {
+    let alive = true;
+    Promise.all([
+      getAgentRolePresets().catch(() => [] as AgentRole[]),
+      getAgentRouting().catch(() => ({ rules: [], roles: [] })),
+    ])
+      .then(([presets, routing]) => {
+        if (!alive) return;
+        const custom = routing.roles.filter(
+          (role) => !presets.some((preset) => preset.id === role.id),
+        );
+        setRoles([...presets, ...custom]);
+      })
+      .catch(() => {
+        if (alive) setRoles([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!task) return;
+    setRunRoleId(task.role_id || "");
+    // The role belongs to the task, not to the polling response.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [task?.id]);
+
+  useEffect(() => {
     if (!runProviderId) {
       setModelCatalog([]);
       return;
@@ -984,6 +1017,15 @@ export default function TaskCanvas({
     });
   };
 
+  const changeRole = (roleId: string) => {
+    setRunRoleId(roleId);
+    if (!task) return;
+    setTask((current) => (current ? { ...current, role_id: roleId } : current));
+    void updateTask(task.id, { role_id: roleId }).catch((err) => {
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить роль"));
+    });
+  };
+
   const changeEffort = (effort: string) => {
     setRunEffort(effort);
     persistProfile({
@@ -1060,6 +1102,7 @@ export default function TaskCanvas({
         effort: runEffort,
         timeout: runTimeout || undefined,
         token_budget: runTokenBudget || undefined,
+        role_id: runRoleId || undefined,
         snapshot: true,
       });
       setRuns((current) => [created, ...current]);
@@ -1608,6 +1651,21 @@ export default function TaskCanvas({
                   </select>
                 </label>
                 <label>
+                  <span>{t("Роль")}</span>
+                  <select
+                    value={runRoleId}
+                    onChange={(event) => changeRole(event.currentTarget.value)}
+                    title={t("Роль добавляет инструкции к промпту агента.")}
+                  >
+                    <option value="">{t("Без роли")}</option>
+                    {roles.map((role) => (
+                      <option key={role.id} value={role.id}>
+                        {role.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
                   <span>{t("Модель")}</span>
                   <select
                     value={runModel}
@@ -1684,6 +1742,7 @@ export default function TaskCanvas({
               <>
                 <div className="kh-run-meta">
                   <span>{run.provider_name || run.provider_id}</span>
+                  {run.role_name ? <span>{run.role_name}</span> : null}
                   {run.model ? <span>{run.model.split("/").pop()}</span> : null}
                   {run.isolation ? <span>{run.isolation}</span> : null}
                   {formatRunTime(run) ? <span>{formatRunTime(run)}</span> : null}

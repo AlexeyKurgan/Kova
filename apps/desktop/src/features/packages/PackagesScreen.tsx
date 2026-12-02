@@ -771,6 +771,11 @@ export default function PackagesScreen({
                             ? t("проект найден")
                             : t("проект не найден")}
                         </small>
+                        {item.engine_info.beta ? (
+                          <span className="pkg-beta" title={t(item.engine_info.message)}>
+                            {t("БЕТА")}
+                          </span>
+                        ) : null}
                       </div>
                     ) : null}
 

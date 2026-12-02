@@ -1,0 +1,24 @@
+{
+  "id": "definition-of-done",
+  "name": "Definition of Done",
+  "version": "1.0.0",
+  "description": "Checklists for code, UI, API, database, auth, payments, docs, scenes and models.",
+  "engines": [
+    "generic",
+    "web",
+    "godot",
+    "unity",
+    "unreal",
+    "roblox",
+    "blender"
+  ],
+  "tags": [
+    "quality",
+    "review",
+    "dod"
+  ],
+  "stacks": [
+    "any"
+  ],
+  "official": true
+}

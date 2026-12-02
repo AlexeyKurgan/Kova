@@ -1,0 +1,23 @@
+{
+  "id": "storefront",
+  "name": "Storefront",
+  "version": "1.0.0",
+  "description": "E-commerce modules, security and release checklists. Payload is an optional recipe, not a dependency.",
+  "engines": [
+    "web"
+  ],
+  "tags": [
+    "ecommerce",
+    "storefront",
+    "payments",
+    "security"
+  ],
+  "stacks": [
+    "nextjs",
+    "payload",
+    "medusa",
+    "saleor",
+    "custom"
+  ],
+  "official": true
+}

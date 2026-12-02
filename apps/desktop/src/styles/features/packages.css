@@ -1047,3 +1047,13 @@
   margin-left: auto;
   flex: none;
 }
+
+.pkg-beta {
+  margin-left: auto;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(var(--warning-rgb), 0.14);
+  color: var(--warning-text);
+  font-size: calc(6.5px * var(--kh-font-scale, 1));
+  letter-spacing: 0.04em;
+}

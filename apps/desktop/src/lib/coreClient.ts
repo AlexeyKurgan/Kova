@@ -1369,6 +1369,12 @@ export async function previewAiHandoff(input: {
   });
 }
 
+export async function getAgentRolePresets(): Promise<
+  import("./types").AgentRole[]
+> {
+  return request<import("./types").AgentRole[]>("/ai/role-presets");
+}
+
 export async function getAgentRouting(): Promise<import("./types").AgentRouting> {
   return request<import("./types").AgentRouting>("/ai/routing");
 }
@@ -1411,6 +1417,39 @@ export async function applyWorktreeRun(
   return request<AiRun>(`/ai/runs/${encodeURIComponent(runId)}/apply-worktree`, {
     method: "POST",
     body: JSON.stringify(input ?? {}),
+  });
+}
+
+export async function listPacks(): Promise<import("./types").PackInfo[]> {
+  return request<import("./types").PackInfo[]>("/packs");
+}
+
+export async function getPack(packId: string): Promise<import("./types").PackInfo> {
+  return request<import("./types").PackInfo>(`/packs/${encodeURIComponent(packId)}`);
+}
+
+export async function setPackEnabled(
+  packId: string,
+  enabled: boolean,
+): Promise<import("./types").PackInfo> {
+  return request<import("./types").PackInfo>(
+    `/packs/${encodeURIComponent(packId)}/${enabled ? "enable" : "disable"}`,
+    { method: "POST" },
+  );
+}
+
+export async function getProjectProfile(): Promise<
+  import("./types").ProjectProfileResponse
+> {
+  return request<import("./types").ProjectProfileResponse>("/project-profile");
+}
+
+export async function saveProjectProfile(
+  profile: Record<string, unknown>,
+): Promise<import("./types").ProjectProfileResponse> {
+  return request<import("./types").ProjectProfileResponse>("/project-profile", {
+    method: "PUT",
+    body: JSON.stringify(profile),
   });
 }
 

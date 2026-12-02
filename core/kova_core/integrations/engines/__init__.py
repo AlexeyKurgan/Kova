@@ -50,6 +50,7 @@ class EngineInfo(BaseModel):
     import_dir: str = ""
     formats: list[str] = []
     message: str = ""
+    beta: bool = False
 
 
 def _run_version(exe: str, args: list[str]) -> str:
@@ -255,7 +256,11 @@ def detect_engine(engine: Engine, root: Path) -> EngineInfo:
         messages.append(f"В проекте нет файла {name}")
     if installed and project is not None:
         messages.append("Готов к импорту")
+    beta = engine in {Engine.unity, Engine.unreal}
+    if beta:
+        messages.append("Мост в бете и может работать некорректно")
     return EngineInfo(
+        beta=beta,
         engine=engine,
         name=name,
         installed=installed,

@@ -1,0 +1,21 @@
+{
+  "id": "unreal",
+  "name": "Unreal (BETA)",
+  "version": "0.1.0",
+  "description": "Unreal project conventions and beta bridge guidance. The bridge may be incorrect.",
+  "engines": [
+    "unreal"
+  ],
+  "tags": [
+    "unreal",
+    "game",
+    "beta"
+  ],
+  "stacks": [
+    "ue5",
+    "cpp",
+    "blueprints"
+  ],
+  "beta": true,
+  "official": true
+}

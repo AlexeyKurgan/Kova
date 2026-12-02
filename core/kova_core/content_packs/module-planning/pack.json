@@ -1,0 +1,23 @@
+{
+  "id": "module-planning",
+  "name": "Module Planning",
+  "version": "1.0.0",
+  "description": "Turn a feature request into an architecture, a task pool and a Definition of Done.",
+  "engines": [
+    "generic",
+    "web",
+    "godot",
+    "unity",
+    "unreal",
+    "roblox"
+  ],
+  "tags": [
+    "planning",
+    "architecture",
+    "tasks"
+  ],
+  "stacks": [
+    "any"
+  ],
+  "official": true
+}

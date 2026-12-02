@@ -1,0 +1,20 @@
+{
+  "id": "roblox",
+  "name": "Roblox",
+  "version": "1.0.0",
+  "description": "Roblox architecture, server authority, remotes and DataStore safety.",
+  "engines": [
+    "roblox"
+  ],
+  "tags": [
+    "roblox",
+    "luau",
+    "game"
+  ],
+  "stacks": [
+    "luau",
+    "rojo",
+    "studio"
+  ],
+  "official": true
+}

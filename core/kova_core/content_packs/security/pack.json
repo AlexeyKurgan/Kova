@@ -1,0 +1,23 @@
+{
+  "id": "security",
+  "name": "Security Review",
+  "version": "1.0.0",
+  "description": "OWASP-oriented review prompts for auth, data, payments and dependencies.",
+  "engines": [
+    "generic",
+    "web",
+    "godot",
+    "unity",
+    "unreal",
+    "roblox"
+  ],
+  "tags": [
+    "security",
+    "owasp",
+    "review"
+  ],
+  "stacks": [
+    "any"
+  ],
+  "official": true
+}
