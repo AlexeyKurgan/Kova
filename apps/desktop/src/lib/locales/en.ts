@@ -3022,6 +3022,7 @@ export const EN: Record<string, string> = {
   "Составь план: шаги, риски и критерии проверки.": "Make a plan: steps, risks and acceptance criteria.",
   "Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.": "Summarize this chat: decisions, open questions and the next step.",
   "Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.": "Review the result against criteria and quality gates: what passed, what did not and what to fix.",
+  "Напомнить, где остановились": "Recall where we stopped",
   "Скрыть меню до иконок": "Collapse menu to icons",
   "Показать меню": "Show menu",
   "Открыть память и контекст проекта": "Open project memory and context",

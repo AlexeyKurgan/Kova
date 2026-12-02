@@ -4,6 +4,7 @@ export const SLASH_COMMANDS = [
   { id: "plan", label: "/plan", hint: "Составить план" },
   { id: "summary", label: "/summary", hint: "Краткое резюме чата" },
   { id: "review", label: "/review", hint: "Разобрать результат" },
+  { id: "resume", label: "/resume", hint: "Напомнить, где остановились" },
   { id: "model", label: "/model", hint: "Сменить модель" },
   { id: "task", label: "/task", hint: "Создать задачу из ответа" },
   { id: "help", label: "/help", hint: "Все команды" },

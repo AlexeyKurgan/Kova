@@ -17,6 +17,7 @@ from .routes import (
     doctor,
     engines,
     files,
+    handoff,
     health,
     ledger,
     mcp,
@@ -122,6 +123,7 @@ def create_app() -> FastAPI:
     app.include_router(chats.router)
     app.include_router(code_graph.router)
     app.include_router(decisions.router)
+    app.include_router(handoff.router)
     app.include_router(files.router)
 
     bridge_paths = {
