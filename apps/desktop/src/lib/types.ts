@@ -786,6 +786,41 @@ export type HygieneReport = {
   rules_exists: boolean;
 };
 
+export type GodotSceneNode = {
+  name: string;
+  path: string;
+  type: string;
+  parent: string;
+  instance: { kind?: string; id?: string };
+  script: { kind?: string; id?: string };
+  groups: string[];
+  properties: Record<string, string>;
+};
+
+export type GodotScene = {
+  path: string;
+  format: number;
+  nodes: GodotSceneNode[];
+  connections: Array<{
+    signal: string;
+    from: string;
+    to: string;
+    method: string;
+    flags: string;
+  }>;
+  ext_resources: Array<{ id: string; type: string; path: string; uid: string }>;
+  sub_resources: Array<{ id: string; type: string }>;
+  scripts: string[];
+  instanced_scenes: string[];
+};
+
+export type GodotSceneIndex = {
+  root: string;
+  scenes: GodotScene[];
+  total: number;
+  truncated: boolean;
+};
+
 export type PackInfo = {
   id: string;
   name: string;

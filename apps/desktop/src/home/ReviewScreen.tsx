@@ -26,6 +26,7 @@ import {
   getAsset,
   getQualityReport,
   getSecondOpinion,
+  listAiRuns,
   listReview,
   listReviewArchive,
   listReviewComments,
@@ -38,12 +39,14 @@ import { formatDate } from "../lib/format";
 import { REVIEW_STATUS_LABELS } from "../lib/labels";
 import type {
   AssetPassport,
+  QualityGateReport,
   QualityReport,
   ReviewComment,
   ReviewItem,
   Task,
 } from "../lib/types";
 import { t } from "../lib/i18n";
+import { qualityViolationLabel } from "../lib/qualityLabels";
 
 type Props = {
   tasks: Task[];
@@ -82,6 +85,8 @@ export default function ReviewScreen({
   const [previewBusy, setPreviewBusy] = useState("");
   const [quality, setQuality] = useState<Record<string, QualityReport>>({});
   const [qualityBusy, setQualityBusy] = useState("");
+  const [runQuality, setRunQuality] = useState<Record<string, QualityGateReport>>({});
+  const [runQualityBusy, setRunQualityBusy] = useState("");
   const [comments, setComments] = useState<Record<string, ReviewComment[]>>({});
   const [commentText, setCommentText] = useState("");
   const [busy, setBusy] = useState("");
@@ -178,6 +183,23 @@ export default function ReviewScreen({
         // quality is auxiliary
       } finally {
         setQualityBusy("");
+      }
+    }
+    if (!runQuality[item.task_id]) {
+      setRunQualityBusy(item.task_id);
+      try {
+        const runs = await listAiRuns(item.task_id);
+        const latest = runs.find((run) => run.quality) ?? runs[0];
+        if (latest?.quality) {
+          setRunQuality((current) => ({
+            ...current,
+            [item.task_id]: latest.quality as QualityGateReport,
+          }));
+        }
+      } catch {
+        // run quality is auxiliary
+      } finally {
+        setRunQualityBusy("");
       }
     }
     if (!comments[item.id]) {
@@ -755,6 +777,74 @@ export default function ReviewScreen({
                         </div>
                       ) : (
                         <pre>{previews[item.id] ?? t("Результат не найден.")}</pre>
+                      )}
+                    </div>
+
+                    <div className="kh-review-quality kh-review-run-quality">
+                      <div className="kh-review-section-head">
+                        <h3>
+                          <ShieldCheck size={14} />
+                          {t("Quality Gate запуска")}
+                        </h3>
+                        {runQualityBusy === item.task_id ? (
+                          <RotateCcw size={13} className="kh-spin" />
+                        ) : runQuality[item.task_id] ? (
+                          <span
+                            className={`kh-quality-status is-${runQuality[item.task_id].status}`}
+                          >
+                            {runQuality[item.task_id].status === "ok"
+                              ? t("Чисто")
+                              : runQuality[item.task_id].status === "blocked"
+                                ? t("Есть блокеры")
+                                : t("Есть замечания")}
+                          </span>
+                        ) : null}
+                      </div>
+                      {runQuality[item.task_id] ? (
+                        <>
+                          <div className="kh-quality-stats">
+                            <span>
+                              {t("Файлы")}: {runQuality[item.task_id].summary.files}
+                            </span>
+                            <span>
+                              {t("Мусор")}: {runQuality[item.task_id].summary.junk}
+                            </span>
+                            <span>
+                              {t("Дубликаты")}:{" "}
+                              {runQuality[item.task_id].summary.duplicates}
+                            </span>
+                            <span>
+                              {t("Границы")}:{" "}
+                              {runQuality[item.task_id].summary.boundaries}
+                            </span>
+                          </div>
+                          {runQuality[item.task_id].violations.length ? (
+                            <div className="kh-review-gates">
+                              {runQuality[item.task_id].violations
+                                .slice(0, 8)
+                                .map((violation, index) => (
+                                  <div
+                                    className={`kh-review-gate is-${
+                                      violation.severity === "blocked"
+                                        ? "failed"
+                                        : "warning"
+                                    }`}
+                                    key={`${violation.kind}-${violation.path}-${index}`}
+                                  >
+                                    <AlertTriangle size={12} />
+                                    <b>
+                                      {t(qualityViolationLabel(violation.kind))}
+                                    </b>
+                                    <span>{violation.path || t("весь запуск")}</span>
+                                  </div>
+                                ))}
+                            </div>
+                          ) : (
+                            <small>{t("Нарушений не найдено.")}</small>
+                          )}
+                        </>
+                      ) : (
+                        <small>{t("Quality Gate ещё не собран.")}</small>
                       )}
                     </div>
 

@@ -49,6 +49,7 @@
 25. [Troubleshooting](#25-troubleshooting)
 26. [Data, backup and uninstall](#26-data-backup-and-uninstall)
 27. [Known limits and glossary](#27-known-limits-and-glossary)
+28. [Quality Gate, packs and decisions](#28-quality-gate-packs-and-decisions)
 
 ---
 
@@ -671,6 +672,10 @@ if you are sure you no longer need task history, snapshots or memory.
 - MCP transport: stdio only.
 - Real paid-provider tests require your own keys.
 - Clean-machine install/update is a release gate, not an automated guarantee.
+- Unity and Unreal bridges are **BETA**: they may behave incorrectly and must be
+  verified in the engine editor. File import and batch commands are the fallback.
+- Quality Gate and hygiene findings are advisory; Kova never deletes project files
+  directly.
 - Early preview: data model and UI can change.
 
 ### Glossary
@@ -688,6 +693,186 @@ if you are sure you no longer need task history, snapshots or memory.
 | **Skill** | Reusable instructions for an agent. |
 | **Snapshot** | A restore point for project and Kova state. |
 | **Workflow** | A repeatable recipe that creates linked tasks. |
+
+## 28. Quality Gate, packs and decisions
+
+### Quality Gate
+
+Quality Gate is the layer between an agent run and the project. It answers three
+questions before you accept a result:
+
+1. Is every changed file in a place where the project expects it?
+2. Did the agent leave junk, duplicates, empty files or unexpected binaries?
+3. Did the run stay inside the task boundaries and the diff budget?
+
+The rules live in `project.rules.json` at the project root. Open
+**Settings → Quality Gate** to edit them:
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "folders": {
+    "code": ["src", "app", "components", "lib"],
+    "assets": ["assets", "public"],
+    "docs": ["docs"],
+    "tests": ["tests", "e2e"],
+    "forbidden": ["node_modules", "dist", ".next", "build"]
+  },
+  "naming": {
+    "components": "PascalCase",
+    "assets": "snake_case",
+    "docs": "kebab-case"
+  },
+  "budgets": {
+    "maxFiles": 40,
+    "maxLines": 2000
+  },
+  "dependencies": {
+    "requireApproval": true
+  }
+}
+```
+
+The file is optional. Kova uses safe defaults until you save your own rules.
+
+### The run report
+
+Every run stores a Quality Gate report. Open a task and look at **Changed files**:
+
+- **Quality Gate** summarizes junk, duplicates, boundary issues and the budget.
+- Each file has a severity: clean, attention or blocked.
+- Blocked files are not selected automatically.
+- Click a file name to open its diff.
+
+The result is also shown in **Review → Quality Gate запуска**, so you can see the
+same report at the acceptance stage.
+
+### Per-file acceptance
+
+Per-file acceptance works when the project uses **worktree** or **sandbox**
+isolation:
+
+1. Select the files you want to keep.
+2. Press **Apply selected**.
+3. Use **Discard selected** for files that should not reach the project.
+4. Press **Apply all** only when the whole diff is clean.
+
+Kova creates a snapshot before applying. Unselected files stay in the worktree until
+you apply or discard them. Direct mode writes into the project immediately, so it
+cannot offer selective acceptance; use it only for trusted quick edits.
+
+### Task boundaries
+
+A task can declare where the agent may work:
+
+- **Allowed to change** — one path or glob per line, for example `src/` or
+  `app/**`.
+- **Forbidden to change** — for example `dist/`, `.env` or `src/generated/`.
+
+Open a task and use **Task boundaries → Edit**. The boundaries are added to the
+agent prompt and checked against every changed file. An empty allowed list means any
+folder except the forbidden ones.
+
+### Project hygiene scan
+
+**Settings → Quality Gate → Check project** scans the whole project for:
+
+- backups, temporary files, copies, logs and local databases;
+- empty files and empty folders;
+- duplicate files by SHA256;
+- naming violations;
+- assets without a passport;
+- files that are probably unused.
+
+Review the list, untick anything you want to keep, and press **Move to bin**. Kova
+never deletes project files directly. Secrets are reported but not selected for
+deletion.
+
+### Project profile
+
+`.hub/project-profile.json` records the stack the project chose:
+
+- project type: game, web, e-commerce, app, tool, library or other;
+- a free-form stack map: framework, language, database, cms, payments, deploy;
+- validation commands: lint, typecheck, test, build, smoke;
+- enabled content packs;
+- notes and constraints.
+
+Edit it in **Settings → Project profile**. Kova does not assume a stack. A profile
+is a project decision and can change; record a significant change in the decision
+log.
+
+### Content packs
+
+Packs are optional markdown knowledge: skills, task templates, workflow recipes and
+checklists. They do not add code dependencies and can be disabled at any time.
+
+Open **Settings → Content packs** and enable what the project needs:
+
+| Pack | Use it for |
+| --- | --- |
+| **Web Core** | Web architecture, TypeScript/React, testing and accessibility. |
+| **Storefront** | Auth, account, catalog, cart, checkout, orders, admin and release. |
+| **Security Review** | OWASP-oriented review for auth, data and payments. |
+| **Godot** | Godot 4 structure, scenes, signals and export. |
+| **Unity (BETA)** | Unity conventions and a beta bridge checklist. |
+| **Unreal (BETA)** | Unreal conventions and a beta bridge checklist. |
+| **Roblox** | Server authority, remotes, DataStore and anti-exploit. |
+| **Blender Game Art** | Game-ready model and technical art pipelines. |
+| **Definition of Done** | Checklists for code, UI, API, DB, auth, payments, docs, scenes and models. |
+| **Module Planning** | Turn a feature request into an architecture and a task pool. |
+
+Payload is one optional recipe inside the Storefront pack. It is a content and admin
+layer, not a complete commerce backend. Cart, checkout, orders, payments, inventory
+and discounts remain project code.
+
+### Decision log
+
+`.hub/decisions.md` is a single append-only file. Each entry has a date, title,
+context, decision and consequences. The latest entries are injected into agent and
+chat prompts, so a new session knows what was already agreed.
+
+Use it for stack choices, module boundaries, payment providers, auth strategy and
+other expensive-to-reverse decisions. It is intentionally simpler than a separate
+Decision Mode: no blocking cards, no extra directory.
+
+### Roles
+
+The run profile has four built-in roles:
+
+- **Architect** — requirements, module boundaries, decisions and task breakdown.
+- **Developer** — implementation, tests and documentation.
+- **Reviewer** — correctness, architecture, regressions and Definition of Done.
+- **Security Reviewer** — auth, payments, data, secrets and dependencies.
+
+The role is stored on the task and injected into the run prompt. Custom roles remain
+available in **Agents**.
+
+### Godot scenes
+
+When a Godot project is open and `godot-core` is installed, open
+**Packages → Godot Core → Scenes**. Kova parses every `.tscn` file and shows:
+
+- scene path and format;
+- node tree with types, scripts and instanced scenes;
+- signal connections.
+
+The same scene summary is added to the agent prompt for Godot tasks. The Godot editor
+remains the source of truth; Kova reads scenes and proposes changes through tasks and
+Review.
+
+### Unity and Unreal beta
+
+Unity and Unreal bridges are marked **BETA** in Packages and in the engine status.
+They may behave incorrectly. Always:
+
+1. Create a snapshot before applying changes.
+2. Verify scenes, prefabs, actors, Blueprints and assets in the engine editor.
+3. Keep file import and batch commands as the fallback.
+
+Beta failures are not a reason to skip Review. They are a reason to check the result
+more carefully.
 
 <p align="center">
   <sub>Kova is watching the diff. You are still the one who ships it.</sub>

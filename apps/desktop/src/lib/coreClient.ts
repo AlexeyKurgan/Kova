@@ -1420,6 +1420,16 @@ export async function applyWorktreeRun(
   });
 }
 
+export async function getGodotScenes(): Promise<import("./types").GodotSceneIndex> {
+  return request<import("./types").GodotSceneIndex>("/engines/godot/scenes");
+}
+
+export async function getGodotScene(path: string): Promise<import("./types").GodotScene> {
+  return request<import("./types").GodotScene>(
+    `/engines/godot/scenes/detail?path=${encodeURIComponent(path)}`,
+  );
+}
+
 export async function listPacks(): Promise<import("./types").PackInfo[]> {
   return request<import("./types").PackInfo[]>("/packs");
 }

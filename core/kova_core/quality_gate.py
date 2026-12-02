@@ -124,6 +124,25 @@ KEBAB_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 UPPER_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]*$")
 SECRET_NAMES = {".env", "secrets.json", "credentials.json", "id_rsa", "id_ed25519"}
 SECRET_SUFFIXES = {".pem", ".key", ".p12", ".pfx"}
+DEPENDENCY_FILES = {
+    "package.json",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "requirements.txt",
+    "pipfile",
+    "pipfile.lock",
+    "pyproject.toml",
+    "poetry.lock",
+    "cargo.toml",
+    "cargo.lock",
+    "go.mod",
+    "go.sum",
+    "composer.json",
+    "composer.lock",
+    "gemfile",
+    "gemfile.lock",
+}
 
 IGNORED_DIRS = {
     ".git",
@@ -580,6 +599,7 @@ def build_run_report(
         "boundaries": 0,
         "structure": 0,
         "binary": 0,
+        "dependencies": 0,
     }
     additions = 0
     deletions = 0
@@ -628,6 +648,15 @@ def build_run_report(
             entry_violations.append({"kind": "naming", "severity": "attention", "message": naming})
         if duplicate:
             entry_violations.append({"kind": "duplicate", "severity": "attention", "message": f"duplicate of {duplicate}"})
+        if Path(path).name.lower() in DEPENDENCY_FILES and row.get("status") != "deleted":
+            entry_violations.append(
+                {
+                    "kind": "dependency_change",
+                    "severity": "attention",
+                    "message": "dependency manifest changed; confirm every new package",
+                }
+            )
+            totals["dependencies"] += 1
         if reasons:
             totals["junk"] += 1
         if "empty" in reasons:

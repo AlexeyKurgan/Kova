@@ -3130,6 +3130,7 @@ export const EN: Record<string, string> = {
   "Превышен лимит строк": "Line budget exceeded",
   "Превышен лимит бинарных файлов": "Binary budget exceeded",
   "Возможный секрет": "Possible secret",
+  "Изменены зависимости проекта": "Project dependencies changed",
 
   // Roles
   "Роль": "Role",
@@ -3177,4 +3178,25 @@ export const EN: Record<string, string> = {
   "Не удалось загрузить паки": "Could not load the packs",
   "Не удалось изменить пак": "Could not change the pack",
   "Не удалось открыть пак": "Could not open the pack",
+
+  // Review quality gate
+  "Quality Gate запуска": "Run Quality Gate",
+  "Нарушений не найдено.": "No violations found.",
+  "Quality Gate ещё не собран.": "Quality Gate has not been collected yet.",
+  "весь запуск": "the whole run",
+
+  // Godot scenes
+  "Сцены": "Scenes",
+  "Сцены Godot": "Godot scenes",
+  "Читаю сцены…": "Reading scenes…",
+  "В проекте нет .tscn сцен.": "The project has no .tscn scenes.",
+  "узлов": "nodes",
+  "скриптов": "scripts",
+  "инстансов": "instances",
+  "Назад к сценам": "Back to scenes",
+  "скрипт": "script",
+  "инстанс": "instance",
+  "Сигналы": "Signals",
+  "Не удалось прочитать сцены": "Could not read the scenes",
+  "Не удалось прочитать сцену": "Could not read the scene",
 };

@@ -19,6 +19,7 @@ const LABELS: Record<string, string> = {
   budget_files: "Превышен лимит файлов",
   budget_lines: "Превышен лимит строк",
   budget_binary: "Превышен лимит бинарных файлов",
+  dependency_change: "Изменены зависимости проекта",
   secret: "Возможный секрет",
 };
 

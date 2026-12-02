@@ -178,19 +178,48 @@ inside the app.
 
 ### Task Canvas and runs
 
-- Run profile: provider, model, effort, timeout and token budget.
+- Run profile: provider, model, role, effort, timeout and token budget.
+- Four role presets: Architect, Developer, Reviewer and Security Reviewer.
 - Direct, worktree and sandbox isolation.
 - Live output, activity steps, cancellation and interrupted-run recovery.
-- Diff and quality gates before acceptance.
+- Run Quality Gate: structure rules, junk, duplicates, boundaries, dependency changes
+  and a diff budget.
+- Per-file acceptance in worktree and sandbox: apply selected, discard selected or
+  apply everything.
 - Next task, capsule and snapshot actions in the header.
 
 ### Review
 
 - Queue and archive.
 - File diffs, comments and image pins.
-- Quality gates and stale-check detection.
+- Task quality gates, run Quality Gate and stale-check detection.
 - Second opinion and manual acceptance with explicit confirmation.
 - Accept, rework or archive; accepted changes can still be rolled back.
+
+### Quality Gate and project discipline
+
+- `project.rules.json` describes code, assets, docs, tests and forbidden folders.
+- `allowed_paths` and `forbidden_paths` on every task are injected into the agent
+  prompt and checked against the diff.
+- Junk report: `.bak`, `.orig`, `.tmp`, copies, logs, dumps, empty files and duplicate
+  hashes.
+- Project hygiene scan in Settings: duplicates, empty folders, naming issues, unmanaged
+  assets and probably unused files. Findings go to the recycle bin, never direct delete.
+- Diff budget: a run over the file or line limit is flagged before acceptance.
+- Dependency manifests are flagged so a new package is a conscious decision.
+
+### Project profile, packs and decisions
+
+- `.hub/project-profile.json` stores the stack the **project** chose. Kova does not
+  assume Next.js, Payload, Godot or any other stack.
+- Optional content packs add skills, task templates, workflows and checklists without
+  changing the core. Enable or disable them in Settings.
+- Built-in packs: Web Core, Storefront, Security, Godot, Unity (BETA), Unreal (BETA),
+  Roblox, Blender Game Art, Definition of Done and Module Planning.
+- `.hub/decisions.md` is an append-only decision log. The latest decisions are injected
+  into agent and chat prompts.
+- Unity and Unreal bridges are **beta**: they are present, visibly marked and may behave
+  incorrectly. File import and batch commands remain the fallback.
 
 ### Assets and Blender
 
@@ -310,6 +339,11 @@ and `scripts/build.ps1`.
 - Real paid-provider smoke tests require your own API keys and are not part of
   the default CI.
 - A clean Windows machine install/update pass is still a release gate.
+- Unity and Unreal bridges are **BETA**. They may behave incorrectly; verify scene,
+  prefab, actor and Blueprint changes in the engine editor. File import and batch
+  commands are the fallback.
+- Project hygiene and dependency reports are advisory. Kova never deletes project files
+  directly; findings go to the recycle bin.
 - Kova is an early preview: the data model and UI can still change.
 
 ## License

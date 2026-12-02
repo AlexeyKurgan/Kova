@@ -42,6 +42,7 @@ def test_run_report_flags_junk_boundaries_and_budget(tmp_path: Path) -> None:
             {"path": "empty.txt", "status": "added", "size": 0, "additions": 0},
             {"path": "public/logo copy (1).png", "status": "added", "size": 3, "binary": True},
             {"path": "scripts/helper.py", "status": "added", "size": 5, "additions": 1},
+            {"path": "package.json", "status": "modified", "size": 80, "additions": 2, "deletions": 1},
         ],
     }
     report = quality_gate.build_run_report(hub, task, run)
@@ -55,7 +56,9 @@ def test_run_report_flags_junk_boundaries_and_budget(tmp_path: Path) -> None:
     assert "junk_copy" in {item["kind"] for item in files["public/logo copy (1).png"]["violations"]}
     assert report["summary"]["blocked"] >= 1
     assert report["summary"]["boundaries"] >= 1
-    assert report["budget"]["files"] == 6
+    assert report["summary"]["dependencies"] == 1
+    assert "dependency_change" in {item["kind"] for item in files["package.json"]["violations"]}
+    assert report["budget"]["files"] == 7
     assert report["rules_exists"] is False
 
 

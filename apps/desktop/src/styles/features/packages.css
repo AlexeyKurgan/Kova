@@ -1057,3 +1057,107 @@
   font-size: calc(6.5px * var(--kh-font-scale, 1));
   letter-spacing: 0.04em;
 }
+
+/* Godot scene index */
+.godot-scene-list {
+  display: flex;
+  max-height: 60vh;
+  flex-direction: column;
+  gap: 3px;
+  overflow: auto;
+}
+
+.godot-scene-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.12);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.godot-scene-row:hover {
+  border-color: rgba(var(--accent-rgb), 0.4);
+}
+
+.godot-scene-row b {
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.godot-scene-row span {
+  flex: none;
+  color: var(--text-muted);
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.godot-scene-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.godot-scene-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.godot-scene-detail-head b {
+  overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: calc(10px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.godot-scene-tree {
+  display: flex;
+  max-height: 50vh;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.godot-scene-node {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+}
+
+.godot-scene-node code {
+  color: var(--text);
+}
+
+.godot-scene-node span {
+  color: var(--accent-strong);
+}
+
+.godot-scene-node i {
+  margin-left: auto;
+  color: var(--text-faint);
+  font-size: calc(7px * var(--kh-font-scale, 1));
+}
+
+.godot-scene-connections {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.godot-scene-connections code {
+  color: var(--text-muted);
+}

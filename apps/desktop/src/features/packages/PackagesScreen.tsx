@@ -17,9 +17,13 @@ import {
   Store,
   Trash2,
   Upload,
+  Workflow,
   Wrench,
 } from "lucide-react";
+import { Modal } from "@mantine/core";
 import {
+  getGodotScene,
+  getGodotScenes,
   getPackageMarketplace,
   importPackage,
   installPackage,
@@ -35,6 +39,8 @@ import { pickFile } from "../../lib/dialogs";
 import { ENGINE_LABELS } from "../../lib/labels";
 import type {
   Engine,
+  GodotScene,
+  GodotSceneIndex,
   KovaPackage,
   LedgerEvent,
   PackageMarketplace,
@@ -136,6 +142,11 @@ export default function PackagesScreen({
   const [marketLoading, setMarketLoading] = useState(false);
   const [marketError, setMarketError] = useState("");
   const [remoteBusy, setRemoteBusy] = useState<string | null>(null);
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const [scenes, setScenes] = useState<GodotSceneIndex | null>(null);
+  const [sceneDetail, setSceneDetail] = useState<GodotScene | null>(null);
+  const [sceneBusy, setSceneBusy] = useState(false);
+  const [sceneError, setSceneError] = useState("");
 
   useEffect(() => {
     if (!initialQuery) return;
@@ -316,6 +327,32 @@ export default function PackagesScreen({
       setError(err instanceof Error ? err.message : t("Действие не выполнено"));
     } finally {
       setBusy(null);
+    }
+  };
+
+  const openGodotScenes = async () => {
+    setScenesOpen(true);
+    setSceneDetail(null);
+    setSceneError("");
+    setSceneBusy(true);
+    try {
+      setScenes(await getGodotScenes());
+    } catch (err) {
+      setSceneError(err instanceof Error ? err.message : t("Не удалось прочитать сцены"));
+    } finally {
+      setSceneBusy(false);
+    }
+  };
+
+  const openGodotScene = async (path: string) => {
+    setSceneBusy(true);
+    setSceneError("");
+    try {
+      setSceneDetail(await getGodotScene(path));
+    } catch (err) {
+      setSceneError(err instanceof Error ? err.message : t("Не удалось прочитать сцену"));
+    } finally {
+      setSceneBusy(false);
     }
   };
 
@@ -806,6 +843,16 @@ export default function PackagesScreen({
                             <Power size={13} />
                             {item.enabled ? t("Выключить") : t("Включить")}
                           </button>
+                          {item.id === "godot-core" ? (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-small"
+                              onClick={() => void openGodotScenes()}
+                            >
+                              <Workflow size={13} />
+                              {t("Сцены")}
+                            </button>
+                          ) : null}
                           {item.id !== "kova-core" ? (
                             <button
                               type="button"
@@ -827,6 +874,76 @@ export default function PackagesScreen({
           )}
         </section>
       )) : null}
+
+      <Modal
+        opened={scenesOpen}
+        onClose={() => setScenesOpen(false)}
+        title={t("Сцены Godot")}
+        centered
+        size="xl"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        {sceneError ? <div className="kh-assets-error">{sceneError}</div> : null}
+        {sceneBusy ? (
+          <div className="kh-assets-empty">
+            <RefreshCw size={16} className="kh-spin" />
+            <span>{t("Читаю сцены…")}</span>
+          </div>
+        ) : null}
+        {!sceneBusy && !sceneDetail && scenes ? (
+          scenes.scenes.length === 0 ? (
+            <small>{t("В проекте нет .tscn сцен.")}</small>
+          ) : (
+            <div className="godot-scene-list">
+              {scenes.scenes.map((scene) => (
+                <button
+                  type="button"
+                  className="godot-scene-row"
+                  key={scene.path}
+                  onClick={() => void openGodotScene(scene.path)}
+                >
+                  <b>{scene.path}</b>
+                  <span>
+                    {scene.nodes.length} {t("узлов")} · {scene.scripts.length}{" "}
+                    {t("скриптов")} · {scene.instanced_scenes.length}{" "}
+                    {t("инстансов")}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )
+        ) : null}
+        {sceneDetail ? (
+          <div className="godot-scene-detail">
+            <div className="godot-scene-detail-head">
+              <button type="button" className="btn btn-secondary btn-small" onClick={() => setSceneDetail(null)}>
+                {t("Назад к сценам")}
+              </button>
+              <b>{sceneDetail.path}</b>
+            </div>
+            <div className="godot-scene-tree">
+              {sceneDetail.nodes.map((node) => (
+                <div className="godot-scene-node" key={`${node.path}-${node.name}`}>
+                  <code>{node.name}</code>
+                  <span>{node.type || "Instance"}</span>
+                  {node.script.kind ? <i>{t("скрипт")}</i> : null}
+                  {node.instance.kind ? <i>{t("инстанс")}</i> : null}
+                </div>
+              ))}
+            </div>
+            {sceneDetail.connections.length ? (
+              <div className="godot-scene-connections">
+                <b>{t("Сигналы")}</b>
+                {sceneDetail.connections.map((connection, index) => (
+                  <code key={`${connection.signal}-${index}`}>
+                    {connection.from} → {connection.to}.{connection.method} ({connection.signal})
+                  </code>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Modal>
     </section>
   );
 }
