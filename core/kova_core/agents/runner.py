@@ -255,6 +255,12 @@ def _prompt_for(
             scenes = godot_scene.context_text(hub.parent)
             if scenes:
                 text = text + chr(10) * 2 + scenes
+        if task.engine.value == "web" or project.engine.value == "web":
+            from .. import code_graph
+
+            graph = code_graph.context_text(hub.parent)
+            if graph:
+                text = text + chr(10) * 2 + graph
         log = decisions.context_text(hub)
         if log:
             text = text + chr(10) * 2 + log
