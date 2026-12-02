@@ -24,7 +24,7 @@ await page.waitForSelector(".kh-app", { timeout: 30000 });
 const clickNav = async (label) => {
   await page.evaluate((text) => {
     const node = [...document.querySelectorAll(".kh-nav-item")].find(
-      (item) => (item.textContent || "").trim() === text,
+      (item) => (item.textContent || "").trim().startsWith(text),
     );
     node?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   }, label);
@@ -60,6 +60,8 @@ const audit = async (name, selector) => {
   }
   return violations;
 };
+
+await clickNav("Главная");
 
 const screens = [];
 screens.push({

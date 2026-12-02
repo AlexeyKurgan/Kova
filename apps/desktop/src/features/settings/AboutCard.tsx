@@ -91,7 +91,7 @@ export default function AboutCard() {
       </div>
       <div className="about-grid">
         <div><span>{t("Приложение")}</span><b>Kova Hub</b></div>
-        <div><span>{t("Версия")}</span><b>{result?.current ?? "0.5.1"}</b></div>
+        <div><span>{t("Версия")}</span><b>{result?.current ?? "0.5.2"}</b></div>
         <div><span>{t("Платформа")}</span><b>Windows x64</b></div>
         <div><span>{t("Канал")}</span><b>GitHub Releases</b></div>
       </div>
