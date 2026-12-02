@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { t } from "../lib/i18n";
 import { ActionIcon, Popover } from "@mantine/core";
 import {
   Box,
@@ -19,6 +18,7 @@ import type {
   ProjectResponse,
   RobloxStatus,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   coreOnline: boolean;
@@ -93,15 +93,15 @@ export default function ConnectionsPopover({
       id: "blender",
       label: "Blender",
       detail: blender
-        ? `${blender.version || "версия неизвестна"} · ${blender.addon_installed ? "аддон есть" : "аддона нет"}`
-        : "статус не получен",
+        ? `${blender.version || t("версия неизвестна")} · ${blender.addon_installed ? t("аддон есть") : t("аддона нет")}`
+        : t("статус не получен"),
       status: blender
         ? blender.connected
-          ? "подключён"
+          ? t("подключён")
           : blender.installed
-            ? "не запущен"
-            : "не найден"
-        : "неизвестно",
+            ? t("не запущен")
+            : t("не найден")
+        : t("неизвестно"),
       tone: blender
         ? blender.connected
           ? "ok"
@@ -116,16 +116,16 @@ export default function ConnectionsPopover({
       label: "Roblox Studio",
       detail: roblox
         ? roblox.plugin_installed
-          ? `плагин ${roblox.plugin_version || "установлен"}`
-          : "плагин не установлен"
-        : "статус не получен",
+          ? `${t("плагин")} ${roblox.plugin_version || t("установлен")}`
+          : t("плагин не установлен")
+        : t("статус не получен"),
       status: roblox
         ? roblox.connected
-          ? "подключён"
+          ? t("подключён")
           : roblox.plugin_installed || roblox.studio_installed
-            ? "не запущен"
-            : "не найден"
-        : "неизвестно",
+            ? t("не запущен")
+            : t("не найден")
+        : t("неизвестно"),
       tone: roblox
         ? roblox.connected
           ? "ok"
@@ -138,22 +138,22 @@ export default function ConnectionsPopover({
     {
       id: "git",
       label: "Git",
-      detail: project?.git_repo ? project.path : "проект не в Git-репозитории",
-      status: project?.git_repo ? "репозиторий найден" : "не используется",
+      detail: project?.git_repo ? project.path : t("проект не в Git-репозитории"),
+      status: project?.git_repo ? t("репозиторий найден") : t("не используется"),
       tone: project?.git_repo ? "ok" : "muted",
       icon: GitBranch,
     },
     {
       id: "editor",
       label: "Kova Editor",
-      detail: editor?.version ? `версия ${editor.version}` : "редактор Kova",
+      detail: editor?.version ? `${t("версия")} ${editor.version}` : t("редактор Kova"),
       status: editor
         ? editor.running
-          ? "запущен"
+          ? t("запущен")
           : editor.installed
-            ? "установлен"
-            : "не установлен"
-        : "не удалось проверить",
+            ? t("установлен")
+            : t("не установлен")
+        : t("не удалось проверить"),
       tone: editor ? (editor.running ? "ok" : editor.installed ? "warn" : "bad") : "muted",
       icon: Code2,
     },
@@ -187,13 +187,13 @@ export default function ConnectionsPopover({
         <div className="kh-connections-head">
           <div>
             <b>{t("Подключения")}</b>
-            <span>{project?.project.name ?? "Проект не открыт"}</span>
+            <span>{project?.project.name ?? t("Проект не открыт")}</span>
           </div>
           <ActionIcon
             variant="subtle"
             color="gray"
             size="sm"
-            aria-label="Проверить подключения"
+            aria-label={t("Проверить подключения")}
             onClick={() => void refresh()}
           >
             {busy ? (
@@ -228,7 +228,8 @@ export default function ConnectionsPopover({
         <div className="kh-connections-actions">
           <button type="button" onClick={() => void refresh()}>
             <RefreshCw size={12} />
-            Проверить всё
+            
+            {t("Проверить всё")}
           </button>
           <button
             type="button"

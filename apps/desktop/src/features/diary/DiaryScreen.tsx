@@ -65,7 +65,7 @@ export default function DiaryScreen() {
     getDiary(next)
       .then((value) => setData(value))
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "Не удалось загрузить дневник"),
+        setError(err instanceof Error ? err.message : t("Не удалось загрузить дневник")),
       )
       .finally(() => setLoading(false));
   };
@@ -150,7 +150,7 @@ export default function DiaryScreen() {
                 setSelectedDate(null);
               }}
             >
-              {value} {tp(value, ["день", "дня", "дней"], "days", "days")}
+              {value} {tp(value, ["день", "дня", "дней"], "day", "days")}
             </button>
           ))}
         </div>

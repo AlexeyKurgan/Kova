@@ -1,3 +1,5 @@
+import { t } from "../lib/i18n";
+
 type JsonRow = Record<string, unknown>;
 
 const TOOL_LABELS: Record<string, string> = {
@@ -25,23 +27,23 @@ function providerMessage(value: unknown): string {
 export function friendlyRunError(error: string, raw: string): string {
   const haystack = `${error}\n${raw}`.toLowerCase();
   if (haystack.includes("free usage limit") || haystack.includes("provider.free-limit")) {
-    return "Лимит бесплатного провайдера исчерпан. Подключи другого провайдера или выбери другую модель.";
+    return t("Лимит бесплатного провайдера исчерпан. Подключи другого провайдера или выбери другую модель.");
   }
   if (haystack.includes("freeusagelimiterror") || haystack.includes('"status":429')) {
-    return "Провайдер вернул ошибку 429: исчерпан лимит. Смени модель или провайдера.";
+    return t("Провайдер вернул ошибку 429: исчерпан лимит. Смени модель или провайдера.");
   }
   if (haystack.includes("invalid token")) {
-    return "Провайдер не смог авторизоваться в локальном API Kova.";
+    return t("Провайдер не смог авторизоваться в локальном API Kova.");
   }
   if (haystack.includes("context length") || haystack.includes("too many tokens")) {
-    return "Задача превысила контекст модели. Сократи цель или выбери модель с большим контекстом.";
+    return t("Задача превысила контекст модели. Сократи цель или выбери модель с большим контекстом.");
   }
-  return error || "Запуск завершился ошибкой.";
+  return error || t("Запуск завершился ошибкой.");
 }
 
 export function formatRunLog(raw: string): string {
   const value = (raw || "").trim();
-  if (!value) return "Вывод запуска пуст.";
+  if (!value) return t("Вывод запуска пуст.");
   const blocks: string[] = [];
   const seen = new Map<string, number>();
   const push = (id: string, line: string) => {
@@ -67,7 +69,7 @@ export function formatRunLog(raw: string): string {
     const partId = text(part.partID) || text(part.id) || `part-${index}`;
     if (kind === "error") {
       const err = row.error;
-      const message = providerMessage(err) || text(row.message) || "Ошибка провайдера";
+      const message = providerMessage(err) || text(row.message) || t("Ошибка провайдера");
       push(partId, `⚠ ${friendlyRunError(message, "")}`);
       continue;
     }
@@ -88,7 +90,7 @@ export function formatRunLog(raw: string): string {
         text(input.pattern) ||
         text(input.url) ||
         text(state.title);
-      const label = TOOL_LABELS[tool.toLowerCase()] || tool || "Действие";
+      const label = t(TOOL_LABELS[tool.toLowerCase()] || tool || "Действие");
       const status = text(state.status);
       const icon = status === "error" ? "✗" : status === "completed" ? "✓" : "→";
       push(partId, `${icon} ${label}${detail ? `: ${detail}` : ""}`);

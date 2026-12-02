@@ -16,7 +16,9 @@
     "perf:audit": "node scripts/perf-audit.mjs",
     "tauri": "npm run tauri --workspace @kova/desktop",
     "core:install": "python -m pip install -e ./core",
-    "core:dev": "python -m kova_core"
+    "core:dev": "python -m kova_core",
+    "i18n:scan": "node scripts/i18n-scan.mjs",
+    "i18n:missing": "node scripts/i18n-missing.mjs"
   },
   "engines": {
     "node": ">=20"

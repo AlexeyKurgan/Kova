@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import type { AiRun, ChatActivity } from "../lib/types";
 import { friendlyRunError } from "./runLog";
+import { t } from "../lib/i18n";
 
 type FlowData = {
   label: string;
@@ -58,8 +59,8 @@ function iconFor(kind: FlowData["kind"], label: string) {
   if (kind === "start") return <Play size={14} />;
   if (kind === "final") return <CheckCircle2 size={14} />;
   if (kind === "thought") return <Brain size={14} />;
-  if (label.includes("Команда") || label.includes("Shell")) return <Terminal size={14} />;
-  if (label.includes("Чтение") || label.includes("Правка") || label.includes("Запись")) {
+  if (label.includes(t("Команда")) || label.includes("Shell")) return <Terminal size={14} />;
+  if (label.includes(t("Чтение")) || label.includes(t("Правка")) || label.includes(t("Запись"))) {
     return <FileText size={14} />;
   }
   return <Wrench size={14} />;
@@ -91,8 +92,8 @@ function ActivityNode({ data }: NodeProps) {
 const nodeTypes = { activity: ActivityNode };
 
 function activityLabel(item: ChatActivity): string {
-  if (item.kind === "thought") return "Шаг модели";
-  return KIND_LABELS[item.label] ?? item.label ?? "Действие";
+  if (item.kind === "thought") return t("Шаг модели");
+  return t(KIND_LABELS[item.label] ?? item.label ?? "Действие");
 }
 
 function activityDetail(item: ChatActivity): string {
@@ -162,10 +163,10 @@ export default function RunFlow({ run, running, large = false }: Props) {
     push(
       "start",
       "start",
-      "Запуск",
+      t("Запуск"),
       run
         ? `${run.provider_name || run.provider_id}${run.model ? ` · ${run.model.split("/").pop()}` : ""}`
-        : "Запусков ещё не было",
+        : t("Запусков ещё не было"),
       run ? "done" : "running",
     );
     activity.slice(-14).forEach((item, index) => {
@@ -182,13 +183,13 @@ export default function RunFlow({ run, running, large = false }: Props) {
       push(
         "final",
         "final",
-        finalStatus === "error" ? "Завершилось ошибкой" : "Завершено",
+        finalStatus === "error" ? t("Завершилось ошибкой") : t("Завершено"),
         friendlyRunError(run.error, run.output) ||
-          (run.changes_total ? `${run.changes_total} файлов изменено` : "Без изменений файлов"),
+          (run.changes_total ? `${run.changes_total} файлов изменено` : t("Без изменений файлов")),
         finalStatus,
       );
     } else if (run && running && activity.length === 0) {
-      push("waiting", "thought", "Ожидаю первый шаг…", "Провайдер обрабатывает задачу", "running");
+      push("waiting", "thought", t("Ожидаю первый шаг…"), t("Провайдер обрабатывает задачу"), "running");
     }
     return rows;
   }, [activity, finalStatus, run, running, columns]);
@@ -239,14 +240,16 @@ export default function RunFlow({ run, running, large = false }: Props) {
         <div className="kh-flow-toolbar">
           <button type="button" onClick={autoLayout}>
             <LayoutGrid size={12} />
-            Змейка
+            
+            {t("Змейка")}
           </button>
           <button
             type="button"
             onClick={() => void flowRef.current?.fitView({ padding: 0.12, duration: 220 })}
           >
             <Maximize2 size={12} />
-            Вписать
+            
+            {t("Вписать")}
           </button>
         </div>
         <ReactFlow
@@ -276,7 +279,7 @@ export default function RunFlow({ run, running, large = false }: Props) {
       {selected ? (
         <div className="kh-flow-detail">
           <b>{selected.label}</b>
-          <span>{selected.detail || "Без подробностей"}</span>
+          <span>{selected.detail || t("Без подробностей")}</span>
           {selected.output ? <pre>{selected.output}</pre> : null}
         </div>
       ) : null}

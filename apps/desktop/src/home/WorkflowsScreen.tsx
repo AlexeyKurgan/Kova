@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { t } from "../lib/i18n";
 import {
   ActionIcon,
   Badge,
@@ -42,6 +41,7 @@ import type {
   WorkflowInput,
   WorkflowRecipeStep,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   project: ProjectResponse;
@@ -160,7 +160,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
     try {
       setWorkflows(await listWorkflows());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить workflows");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить workflows"));
     } finally {
       setLoading(false);
     }
@@ -191,7 +191,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
 
   const openEdit = (workflow: Workflow) => {
     if (workflow.builtin) {
-      setError("Встроенный workflow нельзя менять — сделай копию.");
+      setError(t("Встроенный workflow нельзя менять — сделай копию."));
       return;
     }
     setDraft(draftFrom(workflow, project));
@@ -220,15 +220,15 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
     try {
       if (draft.id) {
         await updateWorkflow(draft.id, input);
-        setNotice("Workflow обновлён.");
+        setNotice(t("Workflow обновлён."));
       } else {
         await createWorkflow(input);
-        setNotice("Workflow создан.");
+        setNotice(t("Workflow создан."));
       }
       setModalOpen(false);
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить workflow");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить workflow"));
     } finally {
       setBusy(false);
     }
@@ -239,10 +239,10 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
     setError("");
     try {
       await duplicateWorkflow(workflow.id);
-      setNotice("Копия создана — её можно менять.");
+      setNotice(t("Копия создана — её можно менять."));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сделать копию");
+      setError(err instanceof Error ? err.message : t("Не удалось сделать копию"));
     } finally {
       setBusy(false);
     }
@@ -250,19 +250,19 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
 
   const remove = async (workflow: Workflow) => {
     const ok = await confirm({
-      title: `Удалить «${workflow.name}»?`,
-      message: "Custom workflow будет удалён. Встроенные workflows не удаляются.",
-      confirmLabel: "Удалить",
+      title: t("Удалить «{name}»?", { name: workflow.name }),
+      message: t("Custom workflow будет удалён. Встроенные workflows не удаляются."),
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!ok) return;
     setBusy(true);
     try {
       await deleteWorkflow(workflow.id);
-      setNotice("Workflow удалён.");
+      setNotice(t("Workflow удалён."));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить workflow");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить workflow"));
     } finally {
       setBusy(false);
     }
@@ -274,11 +274,11 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
     setNotice("");
     try {
       const task = await createTaskFromWorkflow(workflow.id, workflow.name);
-      setNotice(`Задача «${task.title}» создана.`);
+      setNotice(t("Задача «{title}» создана.", { title: task.title }));
       onChanged();
       onOpenTask(task.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
     } finally {
       setStarting("");
     }
@@ -316,9 +316,9 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
         <div className="kh-wf-tabs">
           {(
             [
-              ["all", "Все"],
-              ["builtin", "Встроенные"],
-              ["custom", "Свои"],
+              ["all", t("Все")],
+              ["builtin", t("Встроенные")],
+              ["custom", t("Свои")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -447,7 +447,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                   {t("Создать задачу")}
                 </Button>
                 {workflow.builtin ? (
-                  <Tooltip label="Сделать свою копию">
+                  <Tooltip label={t("Сделать свою копию")}>
                     <ActionIcon
                       variant="subtle"
                       color="gray"
@@ -458,12 +458,12 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
                     </ActionIcon>
                   </Tooltip>
                 ) : (
-                  <Tooltip label="Редактировать">
+                  <Tooltip label={t("Редактировать")}>
                     <ActionIcon
                       variant="subtle"
                       color="gray"
                       onClick={() => openEdit(workflow)}
-                      aria-label="Редактировать"
+                      aria-label={t("Редактировать")}
                     >
                       <Pencil size={15} />
                     </ActionIcon>
@@ -478,20 +478,20 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
       <Modal
         opened={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={draft.id ? "Редактировать workflow" : "Новый workflow"}
+        title={draft.id ? t("Редактировать workflow") : t("Новый workflow")}
         centered
         size="lg"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <div className="kh-wf-form">
           <TextInput
-            label="Название"
+            label={t("Название")}
             value={draft.name}
             onChange={(event) => setDraft((value) => ({ ...value, name: event.currentTarget.value }))}
             data-autofocus
           />
           <Textarea
-            label="Описание"
+            label={t("Описание")}
             minRows={2}
             value={draft.description}
             onChange={(event) =>
@@ -500,16 +500,16 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
           />
           <div className="kh-wf-form-row">
             <Select
-              label="Движок"
-              data={ENGINE_OPTIONS}
+              label={t("Движок")}
+              data={ENGINE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
               value={draft.engine}
               onChange={(value) => value && setDraft((value2) => ({ ...value2, engine: value as Engine }))}
               allowDeselect={false}
               classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
             />
             <Select
-              label="Тип задачи"
-              data={TYPE_OPTIONS}
+              label={t("Тип задачи")}
+              data={TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
               value={draft.type}
               onChange={(value) => value && setDraft((value2) => ({ ...value2, type: value as TaskType }))}
               allowDeselect={false}
@@ -517,13 +517,13 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             />
           </div>
           <Textarea
-            label="Цель"
+            label={t("Цель")}
             minRows={2}
             value={draft.goal}
             onChange={(event) => setDraft((value) => ({ ...value, goal: event.currentTarget.value }))}
           />
           <Textarea
-            label="Критерии — по одному на строку"
+            label={t("Критерии — по одному на строку")}
             minRows={3}
             value={draft.criteria}
             onChange={(event) =>
@@ -531,14 +531,14 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             }
           />
           <Textarea
-            label="Шаги — по одному на строку: Название | подсказка"
+            label={t("Шаги — по одному на строку: Название | подсказка")}
             minRows={4}
             value={draft.steps}
             onChange={(event) => setDraft((value) => ({ ...value, steps: event.currentTarget.value }))}
-            placeholder={"Референсы | Собрать 3–5 референсов\nБлокинг | Собрать крупные формы"}
+            placeholder={t("Референсы | Собрать 3–5 референсов\nБлокинг | Собрать крупные формы")}
           />
           <Textarea
-            label="Ограничения — по одному на строку"
+            label={t("Ограничения — по одному на строку")}
             minRows={2}
             value={draft.constraints}
             onChange={(event) =>
@@ -546,13 +546,14 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             }
           />
           <TextInput
-            label="Теги через запятую"
+            label={t("Теги через запятую")}
             value={draft.tags}
             onChange={(event) => setDraft((value) => ({ ...value, tags: event.currentTarget.value }))}
           />
           <div className="kh-modal-actions">
             <Button variant="default" onClick={() => setModalOpen(false)}>
-              Отмена
+              
+              {t("Отмена")}
             </Button>
             <Button
               color="kova"
@@ -560,7 +561,8 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
               loading={busy}
               disabled={!draft.name.trim()}
             >
-              Сохранить
+              
+              {t("Сохранить")}
             </Button>
           </div>
         </div>

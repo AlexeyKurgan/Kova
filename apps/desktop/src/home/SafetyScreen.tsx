@@ -12,7 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@mantine/core";
-import { t } from "../lib/i18n";
 import {
   backupProject,
   createSnapshot,
@@ -22,6 +21,7 @@ import {
 import { pickSaveFile } from "../lib/dialogs";
 import { formatBytes, formatDate } from "../lib/format";
 import type { IsolationMode, ProjectResponse, Snapshot } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   project: ProjectResponse;
@@ -100,10 +100,10 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
     try {
       await updateProject({ isolation: mode });
       setIsolation(mode);
-      setNotice("Режим изоляции сохранён.");
+      setNotice(t("Режим изоляции сохранён."));
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось изменить изоляцию");
+      setError(err instanceof Error ? err.message : t("Не удалось изменить изоляцию"));
     } finally {
       setBusy("");
     }
@@ -118,10 +118,10 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
     setError("");
     try {
       await updateProject(patch);
-      setNotice("Настройки защиты сохранены.");
+      setNotice(t("Настройки защиты сохранены."));
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить настройки");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить настройки"));
     } finally {
       setBusy("");
     }
@@ -130,7 +130,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
   const makeBackup = async () => {
     if (busy) return;
     const target = await pickSaveFile(
-      "Сохранить резервную копию",
+      t("Сохранить резервную копию"),
       `${project.project.name}-backup.kovaproj`,
       ["kovaproj"],
     );
@@ -140,9 +140,9 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
     try {
       const result = await backupProject(target);
       setBackup(result);
-      setNotice("Резервная копия создана.");
+      setNotice(t("Резервная копия создана."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать копию");
+      setError(err instanceof Error ? err.message : t("Не удалось создать копию"));
     } finally {
       setBusy("");
     }
@@ -153,17 +153,17 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
     setBusy("snapshot");
     setError("");
     try {
-      await createSnapshot("Ручной снапшот из раздела «Защита»");
+      await createSnapshot(t("Ручной снапшот из раздела «Защита»"));
       const rows = await listSnapshots();
       setSnapshots(
         [...rows].sort((left, right) =>
           right.created_at.localeCompare(left.created_at),
         ),
       );
-      setNotice("Снапшот создан.");
+      setNotice(t("Снапшот создан."));
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать снапшот");
+      setError(err instanceof Error ? err.message : t("Не удалось создать снапшот"));
     } finally {
       setBusy("");
     }
@@ -173,7 +173,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
     if (!backup) return;
     try {
       await navigator.clipboard.writeText(backup.path);
-      setNotice("Путь скопирован.");
+      setNotice(t("Путь скопирован."));
     } catch {
       // clipboard may be unavailable
     }
@@ -354,7 +354,7 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
             <div className="kh-safety-backup">
               <div>
                 <b>{formatBytes(backup.bytes)}</b>
-                <span>{backup.files} файлов</span>
+                <span>{backup.files}  {t("файлов")}</span>
               </div>
               <code title={backup.path}>{backup.path}</code>
               <button type="button" onClick={() => void copyPath()}>

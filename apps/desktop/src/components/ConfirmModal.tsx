@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, X } from "lucide-react";
+import { t } from "../lib/i18n";
 
 type Props = {
   title: string;
@@ -39,7 +40,7 @@ export default function ConfirmModal({
     try {
       await onConfirm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось выполнить действие");
+      setError(err instanceof Error ? err.message : t("Не удалось выполнить действие"));
       setBusy(false);
     }
   };
@@ -58,13 +59,13 @@ export default function ConfirmModal({
           </span>
           <div className="confirm-head-copy">
             <span className="modal-title">{title}</span>
-            <p>{danger ? "Действие нельзя отменить." : "Подтверди действие."}</p>
+            <p>{danger ? t("Действие нельзя отменить.") : t("Подтверди действие.")}</p>
           </div>
           <button
             type="button"
             className="icon-btn"
             onClick={onCancel}
-            aria-label="Закрыть"
+            aria-label={t("Закрыть")}
             disabled={busy}
           >
             <X size={14} />
@@ -84,7 +85,8 @@ export default function ConfirmModal({
         </div>
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>
-            Отмена
+            
+            {t("Отмена")}
           </button>
           <span className="modal-footer-spacer" />
           <button
@@ -93,7 +95,7 @@ export default function ConfirmModal({
             onClick={() => void confirm()}
             disabled={busy}
           >
-            {busy ? "Выполняется…" : confirmLabel}
+            {busy ? t("Выполняется…") : confirmLabel}
           </button>
         </div>
       </div>

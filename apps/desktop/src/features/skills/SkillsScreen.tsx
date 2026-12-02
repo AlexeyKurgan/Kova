@@ -5,7 +5,6 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { t } from "../../lib/i18n";
 import {
   BookOpen,
   Box,
@@ -42,6 +41,7 @@ import {
 import { copyText } from "../../lib/clipboard";
 import { formatDate } from "../../lib/format";
 import type { Skill, SkillCategory, SkillDetail, Task } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 type Props = {
   skills: Skill[];
@@ -89,8 +89,8 @@ function extractCode(content: string) {
 
 function formatKb(text: string) {
   const bytes = new Blob([text]).size;
-  if (bytes < 1024) return `${bytes} Б`;
-  return `${(bytes / 1024).toFixed(1)} КБ`;
+  if (bytes < 1024) return `${bytes} ${t("Б")}`;
+  return `${(bytes / 1024).toFixed(1)} ${t("КБ")}`;
 }
 
 function short(text: string, limit = 150) {
@@ -151,7 +151,7 @@ export default function SkillsScreen({
       .filter((skill) => {
         if (category !== "all" && skill.category !== category) return false;
         if (!search) return true;
-        return `${skill.name} ${skill.description} ${skill.category_label}`
+        return `${skill.name} ${skill.description} ${t(skill.category_label)}`
           .toLowerCase()
           .includes(search);
       })
@@ -181,7 +181,7 @@ export default function SkillsScreen({
         setEditing(false);
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : "Не удалось открыть скилл");
+        if (alive) setError(err instanceof Error ? err.message : t("Не удалось открыть скилл"));
       })
       .finally(() => {
         if (alive) setBusy(false);
@@ -215,7 +215,7 @@ export default function SkillsScreen({
       setEditing(false);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить скилл");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить скилл"));
     } finally {
       setBusy(false);
     }
@@ -232,7 +232,7 @@ export default function SkillsScreen({
       setEditing(true);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось снять защиту");
+      setError(err instanceof Error ? err.message : t("Не удалось снять защиту"));
     } finally {
       setBusy(false);
     }
@@ -241,10 +241,10 @@ export default function SkillsScreen({
   const remove = async () => {
     if (!detail) return;
     const ok = await confirm({
-      title: "Удалить скилл?",
-      message: `Скилл «${detail.name}» будет удалён из библиотеки.`,
-      details: ["Если скилл встроенный, он будет скрыт как переопределение."],
-      confirmLabel: "Удалить",
+      title: t("Удалить скилл?"),
+      message: t("Скилл «{name}» будет удалён из библиотеки.", { name: detail.name }),
+      details: [t("Если скилл встроенный, он будет скрыт как переопределение.")],
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!ok) return;
@@ -256,7 +256,7 @@ export default function SkillsScreen({
       setDetail(null);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить скилл");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить скилл"));
     } finally {
       setBusy(false);
     }
@@ -283,7 +283,7 @@ export default function SkillsScreen({
       setSelectedId(row.id);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать скилл");
+      setError(err instanceof Error ? err.message : t("Не удалось создать скилл"));
     } finally {
       setBusy(false);
     }
@@ -354,7 +354,7 @@ export default function SkillsScreen({
       setMenuFor(null);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось изменить защиту");
+      setError(err instanceof Error ? err.message : t("Не удалось изменить защиту"));
     } finally {
       setBusy(false);
     }
@@ -434,7 +434,7 @@ export default function SkillsScreen({
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось экспортировать скиллы");
+      setError(err instanceof Error ? err.message : t("Не удалось экспортировать скиллы"));
     } finally {
       setBusy(false);
     }
@@ -469,12 +469,12 @@ export default function SkillsScreen({
         imported += 1;
       }
       if (imported === 0) {
-        setError("В файле не найдено скиллов");
+        setError(t("В файле не найдено скиллов"));
       } else {
         onChanged();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось импортировать скиллы");
+      setError(err instanceof Error ? err.message : t("Не удалось импортировать скиллы"));
     } finally {
       setBusy(false);
     }
@@ -625,14 +625,15 @@ export default function SkillsScreen({
 
       {loadError ? (
         <div className="sk-load-error">
-          <span>Не удалось загрузить скиллы: {loadError}</span>
+          <span>{t("Не удалось загрузить скиллы:")} {loadError}</span>
           <button type="button" className="btn btn-secondary btn-compact" onClick={onRetry} disabled={loading}>
-            Повторить
+            
+            {t("Повторить")}
           </button>
         </div>
       ) : null}
       {loading && skills.length === 0 ? (
-        <p className="sk-loading">Загружаю скиллы…</p>
+        <p className="sk-loading">{t("Загружаю скиллы…")}</p>
       ) : null}
 
       <div
@@ -646,17 +647,17 @@ export default function SkillsScreen({
               <Search size={20} />
               <b>
                 {loading
-                  ? "Загружаю скиллы…"
+                  ? t("Загружаю скиллы…")
                   : loadError
-                    ? "Скиллы не загрузились"
-                    : "Ничего не найдено"}
+                    ? t("Скиллы не загрузились")
+                    : t("Ничего не найдено")}
               </b>
               <span>
                 {loading
-                  ? "Подожди пару секунд."
+                  ? t("Подожди пару секунд.")
                   : loadError
-                    ? "Нажми «Повторить» выше."
-                    : "Попробуй другой запрос или создай новый скилл."}
+                    ? t("Нажми «Повторить» выше.")
+                    : t("Попробуй другой запрос или создай новый скилл.")}
               </span>
             </div>
           ) : view === "grid" ? (
@@ -699,7 +700,7 @@ export default function SkillsScreen({
                       <small>{short(skill.description, 130)}</small>
                     </span>
                     <span className={`sk-cat is-${skill.category}`}>
-                      {skill.category_label}
+                      {t(skill.category_label)}
                     </span>
                     <span className={`sk-status is-${status.tone}`}>
                       <i />
@@ -727,7 +728,8 @@ export default function SkillsScreen({
                             }}
                           >
                             <ExternalLink size={13} />
-                            Открыть
+                            
+                            {t("Открыть")}
                           </button>
                           <button
                             type="button"
@@ -736,7 +738,7 @@ export default function SkillsScreen({
                             }}
                           >
                             <Lock size={13} />
-                            {skill.locked ? "Снять защиту" : "Защитить от AI"}
+                            {skill.locked ? t("Снять защиту") : t("Защитить от AI")}
                           </button>
                           <button
                             type="button"
@@ -745,14 +747,14 @@ export default function SkillsScreen({
                             onClick={() => {
                               void (async () => {
                                 const ok = await confirm({
-                                  title: "Удалить скилл?",
-                                  message: `Скилл «${skill.name}» будет удалён из библиотеки.`,
+                                  title: t("Удалить скилл?"),
+                                  message: t("Скилл «{name}» будет удалён из библиотеки.", { name: skill.name }),
                                   details: [
                                     skill.source === "builtin"
-                                      ? "Встроенный скилл будет скрыт, оригинал не изменится."
-                                      : "Скилл будет удалён без возможности восстановления.",
+                                      ? t("Встроенный скилл будет скрыт, оригинал не изменится.")
+                                      : t("Скилл будет удалён без возможности восстановления."),
                                   ],
-                                  confirmLabel: "Удалить",
+                                  confirmLabel: t("Удалить"),
                                   danger: true,
                                 });
                                 if (!ok) return;
@@ -764,7 +766,8 @@ export default function SkillsScreen({
                             }}
                           >
                             <Trash2 size={13} />
-                            Удалить
+                            
+                            {t("Удалить")}
                           </button>
                         </div>
                       ) : null}
@@ -831,22 +834,22 @@ export default function SkillsScreen({
           {creating ? (
             <article className="sk-panel">
               <div className="sk-panel-head">
-                <h2>Новый скилл</h2>
+                <h2>{t("Новый скилл")}</h2>
                 <button type="button" className="icon-btn" onClick={() => setCreating(false)}>
                   <X size={14} />
                 </button>
               </div>
               <div className="sk-form">
                 <label>
-                  <span>Название</span>
+                  <span>{t("Название")}</span>
                   <input
                     value={newName}
                     onChange={(event) => setNewName(event.target.value)}
-                    placeholder="например: roblox-hitboxes"
+                    placeholder={t("например: roblox-hitboxes")}
                   />
                 </label>
                 <label>
-                  <span>Категория</span>
+                  <span>{t("Категория")}</span>
                   <select
                     value={newCategory}
                     onChange={(event) => setNewCategory(event.target.value as SkillCategory)}
@@ -859,20 +862,20 @@ export default function SkillsScreen({
                   </select>
                 </label>
                 <label className="is-wide">
-                  <span>Короткое описание</span>
+                  <span>{t("Короткое описание")}</span>
                   <input
                     value={newDescription}
                     onChange={(event) => setNewDescription(event.target.value)}
-                    placeholder="когда применять"
+                    placeholder={t("когда применять")}
                   />
                 </label>
                 <label className="is-wide">
-                  <span>Инструкции (Markdown)</span>
+                  <span>{t("Инструкции (Markdown)")}</span>
                   <textarea
                     rows={12}
                     value={newContent}
                     onChange={(event) => setNewContent(event.target.value)}
-                    placeholder="Что делать, какие инструменты использовать, что проверить…"
+                    placeholder={t("Что делать, какие инструменты использовать, что проверить…")}
                   />
                 </label>
                 <label className="sk-check is-wide">
@@ -881,7 +884,8 @@ export default function SkillsScreen({
                     checked={newLocked}
                     onChange={(event) => setNewLocked(event.target.checked)}
                   />
-                  Защитить от изменений AI
+                  
+                  {t("Защитить от изменений AI")}
                 </label>
               </div>
               <div className="sk-actions">
@@ -891,14 +895,16 @@ export default function SkillsScreen({
                   disabled={busy || !newName.trim()}
                   onClick={() => void create()}
                 >
-                  Создать
+                  
+                  {t("Создать")}
                 </button>
                 <button
                   type="button"
                   className="btn btn-secondary btn-small"
                   onClick={() => setCreating(false)}
                 >
-                  Отмена
+                  
+                  {t("Отмена")}
                 </button>
               </div>
             </article>
@@ -935,36 +941,36 @@ export default function SkillsScreen({
                     }}
                   >
                     <Lock size={12} />
-                    {detail.locked ? "Снять защиту" : "Защитить от AI"}
+                    {detail.locked ? t("Снять защиту") : t("Защитить от AI")}
                   </button>
                 </div>
               </div>
 
-              <p className="sk-detail-desc">{detail.description || "Описание не задано."}</p>
+              <p className="sk-detail-desc">{detail.description || t("Описание не задано.")}</p>
 
               <div className="sk-chips">
-                <span className={`sk-cat is-${detail.category}`}>{detail.category_label}</span>
+                <span className={`sk-cat is-${detail.category}`}>{t(detail.category_label)}</span>
                 <span className="sk-chip">{detail.source === "builtin" ? t("Системный") : t("Свой")}</span>
                 {counts.get(detail.name) ? (
-                  <span className="sk-chip">{counts.get(detail.name)} задач</span>
+                  <span className="sk-chip">{counts.get(detail.name)}  {t("задач")}</span>
                 ) : null}
               </div>
 
               <div className="sk-meta">
                 <span>
                   <Box size={13} />
-                  <small>Совместимость</small>
-                  <b>AI-агенты</b>
+                  <small>{t("Совместимость")}</small>
+                  <b>{t("AI-агенты")}</b>
                 </span>
                 <span>
                   <FileText size={13} />
-                  <small>Размер</small>
+                  <small>{t("Размер")}</small>
                   <b>{formatKb(detail.content)}</b>
                 </span>
                 <span>
                   <Calendar size={13} />
-                  <small>Обновлён</small>
-                  <b>{detail.updated_at ? formatDate(detail.updated_at) : "встроенный"}</b>
+                  <small>{t("Обновлён")}</small>
+                  <b>{detail.updated_at ? formatDate(detail.updated_at) : t("встроенный")}</b>
                 </span>
               </div>
 
@@ -974,7 +980,7 @@ export default function SkillsScreen({
                     className="sk-desc-input"
                     value={draftDescription}
                     onChange={(event) => setDraftDescription(event.target.value)}
-                    placeholder="Короткое описание"
+                    placeholder={t("Короткое описание")}
                   />
                   <textarea
                     className="sk-editor"
@@ -989,7 +995,8 @@ export default function SkillsScreen({
                       disabled={busy}
                       onClick={() => void save()}
                     >
-                      Сохранить
+                      
+                      {t("Сохранить")}
                     </button>
                     <button
                       type="button"
@@ -1001,7 +1008,8 @@ export default function SkillsScreen({
                         setDraftLocked(detail.locked);
                       }}
                     >
-                      Отмена
+                      
+                      {t("Отмена")}
                     </button>
                     <label className="sk-check">
                       <input
@@ -1009,7 +1017,8 @@ export default function SkillsScreen({
                         checked={draftLocked}
                         onChange={(event) => setDraftLocked(event.target.checked)}
                       />
-                      Защита от AI
+                      
+                      {t("Защита от AI")}
                     </label>
                   </div>
                 </>
@@ -1017,13 +1026,13 @@ export default function SkillsScreen({
                 <>
                   {codeExample ? (
                     <>
-                      <h3 className="sk-block-title">Пример использования</h3>
+                      <h3 className="sk-block-title">{t("Пример использования")}</h3>
                       <div className="sk-code">
                         <pre>{codeExample}</pre>
                         <button
                           type="button"
                           className="icon-btn"
-                          title="Копировать пример"
+                          title={t("Копировать пример")}
                           onClick={() => void copyExample()}
                         >
                           {copiedCode ? <Check size={13} /> : <Copy size={13} />}
@@ -1031,12 +1040,12 @@ export default function SkillsScreen({
                       </div>
                     </>
                   ) : null}
-                  <h3 className="sk-block-title">Инструкция</h3>
-                  <pre className="sk-content">{detail.content || "Инструкции пока пустые."}</pre>
+                  <h3 className="sk-block-title">{t("Инструкция")}</h3>
+                  <pre className="sk-content">{detail.content || t("Инструкции пока пустые.")}</pre>
                   <div className="sk-chips sk-category-chips">
-                    <span className="sk-block-title">Категории</span>
+                    <span className="sk-block-title">{t("Категории")}</span>
                     <span className={`sk-cat is-${detail.category}`}>
-                      {detail.category_label}
+                      {t(detail.category_label)}
                     </span>
                     <span className="sk-chip">AI</span>
                   </div>
@@ -1048,7 +1057,8 @@ export default function SkillsScreen({
                       onClick={() => setEditing(true)}
                     >
                       <ExternalLink size={13} />
-                      Открыть в редакторе
+                      
+                      {t("Открыть в редакторе")}
                     </button>
                     <button
                       type="button"
@@ -1056,7 +1066,7 @@ export default function SkillsScreen({
                       onClick={() => void copy()}
                     >
                       {copied ? <Check size={12} /> : <Copy size={12} />}
-                      {copied ? "Скопировано" : "Копировать"}
+                      {copied ? t("Скопировано") : t("Копировать")}
                     </button>
                     <button
                       type="button"
@@ -1065,14 +1075,16 @@ export default function SkillsScreen({
                       onClick={() => void remove()}
                     >
                       <Trash2 size={12} />
-                      Удалить
+                      
+                      {t("Удалить")}
                     </button>
                   </div>
                 </>
               )}
               {detail.source === "builtin" ? (
                 <small className="sk-source">
-                  Встроенный скилл. Изменения хранятся как переопределение проекта.
+                  
+                  {t("Встроенный скилл. Изменения хранятся как переопределение проекта.")}
                 </small>
               ) : null}
             </article>

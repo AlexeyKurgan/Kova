@@ -23,11 +23,11 @@ import {
   saveHomeFontSize,
 } from "../../lib/homePreferences";
 import { formatDate } from "../../lib/format";
-import { t } from "../../lib/i18n";
 import type { Snapshot } from "../../lib/types";
 import AboutCard from "./AboutCard";
 import SandboxCard from "./SandboxCard";
 import StyleBibleCard from "./StyleBibleCard";
+import { t } from "../../lib/i18n";
 
 type Props = {
   preferences: ChatPreferences;

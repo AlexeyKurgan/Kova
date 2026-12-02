@@ -724,7 +724,7 @@ export default function HomePreview() {
       return true;
     } catch (err) {
       if (showError) {
-        setError(err instanceof Error ? err.message : "Не удалось загрузить проект");
+        setError(err instanceof Error ? err.message : t("Не удалось загрузить проект"));
       }
       return false;
     } finally {
@@ -1500,13 +1500,13 @@ export default function HomePreview() {
     if (chatNoticeRef.current === key) return;
     chatNoticeRef.current = key;
     const error = (finished.error || "").trim();
-    const stopped = error.toLowerCase().includes("останов");
+    const stopped = /останов|stop/i.test(error);
     const failed = !stopped && (finished.status === "failed" || Boolean(error));
     const last = [...finished.messages]
       .reverse()
       .find((message) => message.role === "assistant")?.content;
     const snippet = (error || last || "").replace(/\s+/g, " ").trim().slice(0, 140);
-    const title = stopped ? "Чат остановлен" : failed ? "Ошибка в чате" : "Новый ответ";
+    const title = stopped ? t("Чат остановлен") : failed ? t("Ошибка в чате") : t("Новый ответ");
     const at = finished.updated_at || new Date().toISOString();
     setChatNotices((current) =>
       [
@@ -1523,15 +1523,15 @@ export default function HomePreview() {
     setToast({
       id: Date.now(),
       text: stopped
-        ? `Чат «${finished.title}» остановлен`
+        ? t("Чат «{title}» остановлен", { title: finished.title })
         : failed
-          ? `Ошибка в чате «${finished.title}»`
-          : `Kova ответила в чате «${finished.title}»`,
-      actionLabel: "Открыть",
+          ? t("Ошибка в чате «{title}»", { title: finished.title })
+          : t("Kova ответила в чате «{title}»", { title: finished.title }),
+      actionLabel: t("Открыть"),
       onAction: () => openChatSession(finished.id),
     });
     void sendSystemNotification(
-      stopped ? "Чат остановлен" : failed ? "Ошибка в чате" : "Kova ответила",
+      stopped ? t("Чат остановлен") : failed ? t("Ошибка в чате") : t("Kova ответила"),
       finished.title,
     );
   };
@@ -1543,7 +1543,7 @@ export default function HomePreview() {
     if (!project || chatComposerBusy || creatingChatRef.current) return;
     setFilesOpen(false);
     if (availableProviders.length === 0) {
-      setError("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты».");
+      setError(t("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты»."));
       return;
     }
     const first =
@@ -1556,7 +1556,7 @@ export default function HomePreview() {
     setError("");
     try {
       const created = await createChat({
-        title: "Новый чат",
+        title: t("Новый чат"),
         scope: "project",
         provider_id: first.id,
         model: homeModel || first.default_model || first.models[0] || "",
@@ -1579,7 +1579,7 @@ export default function HomePreview() {
       setWorkflowsOpen(false);
       await refreshChats();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать чат");
+      setError(err instanceof Error ? err.message : t("Не удалось создать чат"));
     } finally {
       creatingChatRef.current = false;
       setChatComposerBusy(false);
@@ -1611,19 +1611,19 @@ export default function HomePreview() {
       await load();
       resetChatView();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось открыть проект");
+      setError(err instanceof Error ? err.message : t("Не удалось открыть проект"));
     }
   };
 
   const openFolder = async () => {
-    const selected = await pickFolder("Открыть проект Kova");
+    const selected = await pickFolder(t("Открыть проект Kova"));
     if (!selected) return;
     try {
       await openProjectPath(selected);
       await load();
       resetChatView();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось открыть папку проекта");
+      setError(err instanceof Error ? err.message : t("Не удалось открыть папку проекта"));
     }
   };
 
@@ -1642,7 +1642,7 @@ export default function HomePreview() {
       await load();
       resetChatView();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать проект");
+      setError(err instanceof Error ? err.message : t("Не удалось создать проект"));
     } finally {
       setCreating(false);
     }
@@ -1665,7 +1665,7 @@ export default function HomePreview() {
     setHomePending((current) => {
       const room = Math.max(0, 20 - current.length);
       if (room === 0) {
-        setError("Можно прикрепить не больше 20 файлов.");
+        setError(t("Можно прикрепить не больше 20 файлов."));
         return current;
       }
       let total = current.reduce((sum, item) => sum + item.size, 0);
@@ -1676,7 +1676,7 @@ export default function HomePreview() {
         accepted.push(row);
       }
       if (accepted.length < rows.slice(0, room).length) {
-        setError("Общий размер вложений — не больше 60 МБ.");
+        setError(t("Общий размер вложений — не больше 60 МБ."));
       }
       return accepted.length ? [...current, ...accepted].slice(0, 20) : current;
     });
@@ -1688,7 +1688,7 @@ export default function HomePreview() {
       if (result.errors.length) setError(result.errors.join(" "));
       appendHomeAttachments(result.items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось прикрепить файлы");
+      setError(err instanceof Error ? err.message : t("Не удалось прикрепить файлы"));
     }
   };
 
@@ -1698,7 +1698,7 @@ export default function HomePreview() {
       event.preventDefault();
       const room = 20 - homePending.length;
       if (room <= 0) {
-        setError("Можно прикрепить не больше 20 файлов.");
+        setError(t("Можно прикрепить не больше 20 файлов."));
         return;
       }
       const rows: LocalAttachment[] = [];
@@ -1767,7 +1767,7 @@ export default function HomePreview() {
     setActivePreset("custom");
     setToast({
       id: Date.now(),
-      text: `${tool.label} добавлен в меню`,
+      text: t("{tool} добавлен в меню", { tool: t(tool.label) }),
       undo: () => {
         setToolIds((current) => current.filter((item) => item !== id));
         setActivePreset("custom");
@@ -1782,7 +1782,7 @@ export default function HomePreview() {
     setActivePreset("custom");
     setToast({
       id: Date.now(),
-      text: `${tool.label} убран из меню`,
+      text: t("{tool} убран из меню", { tool: t(tool.label) }),
       undo: () => {
         setToolIds((current) => (current.includes(id) ? current : [...current, id]));
         setActivePreset("custom");
@@ -1801,7 +1801,7 @@ export default function HomePreview() {
       rows.push({
         id: `nav-${item.id}`,
         label: item.label,
-        hint: "Раздел",
+        hint: t("Раздел"),
         run: () => {
           setPaletteOpen(false);
           navigateTo(item.id);
@@ -1812,7 +1812,7 @@ export default function HomePreview() {
       rows.push({
         id: `tool-${tool.id}`,
         label: tool.label,
-        hint: toolIds.includes(tool.id) ? "В меню" : tool.hint,
+        hint: toolIds.includes(tool.id) ? t("В меню") : tool.hint,
         run: () => {
           setPaletteOpen(false);
           navigateTo(tool.target);
@@ -1822,8 +1822,8 @@ export default function HomePreview() {
     rows.push(
       {
         id: "new-project",
-        label: "Новый проект",
-        hint: "Создать проект",
+        label: t("Новый проект"),
+        hint: t("Создать проект"),
         run: () => {
           setPaletteOpen(false);
           setNewProjectOpen(true);
@@ -1831,8 +1831,8 @@ export default function HomePreview() {
       },
       {
         id: "new-task",
-        label: "Новая задача",
-        hint: "Создать и открыть канвас",
+        label: t("Новая задача"),
+        hint: t("Создать и открыть канвас"),
         run: () => {
           setPaletteOpen(false);
           openTasks();
@@ -1841,8 +1841,8 @@ export default function HomePreview() {
       },
       {
         id: "new-chat",
-        label: "Новый чат с Kova",
-        hint: "Открыть агент",
+        label: t("Новый чат с Kova"),
+        hint: t("Открыть агент"),
         run: () => {
           setPaletteOpen(false);
           void beginChat();
@@ -1850,8 +1850,8 @@ export default function HomePreview() {
       },
       {
         id: "customize",
-        label: "Настроить меню",
-        hint: "Инструменты Главной и сайдбара",
+        label: t("Настроить меню"),
+        hint: t("Инструменты Главной и сайдбара"),
         run: () => {
           setPaletteOpen(false);
           setCustomizeModal(true);
@@ -1859,8 +1859,8 @@ export default function HomePreview() {
       },
       {
         id: "reload",
-        label: "Обновить",
-        hint: "Перечитать проект",
+        label: t("Обновить"),
+        hint: t("Перечитать проект"),
         run: () => {
           setPaletteOpen(false);
           void load();
@@ -1954,7 +1954,7 @@ export default function HomePreview() {
           <Menu.Target>
             <UnstyledButton
               className="kh-workspace"
-              title={project?.project.name ?? "Проект"}
+              title={project?.project.name ?? t("Проект")}
             >
               <span className="kh-workspace-mark">
                 {project && engineBrand(project.project.engine) ? (
@@ -1964,14 +1964,14 @@ export default function HomePreview() {
                 )}
               </span>
               <span className="kh-workspace-copy">
-                <b>{project?.project.name ?? "Нет проекта"}</b>
+                <b>{project?.project.name ?? t("Нет проекта")}</b>
                 <small>{project ? ENGINE_LABELS[project.project.engine] : "Workspace"}</small>
               </span>
               <ChevronDown size={14} />
             </UnstyledButton>
           </Menu.Target>
           <Menu.Dropdown className="kh-menu">
-            <Menu.Label>Проекты</Menu.Label>
+            <Menu.Label>{t("Проекты")}</Menu.Label>
             {projects.map((card) => (
               <Menu.Item
                 key={card.id}
@@ -1983,20 +1983,20 @@ export default function HomePreview() {
               </Menu.Item>
             ))}
             {projects.length === 0 ? (
-              <Menu.Item disabled>Проектов пока нет</Menu.Item>
+              <Menu.Item disabled>{t("Проектов пока нет")}</Menu.Item>
             ) : null}
             <Menu.Divider />
             <Menu.Item
               leftSection={<Plus size={14} />}
               onClick={() => setNewProjectOpen(true)}
             >
-              Новый проект
+              {t("Новый проект")}
             </Menu.Item>
             <Menu.Item leftSection={<FolderPlus size={14} />} onClick={() => void openFolder()}>
-              Открыть папку
+              {t("Открыть папку")}
             </Menu.Item>
             <Menu.Item leftSection={<Layers size={14} />} onClick={() => openExtraPage("projects")}>
-              Все проекты
+              {t("Все проекты")}
             </Menu.Item>
           </Menu.Dropdown>
         </Menu>
@@ -2018,7 +2018,7 @@ export default function HomePreview() {
                   >
                     <Icon size={15} />
                     <span>{t(item.label)}</span>
-                    {item.id === "Задачи" && activeTasks.length > 0 ? (
+                    {item.id === t("Задачи") && activeTasks.length > 0 ? (
                       <i className="kh-nav-badge">{activeTasks.length}</i>
                     ) : null}
                   </button>
@@ -2120,7 +2120,7 @@ export default function HomePreview() {
       <main className="kh-main">
         <header className="kh-topbar">
           {chatMode || canvasTaskId ? (
-            <Tooltip label={canvasTaskId ? "Назад" : "На главную"}>
+            <Tooltip label={canvasTaskId ? t("Назад") : t("На главную")}>
               <ActionIcon
                 variant="subtle"
                 color="kova"
@@ -2206,7 +2206,7 @@ export default function HomePreview() {
                 </ActionIcon>
               </Tooltip>
             ) : null}
-            <Tooltip label="Уведомления">
+            <Tooltip label={t("Уведомления")}>
               <ActionIcon
                 variant="subtle"
                 color="gray"
@@ -2218,7 +2218,7 @@ export default function HomePreview() {
                 {alertCount > 0 ? <i className="kh-notify-dot" /> : null}
               </ActionIcon>
             </Tooltip>
-            <Tooltip label={theme === "dark" ? "Светлая тема" : "Тёмная тема"}>
+            <Tooltip label={theme === "dark" ? t("Светлая тема") : t("Тёмная тема")}>
               <ActionIcon
                 variant="subtle"
                 color="gray"
@@ -2241,7 +2241,7 @@ export default function HomePreview() {
               </ActionIcon>
             </Tooltip>
 
-            <Tooltip label={panelOpen ? "Скрыть панель" : "Показать панель"}>
+            <Tooltip label={panelOpen ? t("Скрыть панель") : t("Показать панель")}>
               <ActionIcon
                 variant="subtle"
                 color="kova"
@@ -2260,7 +2260,8 @@ export default function HomePreview() {
             <AlertCircle size={15} />
             <span>{error}</span>
             <button type="button" className="kh-retry" onClick={() => void load()}>
-              Повторить
+              
+              {t("Повторить")}
             </button>
             <button type="button" onClick={() => setError("")}>
               <X size={13} />
@@ -2271,33 +2272,37 @@ export default function HomePreview() {
         {loading && !project ? (
           <div className="kh-loading">
             <Loader color="kova" size="sm" />
-            <span>Загружаю проект…</span>
+            <span>{t("Загружаю проект…")}</span>
           </div>
         ) : !project ? (
           <ScrollArea className="kh-content" type="never">
             <div className="kh-welcome">
               <span className="kh-eyebrow">
                 <Sparkles size={13} />
-                ЛОКАЛЬНЫЙ WORKSPACE
+                
+                {t("ЛОКАЛЬНЫЙ WORKSPACE")}
               </span>
-              <h1>Начнём с проекта</h1>
+              <h1>{t("Начнём с проекта")}</h1>
               <p>
-                Создай новый проект или открой существующий. Kova держит рядом задачи,
-                ассеты, Review и AI — без облака и лишних сервисов.
+                
+                {t("Создай новый проект или открой существующий. Kova держит рядом задачи, ассеты, Review и AI — без облака и лишних сервисов.")}
               </p>
               <p className="kh-welcome-note">
-                Kova уже работает после установки. Node.js, Python и зависимости нужны
-                только самому проекту — после открытия папки Kova покажет, чего не хватает.
+                
+                {t("Kova уже работает после установки. Node.js, Python и зависимости нужны только самому проекту — после открытия папки Kova покажет, чего не хватает.")}
               </p>
               <div className="kh-welcome-actions">
                 <Button color="kova" leftSection={<Plus size={15} />} onClick={() => setNewProjectOpen(true)}>
-                  Создать проект
+                  
+                  {t("Создать проект")}
                 </Button>
                 <Button variant="default" leftSection={<FolderOpen size={15} />} onClick={() => void openFolder()}>
-                  Открыть папку
+                  
+                  {t("Открыть папку")}
                 </Button>
                 <Button variant="default" leftSection={<FolderKanban size={15} />} onClick={() => openExtraPage("projects")}>
-                  Все проекты
+                  
+                  {t("Все проекты")}
                 </Button>
               </div>
             </div>
@@ -2467,14 +2472,14 @@ export default function HomePreview() {
                               <small>
                                 {item.lines
                                   ? `${item.lines} ${t("строк")}`
-                                  : `${Math.max(1, Math.round(item.size / 1024))} КБ`}
+                                  : `${Math.max(1, Math.round(item.size / 1024))} ${t("КБ")}`}
                               </small>
                             </span>
                           </button>
                           <button
                             type="button"
                             className="kh-home-attachment-remove"
-                            title="Убрать файл"
+                            title={t("Убрать файл")}
                             onClick={() =>
                               setHomePending((current) =>
                                 current.filter((_, itemIndex) => itemIndex !== index),
@@ -2489,7 +2494,7 @@ export default function HomePreview() {
                   ) : null}
                   <div className="kh-composer-bottom">
                     <div className="kh-composer-tools">
-                      <Tooltip label="Прикрепить файлы (до 20)">
+                      <Tooltip label={t("Прикрепить файлы (до 20)")}>
                         <ActionIcon
                           variant="subtle"
                           color="gray"
@@ -2503,7 +2508,7 @@ export default function HomePreview() {
                       <Tooltip
                         label={
                           homeSpeech.listening
-                            ? "Остановить голосовой ввод"
+                            ? t("Остановить голосовой ввод")
                             : t("Голосовой ввод")
                         }
                       >
@@ -2559,13 +2564,14 @@ export default function HomePreview() {
                               <button
                                 type="button"
                                 onClick={() => setHomeModelOpen(false)}
-                                title="Закрыть"
+                                title={t("Закрыть")}
                               >
                                 <X size={15} />
                               </button>
                             </div>
                             <label className="chat-picker-label">
-                              Провайдер
+                              
+                              {t("Провайдер")}
                               <select
                                 value={homeProvider?.id ?? ""}
                                 onChange={(event) =>
@@ -2584,7 +2590,7 @@ export default function HomePreview() {
                               <input
                                 type="search"
                                 value={homeModelQuery}
-                                placeholder="Поиск модели…"
+                                placeholder={t("Поиск модели…")}
                                 onChange={(event) =>
                                   setHomeModelQuery(event.currentTarget.value)
                                 }
@@ -2592,7 +2598,7 @@ export default function HomePreview() {
                             </label>
                             <div className="chat-model-list">
                               {homeCatalogLoading ? (
-                                <small>Загрузка моделей…</small>
+                                <small>{t("Загрузка моделей…")}</small>
                               ) : null}
                               {!homeCatalogLoading &&
                                 filteredHomeCatalog.map((group) => (
@@ -2623,8 +2629,8 @@ export default function HomePreview() {
                               filteredHomeCatalog.length === 0 ? (
                                 <small>
                                   {homeCatalog.length === 0
-                                    ? "У провайдера нет списка моделей — используется модель по умолчанию."
-                                    : "Ничего не найдено."}
+                                    ? t("У провайдера нет списка моделей — используется модель по умолчанию.")
+                                    : t("Ничего не найдено.")}
                                 </small>
                               ) : null}
                             </div>
@@ -2649,7 +2655,8 @@ export default function HomePreview() {
                                 </div>
                               ) : (
                                 <small className="chat-effort-note">
-                                  У этой модели нет отдельных уровней effort — используется Auto.
+                                  
+                                  {t("У этой модели нет отдельных уровней effort — используется Auto.")}
                                 </small>
                               )}
                             </div>
@@ -2658,7 +2665,8 @@ export default function HomePreview() {
                               className="chat-reset-defaults"
                               onClick={resetHomeProfile}
                             >
-                              Сбросить к настройкам по умолчанию
+                              
+                              {t("Сбросить к настройкам по умолчанию")}
                             </button>
                           </div>
                         </Popover.Dropdown>
@@ -2689,15 +2697,15 @@ export default function HomePreview() {
                 </div>
 
                 <div className="kh-quick">
-                  <button type="button" onClick={() => ask("Напомни проект: что это, что сделано и что дальше.")}>
+                  <button type="button" onClick={() => ask(t("Напомни проект: что это, что сделано и что дальше."))}>
                     <Wand2 size={13} />
                     {t("Напомни проект")}
                   </button>
-                  <button type="button" onClick={() => ask("Что делать дальше? Предложи следующий шаг с критериями.")}>
+                  <button type="button" onClick={() => ask(t("Что делать дальше? Предложи следующий шаг с критериями."))}>
                     <ArrowUp size={13} />
                     {t("Что дальше?")}
                   </button>
-                  <button type="button" onClick={() => ask("Предложи план задач на ближайший этап.")}>
+                  <button type="button" onClick={() => ask(t("Предложи план задач на ближайший этап."))}>
                     <ListChecks size={13} />
                     {t("Предложи план")}
                   </button>
@@ -2747,24 +2755,24 @@ export default function HomePreview() {
                   <div className="kh-tools-actions">
                     {customizing ? (
                       <>
-                        <Tooltip label="Отмена">
+                        <Tooltip label={t("Отмена")}>
                           <ActionIcon
                             variant="subtle"
                             color="gray"
                             size="md"
                             onClick={() => setCustomizing(false)}
-                            aria-label="Отмена"
+                            aria-label={t("Отмена")}
                           >
                             <X size={17} />
                           </ActionIcon>
                         </Tooltip>
-                        <Tooltip label="Готово">
+                        <Tooltip label={t("Готово")}>
                           <ActionIcon
                             variant="subtle"
                             color="kova"
                             size="md"
                             onClick={() => setCustomizing(false)}
-                            aria-label="Готово"
+                            aria-label={t("Готово")}
                           >
                             <Check size={17} />
                           </ActionIcon>
@@ -2799,7 +2807,7 @@ export default function HomePreview() {
 
                 {customizing ? (
                   <div className="kh-presets">
-                    <span>Готовые наборы:</span>
+                    <span>{t("Готовые наборы:")}</span>
                     {PRESETS.map((preset) => (
                       <button
                         type="button"
@@ -2815,7 +2823,8 @@ export default function HomePreview() {
                       className={activePreset === "custom" ? "is-active" : ""}
                       onClick={() => setActivePreset("custom")}
                     >
-                      Свой вид
+                      
+                      {t("Свой вид")}
                     </button>
                   </div>
                 ) : null}
@@ -2957,18 +2966,18 @@ export default function HomePreview() {
           setCustomizeModal(false);
           setToolQuery("");
         }}
-        title="Мои инструменты"
+        title={t("Мои инструменты")}
         centered
         size="lg"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <Text className="kh-modal-hint">
-          Выбранные инструменты видны на Главной и в боковом меню. Порядок меняется
-          перетаскиванием на Главной.
+          
+          {t("Выбранные инструменты видны на Главной и в боковом меню. Порядок меняется перетаскиванием на Главной.")}
         </Text>
         <TextInput
           className="kh-tool-search"
-          placeholder="Поиск инструмента…"
+          placeholder={t("Поиск инструмента…")}
           leftSection={<Search size={14} />}
           value={toolQuery}
           onChange={(event) => setToolQuery(event.currentTarget.value)}
@@ -3009,7 +3018,7 @@ export default function HomePreview() {
             );
           })}
           {filteredScreenTools.length === 0 ? (
-            <Text className="kh-modal-hint">Ничего не найдено.</Text>
+            <Text className="kh-modal-hint">{t("Ничего не найдено.")}</Text>
           ) : null}
         </div>
         <div className="kh-modal-actions kh-tool-picker-foot">
@@ -3021,7 +3030,8 @@ export default function HomePreview() {
               setToolQuery("");
             }}
           >
-            Готово
+            
+            {t("Готово")}
           </Button>
         </div>
       </Modal>
@@ -3029,35 +3039,35 @@ export default function HomePreview() {
       <Modal
         opened={newProjectOpen}
         onClose={() => setNewProjectOpen(false)}
-        title="Новый проект"
+        title={t("Новый проект")}
         centered
         size="md"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <Stack gap="sm">
           <TextInput
-            label="Название"
-            placeholder="Например: Blade Evolve"
+            label={t("Название")}
+            placeholder={t("Например: Blade Evolve")}
             value={newProjectName}
             onChange={(event) => setNewProjectName(event.currentTarget.value)}
             data-autofocus
           />
           <Select
-            label="Движок"
-            data={ENGINES}
+            label={t("Движок")}
+            data={ENGINES.map((engine) => ({ ...engine, label: t(engine.label) }))}
             value={newProjectEngine}
             onChange={(value) => value && setNewProjectEngine(value as Engine)}
             allowDeselect={false}
             classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
           />
           <Text className="kh-modal-hint">
-            Kova создаст папку и служебный `.hub`. Сам движок и зависимости проекта
-            устанавливаются отдельно — после создания проверь «Готовность проекта»
-            на Главной.
+            
+            {t("Kova создаст папку и служебный `.hub`. Сам движок и зависимости проекта устанавливаются отдельно — после создания проверь «Готовность проекта» на Главной.")}
           </Text>
           <div className="kh-modal-actions">
             <Button variant="default" onClick={() => setNewProjectOpen(false)}>
-              Отмена
+              
+              {t("Отмена")}
             </Button>
             <Button
               color="kova"
@@ -3065,7 +3075,8 @@ export default function HomePreview() {
               loading={creating}
               disabled={!newProjectName.trim()}
             >
-              Создать и открыть
+              
+              {t("Создать и открыть")}
             </Button>
           </div>
         </Stack>
@@ -3086,7 +3097,7 @@ export default function HomePreview() {
             autoFocus
             value={paletteQuery}
             onChange={(event) => setPaletteQuery(event.currentTarget.value)}
-            placeholder="Куда перейти или что сделать…"
+            placeholder={t("Куда перейти или что сделать…")}
           />
           <button type="button" onClick={() => setPaletteOpen(false)}>
             <X size={15} />
@@ -3094,7 +3105,7 @@ export default function HomePreview() {
         </div>
         <div className="kh-palette-list">
           {paletteActions.length === 0 ? (
-            <div className="kh-palette-empty">Ничего не найдено</div>
+            <div className="kh-palette-empty">{t("Ничего не найдено")}</div>
           ) : (
             paletteActions.map((action) => (
               <button type="button" key={action.id} onClick={action.run}>
@@ -3183,7 +3194,8 @@ export default function HomePreview() {
                 setToast(null);
               }}
             >
-              Отменить
+              
+              {t("Отменить")}
             </button>
           ) : null}
           {toast.onAction ? (
@@ -3194,14 +3206,14 @@ export default function HomePreview() {
                 setToast(null);
               }}
             >
-              {toast.actionLabel || "Открыть"}
+              {toast.actionLabel || t("Открыть")}
             </button>
           ) : null}
           <button
             type="button"
             className="kh-toast-close"
             onClick={() => setToast(null)}
-            aria-label="Закрыть"
+            aria-label={t("Закрыть")}
           >
             <X size={13} />
           </button>
@@ -3262,7 +3274,7 @@ function SortableTool({
           type="button"
           className="kh-tool-remove"
           onClick={onRemove}
-          aria-label="Убрать инструмент"
+          aria-label={t("Убрать инструмент")}
         >
           <Trash2 size={13} />
         </button>

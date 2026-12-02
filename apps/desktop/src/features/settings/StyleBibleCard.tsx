@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Check, Palette, Save, TriangleAlert } from "lucide-react";
 import { getStyle, listStyleViolations, updateStyle } from "../../lib/coreClient";
-import { t } from "../../lib/i18n";
 import type { StyleBible, StyleViolation } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 const BUDGETS: Array<{
   key: keyof Pick<
@@ -44,7 +44,7 @@ export default function StyleBibleCard() {
         setViolations(rows);
       })
       .catch((err) => {
-        if (alive) setError(err instanceof Error ? err.message : "Не удалось загрузить стиль");
+        if (alive) setError(err instanceof Error ? err.message : t("Не удалось загрузить стиль"));
       });
     return () => {
       alive = false;
@@ -60,7 +60,7 @@ export default function StyleBibleCard() {
           </span>
           <div>
             <b>Style Bible</b>
-            <small>{error || "Загрузка правил стиля…"}</small>
+            <small>{error || t("Загрузка правил стиля…")}</small>
           </div>
         </div>
       </article>
@@ -90,7 +90,7 @@ export default function StyleBibleCard() {
       setViolations(rows);
       setSaved(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить Style Bible");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить Style Bible"));
     } finally {
       setSaving(false);
     }
@@ -152,7 +152,7 @@ export default function StyleBibleCard() {
               type="number"
               min={0}
               value={bible[row.key] ?? ""}
-              placeholder={row.placeholder}
+              placeholder={t(row.placeholder)}
               onChange={(event) => set(row.key, numberOrNull(event.target.value))}
             />
           </label>
@@ -189,8 +189,8 @@ export default function StyleBibleCard() {
         <div className="style-violations">
           <b>
             {violations.length === 0
-              ? "Все ассеты в стиле"
-              : `Вне стиля: ${violations.length}`}
+              ? t("Все ассеты в стиле")
+              : t("Вне стиля: {count}", { count: violations.length })}
           </b>
           {violations.slice(0, 6).map((row) => (
             <div className="style-violation-row" key={row.asset_id}>

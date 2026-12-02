@@ -126,6 +126,14 @@ async function seedDemo() {
     });
   }
 
+  const cards = await api("GET", "/projects");
+  const demoCard = cards.projects.find((item) => item.path === DEMO);
+  if (demoCard && !demoCard.cover_url) {
+    await api("POST", `/projects/${demoCard.id}/cover`, {
+      path: path.join(DEMO, "public", "hero.png"),
+    });
+  }
+
   await api("POST", "/snapshots", { reason: "Before payment integration" });
   await api("POST", "/assets/import", {
     path: path.join(DEMO, "public", "hero.png"),
@@ -501,6 +509,61 @@ async function openSettings() {
   });
   await sleep(350);
   await wheelAt(640, 430, 170, 450);
+}
+
+async function openProjects() {
+  await clickTarget({ selector: ".kh-workspace" }, 500);
+  await clickTarget(
+    { selector: "button, a, [role=menuitem]", text: "All projects", startsWith: true },
+    1000,
+  );
+  await closePanel();
+  await page.waitForSelector(".project-card2", { timeout: 10_000 });
+}
+
+async function openFiles() {
+  await nav("Files");
+  await page.waitForSelector(".kh-files-grid", { timeout: 10_000 });
+}
+
+async function openMemory() {
+  await nav("Memory");
+  await page.waitForSelector(".kh-memory-grid", { timeout: 10_000 });
+}
+
+async function openTeam() {
+  await nav("Team");
+  await page.waitForSelector(".kh-team", { timeout: 10_000 });
+}
+
+async function openSafety() {
+  await nav("Safety");
+  await page.waitForSelector(".kh-safety", { timeout: 10_000 });
+}
+
+async function openWorkflows() {
+  await nav("Workflows");
+  await page.waitForSelector(".kh-wf-grid, .kh-wf-empty", { timeout: 10_000 });
+}
+
+async function openSkills() {
+  await nav("Skills");
+  await page.waitForSelector(".sk-workspace, .sk-empty", { timeout: 10_000 });
+}
+
+async function openEditor() {
+  await nav("Editor");
+  await page.waitForSelector(".editor-tabs", { timeout: 10_000 });
+}
+
+async function openDiary() {
+  await nav("Diary");
+  await page.waitForSelector(".diary-kpis", { timeout: 10_000 });
+}
+
+async function openPackages() {
+  await nav("Packages");
+  await page.waitForSelector(".pkg-grid, .pkg-hero", { timeout: 10_000 });
 }
 
 async function openDoctor() {
@@ -1369,6 +1432,770 @@ const scenarios = [
           const box = await locate({ selector: ".doctor-screen" });
           await moveCursor(box.x, box.y);
           await sleep(2000);
+        },
+      },
+    ],
+  },
+  {
+    id: "projects",
+    sceneMs: 5600,
+    scenes: [
+      {
+        caption: {
+          ru: "Проекты: все проекты Kova в одном месте.",
+          en: "Projects: all Kova projects in one place.",
+          uk: "Проєкти: усі проєкти Kova в одному місці.",
+        },
+        run: async () => {
+          await openProjects();
+          const box = await locate({ selector: ".project-card2" });
+          await moveCursor(box.x, box.y);
+          await sleep(2100);
+        },
+      },
+      {
+        caption: {
+          ru: "Карточка показывает движок, задачи, ассеты и состояние папки.",
+          en: "Each card shows the engine, tasks, assets and folder state.",
+          uk: "Картка показує рушій, завдання, асети й стан папки.",
+        },
+        run: async () => {
+          const cards = await page.$$(".project-card2");
+          for (const card of cards.slice(1, 4)) {
+            const box = await card.boundingBox();
+            if (box) {
+              await moveCursor(box.x + box.width / 2, box.y + box.height / 2);
+              await sleep(650);
+            }
+          }
+          await sleep(700);
+        },
+      },
+      {
+        caption: {
+          ru: "Меню проекта: переименовать, обложка, экспорт, копия и удаление.",
+          en: "Project menu: rename, cover, export, duplicate and delete.",
+          uk: "Меню проєкту: перейменувати, обкладинка, експорт, копія й видалення.",
+        },
+        run: async () => {
+          await clickTarget({ selector: ".project-card2 .project-menu-wrap .icon-btn" }, 400);
+          const box = await locate({ selector: ".project-menu" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Обложку можно потянуть и выбрать лучший кадр.",
+          en: "Drag the cover to choose the best crop.",
+          uk: "Обкладинку можна потягнути й вибрати найкращий кадр.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".project-menu button", text: "Cover", startsWith: true },
+            900,
+          );
+          await page.waitForSelector(".cover-editor-stage", { timeout: 10_000 });
+          const box = await locate({ selector: ".cover-editor-stage" });
+          await sleep(400);
+          await page.mouse.move(box.x, box.y);
+          await page.mouse.down();
+          await page.mouse.move(box.x - 36, box.y - 24, { steps: 7 });
+          await page.mouse.up();
+          await sleep(1700);
+        },
+      },
+      {
+        caption: {
+          ru: "Положение сохраняется и применяется на карточке.",
+          en: "The position is saved and applied to the card.",
+          uk: "Позиція зберігається й застосовується на картці.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".cover-dialog button", text: "Save position", startsWith: true },
+            1100,
+          );
+          const box = await locate({ selector: ".project-card2" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "review",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Review собирает результаты агентов на приёмку.",
+          en: "Review collects agent results for acceptance.",
+          uk: "Review збирає результати агентів на приймання.",
+        },
+        run: async () => {
+          await nav("Review");
+          const box = await locate({ selector: ".kh-review-head" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Очередь и архив разделяют новые и принятые результаты.",
+          en: "Queue and archive separate new and accepted results.",
+          uk: "Черга й архів розділяють нові та прийняті результати.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-review-tabs button", text: "Archive", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-assets-empty" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Новые результаты появятся после запуска задачи.",
+          en: "New results appear after a task run.",
+          uk: "Нові результати з’являться після запуску завдання.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-review-tabs button", text: "Queue", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-assets-empty" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Здесь проверяют quality gates, комментарии и пины.",
+          en: "Quality gates, comments and pins are checked here.",
+          uk: "Тут перевіряють quality gates, коментарі й піни.",
+        },
+        run: async () => {
+          await sleep(1700);
+        },
+      },
+    ],
+  },
+  {
+    id: "files",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Файлы: код, документы и изображения проекта.",
+          en: "Files: project code, documents and images.",
+          uk: "Файли: код, документи й зображення проєкту.",
+        },
+        run: async () => {
+          await openFiles();
+          const box = await locate({ selector: ".kh-files-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Нажми файл, чтобы открыть его справа.",
+          en: "Click a file to open it on the right.",
+          uk: "Натисни файл, щоб відкрити його праворуч.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-file-row", text: "README.md", startsWith: true },
+            1000,
+          );
+          const box = await locate({ selector: ".kh-file-viewer" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Markdown показывается как документ, код — с подсветкой.",
+          en: "Markdown is rendered as a document, code is highlighted.",
+          uk: "Markdown показується як документ, код — із підсвіткою.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-file-row", text: "docs", startsWith: true },
+            600,
+          );
+          await clickTarget(
+            { selector: ".kh-file-row", text: "SETUP.md", startsWith: true },
+            900,
+          );
+          const box = await locate({ selector: ".kh-file-viewer" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Поиск находит файлы по пути.",
+          en: "Search finds files by path.",
+          uk: "Пошук знаходить файли за шляхом.",
+        },
+        run: async () => {
+          await typeTarget({ selector: ".kh-files-search input" }, "SETUP", 100);
+          await sleep(1700);
+        },
+      },
+    ],
+  },
+  {
+    id: "memory",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Память проекта: бриф, направления и индекс файлов.",
+          en: "Project memory: brief, directions and file index.",
+          uk: "Пам’ять проєкту: бриф, напрями й індекс файлів.",
+        },
+        run: async () => {
+          await openMemory();
+          const box = await locate({ selector: ".kh-memory-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Project Brief добавляется в контекст новых запусков.",
+          en: "The Project Brief is added to new run context.",
+          uk: "Project Brief додається в контекст нових запусків.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-memory-brief" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Направления группируют задачи, агентов и файлы.",
+          en: "Directions group tasks, agents and files.",
+          uk: "Напрями групують завдання, агентів і файли.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-memory-side" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Индекс показывает, какие файлы видит агент.",
+          en: "The index shows which files the agent can see.",
+          uk: "Індекс показує, які файли бачить агент.",
+        },
+        run: async () => {
+          await wheelAt(700, 500, 280, 800);
+          const box = await locate({ selector: ".kh-memory-card" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "team",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Команда: общая папка или Git для срезов проекта.",
+          en: "Team: a shared folder or Git for project bundles.",
+          uk: "Команда: спільна папка або Git для зрізів проєкту.",
+        },
+        run: async () => {
+          await openTeam();
+          const box = await locate({ selector: ".kh-team-connect" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Git-ветка хранит срезы отдельно от основной истории.",
+          en: "A Git branch keeps bundles away from the main history.",
+          uk: "Git-гілка зберігає зрізи окремо від основної історії.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-team-kind button", text: "Git", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-team-form-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Общая папка работает через OneDrive, Dropbox или NAS.",
+          en: "A shared folder works through OneDrive, Dropbox or NAS.",
+          uk: "Спільна папка працює через OneDrive, Dropbox або NAS.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-team-kind button", text: "Shared folder", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-team-form-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Подключение требует имя, участника и папку или URL.",
+          en: "Connecting needs a name, member and folder or URL.",
+          uk: "Підключення потребує назви, учасника й папки або URL.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-team-connect button[type=submit]" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "safety",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Защита: изоляция запусков, сеть и резервные копии.",
+          en: "Safety: run isolation, network and backups.",
+          uk: "Захист: ізоляція запусків, мережа й резервні копії.",
+        },
+        run: async () => {
+          await openSafety();
+          const box = await locate({ selector: ".kh-safety-head" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Direct, worktree и sandbox решают, где агент меняет файлы.",
+          en: "Direct, worktree and sandbox decide where the agent writes.",
+          uk: "Direct, worktree і sandbox вирішують, де агент змінює файли.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-safety-modes" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Sandbox работает на копии, изменения применяются после Review.",
+          en: "Sandbox works on a copy; changes apply after Review.",
+          uk: "Sandbox працює на копії; зміни застосовуються після Review.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-safety-mode", text: "Sandbox", startsWith: true },
+            800,
+          );
+          const box = await locate({ selector: ".kh-safety-modes" });
+          await moveCursor(box.x, box.y);
+          await sleep(1700);
+        },
+      },
+      {
+        caption: {
+          ru: "Локальный режим и egress guard ограничивают сеть.",
+          en: "Local-only mode and egress guard limit network access.",
+          uk: "Локальний режим і egress guard обмежують мережу.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-safety-toggle" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Снапшоты и .kovaproj — точки возврата.",
+          en: "Snapshots and .kovaproj are the rollback points.",
+          uk: "Снапшоти й .kovaproj — точки повернення.",
+        },
+        run: async () => {
+          await wheelAt(700, 560, 300, 800);
+          const box = await locate({ selector: ".kh-safety-card.is-wide" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "workflows",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Workflows — повторяемые рецепты задач.",
+          en: "Workflows are repeatable task recipes.",
+          uk: "Workflows — повторювані рецепти завдань.",
+        },
+        run: async () => {
+          await openWorkflows();
+          const box = await locate({ selector: ".kh-wf-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "У каждого рецепта есть шаги, критерии и проверки.",
+          en: "Each recipe has steps, criteria and checks.",
+          uk: "Кожен рецепт має кроки, критерії й перевірки.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".kh-wf-card" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Встроенные workflows покрывают персонажа, оружие, код и релиз.",
+          en: "Built-in workflows cover characters, weapons, code and release.",
+          uk: "Вбудовані workflows покривають персонажа, зброю, код і реліз.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-wf-tabs button", text: "Built-in", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-wf-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Запуск workflow создаёт задачу, а не меняет проект сразу.",
+          en: "Running a workflow creates a task, not an immediate project change.",
+          uk: "Запуск workflow створює завдання, а не змінює проєкт одразу.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".kh-wf-tabs button", text: "All", startsWith: true },
+            700,
+          );
+          const box = await locate({ selector: ".kh-wf-actions" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "skills",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Скиллы — инструкции для AI по Blender, коду и движкам.",
+          en: "Skills are AI instructions for Blender, code and engines.",
+          uk: "Скіли — інструкції для AI з Blender, коду й рушіїв.",
+        },
+        run: async () => {
+          await openSkills();
+          const box = await locate({ selector: ".sk-head" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Категории помогают быстро найти нужный скилл.",
+          en: "Categories help find the right skill quickly.",
+          uk: "Категорії допомагають швидко знайти потрібний скіл.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".sk-category", text: "All", startsWith: true },
+            800,
+          );
+          const box = await locate({ selector: ".sk-workspace" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Открой карточку, чтобы прочитать полную инструкцию.",
+          en: "Open a card to read the full instruction.",
+          uk: "Відкрий картку, щоб прочитати повну інструкцію.",
+        },
+        run: async () => {
+          await clickTarget({ selector: ".sk-row" }, 1000);
+          const box = await locate({ selector: ".sk-detail" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "В задаче выбираются только нужные скиллы — остальные не тратят контекст.",
+          en: "Only the needed skills are selected in a task — the rest save context.",
+          uk: "У завданні вибираються лише потрібні скіли — інші не витрачають контекст.",
+        },
+        run: async () => {
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "editor",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Редактор: расширения и готовые наборы для движков.",
+          en: "Editor: extensions and ready-made engine packs.",
+          uk: "Редактор: розширення й готові набори для рушіїв.",
+        },
+        run: async () => {
+          await openEditor();
+          const box = await locate({ selector: ".editor-tabs" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Расширения добавляют язык, линтеры и интеграции.",
+          en: "Extensions add languages, linters and integrations.",
+          uk: "Розширення додають мову, лінтери й інтеграції.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".ext-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Наборы ставят сразу комплект под движок.",
+          en: "Packs install a complete set for an engine.",
+          uk: "Набори встановлюють одразу комплект під рушій.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".editor-tab", text: "Packs", startsWith: true },
+            800,
+          );
+          const box = await locate({ selector: ".pack-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Всё устанавливается из интерфейса Kova.",
+          en: "Everything installs from the Kova UI.",
+          uk: "Усе встановлюється з інтерфейсу Kova.",
+        },
+        run: async () => {
+          await sleep(1800);
+        },
+      },
+    ],
+  },
+  {
+    id: "doctor",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Doctor проверяет окружение и безопасность.",
+          en: "Doctor checks the environment and safety.",
+          uk: "Doctor перевіряє оточення й безпеку.",
+        },
+        run: async () => {
+          await openDoctor();
+          const box = await locate({ selector: ".doctor-summary" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Зелёное — норма, жёлтое — рекомендация, красное — проблема.",
+          en: "Green is normal, yellow is a recommendation, red is a problem.",
+          uk: "Зелене — норма, жовте — рекомендація, червоне — проблема.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".doctor-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Проверяются проект, Git, Blender, Roblox, редактор, порты и диск.",
+          en: "Project, Git, Blender, Roblox, editor, ports and disk are checked.",
+          uk: "Перевіряються проєкт, Git, Blender, Roblox, редактор, порти й диск.",
+        },
+        run: async () => {
+          await wheelAt(700, 540, 360, 800);
+          const box = await locate({ selector: ".doctor-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Warning — не всегда ошибка; смотри пояснение.",
+          en: "A warning is not always an error — read the explanation.",
+          uk: "Warning — не завжди помилка; дивись пояснення.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".doctor-card.is-warn" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "diary",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Дневник показывает активность проекта по дням.",
+          en: "Diary shows project activity by day.",
+          uk: "Щоденник показує активність проєкту за днями.",
+        },
+        run: async () => {
+          await openDiary();
+          const box = await locate({ selector: ".diary-kpis" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "События, задачи, ассеты, Review и снапшоты.",
+          en: "Events, tasks, assets, Review and snapshots.",
+          uk: "Події, завдання, асети, Review і снапшоти.",
+        },
+        run: async () => {
+          await wheelAt(700, 540, 220, 800);
+          const box = await locate({ selector: ".diary-chart" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Диапазон меняется на 7, 14 или 30 дней.",
+          en: "The range switches between 7, 14 and 30 days.",
+          uk: "Діапазон змінюється на 7, 14 або 30 днів.",
+        },
+        run: async () => {
+          await page.evaluate(() => {
+            document.querySelectorAll(".diary-range button").forEach((button) => {
+              if ((button.textContent || "").includes("30")) {
+                button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+              }
+            });
+          });
+          await sleep(1500);
+          const box = await locate({ selector: ".diary-chart" });
+          await moveCursor(box.x, box.y);
+          await sleep(1700);
+        },
+      },
+      {
+        caption: {
+          ru: "Календарь открывает конкретный день.",
+          en: "The calendar opens a specific day.",
+          uk: "Календар відкриває конкретний день.",
+        },
+        run: async () => {
+          await wheelAt(700, 560, 260, 800);
+          const box = await locate({ selector: ".diary-calendar-card" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+    ],
+  },
+  {
+    id: "packages",
+    sceneMs: 7000,
+    scenes: [
+      {
+        caption: {
+          ru: "Пакеты добавляют движки, инструменты, проверки и шаблоны.",
+          en: "Packages add engines, tools, checks and templates.",
+          uk: "Пакети додають рушії, інструменти, перевірки й шаблони.",
+        },
+        run: async () => {
+          await openPackages();
+          const box = await locate({ selector: ".pkg-toolbar" });
+          await moveCursor(box.x, box.y);
+          await sleep(1800);
+        },
+      },
+      {
+        caption: {
+          ru: "Установленные, доступные и маркетплейс разделены.",
+          en: "Installed, available and marketplace are separated.",
+          uk: "Встановлені, доступні й маркетплейс розділені.",
+        },
+        run: async () => {
+          await clickTarget(
+            { selector: ".pkg-tabs button", text: "Available", startsWith: true },
+            800,
+          );
+          const box = await locate({ selector: ".pkg-grid" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Включай только то, что нужно проекту.",
+          en: "Enable only what the project needs.",
+          uk: "Увімкни лише те, що потрібно проєкту.",
+        },
+        run: async () => {
+          const box = await locate({ selector: ".pkg-card" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
+        },
+      },
+      {
+        caption: {
+          ru: "Изменения пакетов видны в журнале.",
+          en: "Package changes are visible in the activity log.",
+          uk: "Зміни пакетів видно в журналі.",
+        },
+        run: async () => {
+          await wheelAt(700, 560, 300, 800);
+          const box = await locate({ selector: ".pkg-analytics" });
+          await moveCursor(box.x, box.y);
+          await sleep(1900);
         },
       },
     ],

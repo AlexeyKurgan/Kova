@@ -62,7 +62,7 @@ import {
   type LocalAttachment,
 } from "../../lib/chatAttachments";
 import { useSpeechRecognition } from "../../lib/useSpeechRecognition";
-import { formatBytes, formatDate } from "../../lib/format";
+import { formatBytes, formatDate, uiLocale } from "../../lib/format";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
 import { t, tp } from "../../lib/i18n";
@@ -129,7 +129,7 @@ function effortLabel(value?: string): string {
 
 function formatElapsed(value: number): string {
   const seconds = Math.max(0, Math.round(value / 1000));
-  if (seconds < 60) return `${seconds} с`;
+  if (seconds < 60) return `${seconds} ${t("с")}`;
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -736,7 +736,7 @@ ${seed.text}` : seed.text));
       .sort((left, right) => {
         if (left[0] === "Без направления") return 1;
         if (right[0] === "Без направления") return -1;
-        return left[0].localeCompare(right[0], "ru");
+        return left[0].localeCompare(right[0], uiLocale());
       })
       .map(([title, rows]) => ({ title, rows }));
   }, [tasks, taskQuery]);
@@ -1376,7 +1376,7 @@ ${seed.text}` : seed.text));
                                 <span>
                                   <b>{item.name}</b>
                                   <small>
-                                    {lines} строк · {formatBytes(item.size)}
+                                    {lines}  {t("строк ·")} {formatBytes(item.size)}
                                   </small>
                                 </span>
                                 <FileText size={14} />
@@ -1588,7 +1588,7 @@ ${seed.text}` : seed.text));
                         <b>{item.name}</b>
                         <small>
                           {item.lines
-                            ? `${item.lines} строк`
+                            ? `${item.lines} ${t("строк")}`
                             : formatBytes(item.size)}
                         </small>
                       </span>
@@ -1813,7 +1813,7 @@ ${seed.text}` : seed.text));
                               onClick={() => toggleTaskGroup(group.title)}
                             >
                               <ChevronDown size={13} />
-                              <span>{group.title}</span>
+                              <span>{t(group.title)}</span>
                               <small>{group.rows.length}</small>
                             </button>
                             {!collapsed

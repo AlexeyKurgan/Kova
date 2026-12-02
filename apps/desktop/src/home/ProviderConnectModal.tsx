@@ -14,6 +14,7 @@ import {
   DEFAULT_API_MODELS,
   PROVIDER_KEY_URLS,
 } from "./providerDefaults";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -94,7 +95,7 @@ export default function ProviderConnectModal({
       onConnected(provider);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось подключить провайдера",
+        err instanceof Error ? err.message : t("Не удалось подключить провайдера"),
       );
     } finally {
       setBusy(false);
@@ -105,7 +106,7 @@ export default function ProviderConnectModal({
     <Modal
       opened={opened}
       onClose={() => !busy && onClose()}
-      title={`Подключить ${preset.name}`}
+      title={t("Подключить {name}", { name: preset.name })}
       centered
       size="md"
       classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -117,46 +118,47 @@ export default function ProviderConnectModal({
           </span>
           <div>
             <b>{preset.name}</b>
-            <small>{preset.description || "API-провайдер"}</small>
+            <small>{preset.description || t("API-провайдер")}</small>
           </div>
         </div>
 
         <Text className="kh-modal-hint">
-          Вставь API-ключ. Endpoint, формат API и модель Kova настроит сама.
-          Ключ хранится через Windows DPAPI.
+          
+          {t("Вставь API-ключ. Endpoint, формат API и модель Kova настроит сама. Ключ хранится через Windows DPAPI.")}
         </Text>
 
         <TextInput
-          label="API-ключ"
+          label={t("API-ключ")}
           type="password"
           value={apiKey}
           onChange={(event) => setApiKey(event.currentTarget.value)}
-          placeholder="Вставь ключ"
+          placeholder={t("Вставь ключ")}
           leftSection={<KeyRound size={14} />}
           data-autofocus
         />
         {keyUrl ? (
           <button type="button" className="kh-provider-key-link" onClick={() => void openKeyPage()}>
             <ExternalLink size={12} />
-            Где взять ключ?
+            
+            {t("Где взять ключ?")}
           </button>
         ) : null}
 
         <TextInput
-          label="Модель"
+          label={t("Модель")}
           value={model}
           onChange={(event) => setModel(event.currentTarget.value)}
-          placeholder="Определится автоматически"
+          placeholder={t("Определится автоматически")}
         />
         <Text className="kh-connect-provider-note">
           {model.trim()
-            ? "Модель можно поменять позже в карточке провайдера."
-            : "Оставь пустым — Kova выберет первую доступную модель после подключения."}
+            ? t("Модель можно поменять позже в карточке провайдера.")
+            : t("Оставь пустым — Kova выберет первую доступную модель после подключения.")}
         </Text>
 
         <Checkbox
           color="kova"
-          label="Сделать основным"
+          label={t("Сделать основным")}
           checked={makeDefault}
           onChange={(event) => setMakeDefault(event.currentTarget.checked)}
         />
@@ -165,7 +167,8 @@ export default function ProviderConnectModal({
 
         <div className="kh-modal-actions">
           <Button variant="default" onClick={onClose} disabled={busy}>
-            Отмена
+            
+            {t("Отмена")}
           </Button>
           <Button
             color="kova"
@@ -173,7 +176,8 @@ export default function ProviderConnectModal({
             disabled={!canConnect}
             onClick={() => void connect()}
           >
-            Подключить
+            
+            {t("Подключить")}
           </Button>
         </div>
       </div>

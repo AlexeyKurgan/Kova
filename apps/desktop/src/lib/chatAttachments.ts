@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { pickFiles } from "./dialogs";
+import { t } from "./i18n";
 
 export type LocalAttachment = {
   name: string;
@@ -177,7 +178,7 @@ export async function pickLocalAttachments(
   });
   const items = result.files.map((file) => localAttachment(file));
   const errors = result.skipped.length
-    ? [`Пропущены файлы (больше 12 МБ или общий лимит 60 МБ): ${result.skipped.join(", ")}`]
+    ? [t("Пропущены файлы (больше 12 МБ или общий лимит 60 МБ): {files}", { files: result.skipped.join(", ") })]
     : [];
   return { items, errors };
 }

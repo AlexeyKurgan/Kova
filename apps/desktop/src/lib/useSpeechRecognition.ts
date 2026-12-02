@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getLanguage } from "./i18n";
+import { getLanguage, t } from "./i18n";
 
 type SpeechResult = {
   isFinal: boolean;
@@ -101,7 +101,7 @@ export function useSpeechRecognition() {
     };
     recognition.onerror = (event) => {
       if (event.error === "aborted") return;
-      setError(ERRORS[event.error] ?? `Ошибка распознавания: ${event.error}`);
+      setError(ERRORS[event.error] ?? t("Ошибка распознавания: {error}", { error: event.error }));
     };
     recognition.onend = () => {
       if (reference.current === recognition) {

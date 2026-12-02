@@ -502,7 +502,7 @@ export default function ProjectsScreen({
           <option value="all">{t("Все движки")}</option>
           {ENGINE_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>

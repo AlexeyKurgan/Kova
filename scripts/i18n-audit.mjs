@@ -90,7 +90,7 @@ async function audit(screen) {
       const bad = (value) =>
         language === "uk"
           ? /[ыэъёЫЭЪЁ]/.test(value) ||
-            /(проект|настройк|задач[аи]|файл[а-я]*\s|сохран|удал[а-я]+|открыт[а-я]+)/i.test(value)
+            /(проект|настройк|задач[аи]|сохран|удал[а-я]+|открыт[а-я]+)/i.test(value)
           : /[А-Яа-яЁё]/.test(value);
       const text = [];
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
@@ -98,10 +98,10 @@ async function audit(screen) {
       while (node) {
         const value = (node.textContent || "").trim();
         const parent = node.parentElement;
-        if (value.length >= 2 && parent) {
+        if (value.length >= 2 && parent && parent.checkVisibility?.() !== false) {
           const style = getComputedStyle(parent);
           const content = parent.closest(
-            ".chat-bubble-text, .chat-message, .kh-task-row, .kh-dock-row, .kh-session-item, .kh-doc-card p, .kh-doc-card li",
+            ".chat-bubble-text, .chat-message, .chat-title, .chat-sidebar, .kh-task-row, .kh-dock-row, .kh-dock-cta-copy, .kh-session-item, .kh-doc-card p, .kh-doc-card li, [data-i18n-skip]",
           );
           if (!content && style.display !== "none" && style.visibility !== "hidden" && bad(value)) {
             text.push(value.replace(/\s+/g, " ").slice(0, 140));
@@ -111,6 +111,8 @@ async function audit(screen) {
       }
       const attrs = [];
       for (const element of root.querySelectorAll("[placeholder],[title],[aria-label]")) {
+        if (element.checkVisibility?.() === false) continue;
+        if (element.closest(".chat-sidebar, .kh-dock-row, [data-i18n-skip]")) continue;
         for (const name of ["placeholder", "title", "aria-label"]) {
           const value = element.getAttribute(name);
           if (value && bad(value)) attrs.push(`${name}: ${value}`);

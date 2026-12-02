@@ -22,8 +22,8 @@ import {
   snapshotDiff,
 } from "../lib/coreClient";
 import { formatBytes, formatDate } from "../lib/format";
-import { t } from "../lib/i18n";
 import type { ProjectResponse, Snapshot, SnapshotDiff } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   project: ProjectResponse;
@@ -60,7 +60,7 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
         ),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить снапшоты");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить снапшоты"));
     } finally {
       setLoading(false);
     }
@@ -111,18 +111,18 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
 
   const create = async () => {
     if (busy) return;
-    const cleanReason = (reason.trim() || "Ручной снапшот").slice(0, 200);
+    const cleanReason = (reason.trim() || t("Ручной снапшот")).slice(0, 200);
     setBusy("create");
     setError("");
     try {
       await createSnapshot(cleanReason);
       setReason("");
       setCreateOpen(false);
-      setNotice("Снапшот создан.");
+      setNotice(t("Снапшот создан."));
       await refresh();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать снапшот");
+      setError(err instanceof Error ? err.message : t("Не удалось создать снапшот"));
     } finally {
       setBusy("");
     }
@@ -131,13 +131,13 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
   const restore = async (snapshot: Snapshot) => {
     if (busy) return;
     const ok = await confirm({
-      title: "Восстановить снапшот?",
-      message: `Проект вернётся к состоянию «${snapshot.reason}».`,
+      title: t("Восстановить снапшот?"),
+      message: t("Проект вернётся к состоянию «{reason}».", { reason: snapshot.reason }),
       details: [
-        "Перед восстановлением Kova создаст новый снапшот текущего состояния.",
-        "Несохранённые изменения в открытых файлах могут быть перезаписаны.",
+        t("Перед восстановлением Kova создаст новый снапшот текущего состояния."),
+        t("Несохранённые изменения в открытых файлах могут быть перезаписаны."),
       ],
-      confirmLabel: "Восстановить",
+      confirmLabel: t("Восстановить"),
     });
     if (!ok) return;
     setBusy(`restore-${snapshot.id}`);
@@ -145,11 +145,11 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
     try {
       await restoreSnapshot(snapshot.id);
       setSelected(null);
-      setNotice("Снапшот восстановлен.");
+      setNotice(t("Снапшот восстановлен."));
       await refresh();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось восстановить снапшот");
+      setError(err instanceof Error ? err.message : t("Не удалось восстановить снапшот"));
     } finally {
       setBusy("");
     }
@@ -158,9 +158,9 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
   const remove = async (snapshot: Snapshot) => {
     if (busy) return;
     const ok = await confirm({
-      title: "Удалить снапшот?",
-      message: `«${snapshot.reason}» будет удалён навсегда.`,
-      confirmLabel: "Удалить",
+      title: t("Удалить снапшот?"),
+      message: t("«{reason}» будет удалён навсегда.", { reason: snapshot.reason }),
+      confirmLabel: t("Удалить"),
     });
     if (!ok) return;
     setBusy(`delete-${snapshot.id}`);
@@ -168,10 +168,10 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
     try {
       await deleteSnapshot(snapshot.id);
       if (selected?.id === snapshot.id) setSelected(null);
-      setNotice("Снапшот удалён.");
+      setNotice(t("Снапшот удалён."));
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить снапшот");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить снапшот"));
     } finally {
       setBusy("");
     }
@@ -180,19 +180,19 @@ export default function SnapshotsScreen({ project, onChanged }: Props) {
   const cleanup = async () => {
     if (busy) return;
     const ok = await confirm({
-      title: "Очистить старые снапшоты?",
-      message: "Будут удалены снапшоты старше 30 дней, кроме последних десяти.",
-      confirmLabel: "Очистить",
+      title: t("Очистить старые снапшоты?"),
+      message: t("Будут удалены снапшоты старше 30 дней, кроме последних десяти."),
+      confirmLabel: t("Очистить"),
     });
     if (!ok) return;
     setBusy("cleanup");
     setError("");
     try {
       const result = await cleanupSnapshots();
-      setNotice(`Удалено снапшотов: ${result.removed}`);
+      setNotice(t("Удалено снапшотов: {count}", { count: result.removed }));
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось очистить снапшоты");
+      setError(err instanceof Error ? err.message : t("Не удалось очистить снапшоты"));
     } finally {
       setBusy("");
     }

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Download, Info, RefreshCw } from "lucide-react";
 import { checkForUpdates, downloadUpdate } from "../../lib/coreClient";
+import { t } from "../../lib/i18n";
 
 type UpdateInfo = Awaited<ReturnType<typeof checkForUpdates>>;
 
@@ -18,7 +19,7 @@ export default function AboutCard() {
     try {
       setResult(await checkForUpdates());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось проверить обновления");
+      setError(err instanceof Error ? err.message : t("Не удалось проверить обновления"));
     } finally {
       setBusy(false);
     }
@@ -33,7 +34,7 @@ export default function AboutCard() {
       const result = await downloadUpdate(url);
       setInstaller({ path: result.path, name: result.name });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось скачать обновление");
+      setError(err instanceof Error ? err.message : t("Не удалось скачать обновление"));
     } finally {
       setDownloading("");
     }
@@ -47,7 +48,7 @@ export default function AboutCard() {
       await invoke("install_update", { path: installer.path });
     } catch (err) {
       setInstallerError(
-        err instanceof Error ? err.message : "Не удалось запустить установку",
+        err instanceof Error ? err.message : t("Не удалось запустить установку"),
       );
     }
   };
@@ -62,7 +63,7 @@ export default function AboutCard() {
       setInstallerError(
         err instanceof Error
           ? err.message
-          : `Не удалось открыть установщик: ${installer.path}`,
+          : t("Не удалось открыть установщик: {path}", { path: installer.path }),
       );
     }
   };
@@ -84,31 +85,32 @@ export default function AboutCard() {
           <Info size={16} />
         </span>
         <div>
-          <b>О программе</b>
-          <small>Версия, канал обновлений и диагностика релиза</small>
+          <b>{t("О программе")}</b>
+          <small>{t("Версия, канал обновлений и диагностика релиза")}</small>
         </div>
       </div>
       <div className="about-grid">
-        <div><span>Приложение</span><b>Kova Hub</b></div>
-        <div><span>Версия</span><b>{result?.current ?? "0.5.1"}</b></div>
-        <div><span>Платформа</span><b>Windows x64</b></div>
-        <div><span>Канал</span><b>GitHub Releases</b></div>
+        <div><span>{t("Приложение")}</span><b>Kova Hub</b></div>
+        <div><span>{t("Версия")}</span><b>{result?.current ?? "0.5.1"}</b></div>
+        <div><span>{t("Платформа")}</span><b>Windows x64</b></div>
+        <div><span>{t("Канал")}</span><b>GitHub Releases</b></div>
       </div>
       <div className="about-update">
         <button type="button" className="btn btn-secondary btn-small" disabled={busy} onClick={() => void check()}>
           <RefreshCw size={13} />
-          {busy ? "Проверяю…" : "Проверить обновления"}
+          {busy ? t("Проверяю…") : t("Проверить обновления")}
         </button>
         {result?.error ? <p className="about-message is-warn">{result.error}</p> : null}
         {error ? <p className="about-message is-warn">{error}</p> : null}
         {result && !result.error ? (
           result.update_available ? (
             <div className="about-release">
-              <b>Доступна версия {result.latest}</b>
-              <small>{result.published_at ? `Опубликована ${result.published_at}` : ""}</small>
+              <b>{t("Доступна версия")} {result.latest}</b>
+              <small>{result.published_at ? t("Опубликована {date}", { date: result.published_at }) : ""}</small>
               <button type="button" className="btn btn-secondary btn-small" onClick={() => void openRelease()}>
                 <Download size={13} />
-                Открыть релиз
+                
+                {t("Открыть релиз")}
               </button>
               {result.assets.map((asset) => (
                 <button
@@ -119,23 +121,25 @@ export default function AboutCard() {
                   onClick={() => void download(asset.url, asset.name)}
                 >
                   <Download size={13} />
-                  {downloading === asset.name ? "Скачивание…" : asset.name}
+                  {downloading === asset.name ? t("Скачивание…") : asset.name}
                 </button>
               ))}
             </div>
           ) : (
-            <p className="about-message">Обновлений нет — установлена последняя версия.</p>
+            <p className="about-message">{t("Обновлений нет — установлена последняя версия.")}</p>
           )
         ) : null}
         {installer ? (
           <div className="about-installer">
-            <span>Скачано: <code>{installer.path}</code></span>
+            <span>{t("Скачано:")} <code>{installer.path}</code></span>
             <button type="button" className="btn btn-primary btn-small" onClick={() => void installDownloaded()}>
               <Download size={13} />
-              Установить и закрыть Kova
+              
+              {t("Установить и закрыть Kova")}
             </button>
             <button type="button" className="btn btn-secondary btn-small" onClick={() => void openInstaller()}>
-              Открыть вручную
+              
+              {t("Открыть вручную")}
             </button>
             {installerError ? <p className="about-message is-warn">{installerError}</p> : null}
           </div>

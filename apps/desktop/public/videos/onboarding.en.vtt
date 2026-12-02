@@ -1,22 +1,22 @@
 WEBVTT
 
-00:00:00.411 --> 00:00:05.118
+00:00:00.413 --> 00:00:05.121
 Onboarding opens from the documentation.
 
-00:00:05.345 --> 00:00:10.060
+00:00:05.347 --> 00:00:10.055
 Six steps: project, readiness, environment and AI.
 
-00:00:10.287 --> 00:00:14.988
+00:00:10.282 --> 00:00:14.990
 One project is one folder with a .hub folder.
 
-00:00:15.222 --> 00:00:19.930
+00:00:15.216 --> 00:00:19.920
 Readiness: what is present and what is missing.
 
-00:00:20.163 --> 00:00:24.876
+00:00:20.146 --> 00:00:24.846
 Environment: Blender, Roblox, Git and sandbox.
 
-00:00:25.101 --> 00:00:29.809
+00:00:25.074 --> 00:00:29.783
 AI: CLI or API; one provider is enough.
 
-00:00:30.040 --> 00:00:34.743
+00:00:30.004 --> 00:00:34.709
 Rules: Review, snapshot and memory in .hub.

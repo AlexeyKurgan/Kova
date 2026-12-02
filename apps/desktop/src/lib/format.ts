@@ -8,12 +8,15 @@ export function formatBytes(size: number): string {
   return `${(size / (1024 * 1024)).toFixed(1)} ${en ? "MB" : "МБ"}`;
 }
 
+export function uiLocale(): string {
+  const lang = getLanguage();
+  return lang === "en" ? "en-US" : lang === "uk" ? "uk-UA" : "ru-RU";
+}
+
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  const lang = getLanguage();
-  const locale = lang === "en" ? "en-US" : lang === "uk" ? "uk-UA" : "ru-RU";
-  return date.toLocaleString(locale, {
+  return date.toLocaleString(uiLocale(), {
     day: "numeric",
     month: "short",
     hour: "2-digit",

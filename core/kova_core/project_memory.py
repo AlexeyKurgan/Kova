@@ -131,7 +131,20 @@ def _write_memory(hub: Path, data: dict[str, Any]) -> dict[str, Any]:
     return data
 
 
-def _brief(hub: Path, tasks: list[Any], summaries: dict[str, dict[str, Any]], modules: dict[str, Any]) -> str:
+def _brief(
+    hub: Path,
+    tasks: list[Any],
+    summaries: dict[str, dict[str, Any]],
+    modules: dict[str, Any],
+    lang: str = "ru",
+) -> str:
+    code = str(lang).lower()[:2]
+    if code not in {"en", "uk"}:
+        code = "ru"
+
+    def pick(en: str, uk: str, ru: str) -> str:
+        return en if code == "en" else uk if code == "uk" else ru
+
     name = _project_name(hub)
     total = len(tasks)
     done = sum(1 for task in tasks if str(getattr(getattr(task, "status", None), "value", "")) == "done")
@@ -147,28 +160,45 @@ def _brief(hub: Path, tasks: list[Any], summaries: dict[str, dict[str, Any]], mo
         reverse=True,
     )[:8]
     lines = [
-        f"# Project Brief — {name}",
+        f"# {pick('Project Brief', 'Бриф проєкту', 'Бриф проекта')} — {name}",
         "",
-        f"Обновлено: {_stamp()}",
+        f"{pick('Updated', 'Оновлено', 'Обновлено')}: {_stamp()}",
         "",
-        "## Состояние",
-        f"- Задач: {total}; готово: {done}; в работе: {active}; Review: {review}.",
+        f"## {pick('State', 'Стан', 'Состояние')}",
+        pick(
+            f"- Tasks: {total}; done: {done}; in progress: {active}; Review: {review}.",
+            f"- Завдань: {total}; виконано: {done}; у роботі: {active}; Review: {review}.",
+            f"- Задач: {total}; готово: {done}; в работе: {active}; Review: {review}.",
+        ),
     ]
     if recent:
         last = recent[0]
-        lines.append(f"- Последняя задача: «{last.get('title')}» — {last.get('status')} ({last.get('module')}).")
-    lines.extend(["", "## Модули"])
+        lines.append(
+            f"- {pick('Last task', 'Останнє завдання', 'Последняя задача')}: "
+            f"«{last.get('title')}» — {last.get('status')} ({last.get('module')})."
+        )
+    lines.extend(["", f"## {pick('Modules', 'Модулі', 'Модули')}"])
     if modules:
         for module, card in sorted(modules.items()):
             rows = card.get("tasks") or []
             finished = sum(1 for row in rows if row.get("status") == "done")
+            latest = _short((rows[-1] if rows else {}).get("title", "—"), 80)
             lines.append(
-                f"- {module}: {len(rows)} задач, готово {finished}; последняя: "
-                f"{_short((rows[-1] if rows else {}).get('title', '—'), 80)}."
+                pick(
+                    f"- {module}: {len(rows)} tasks, {finished} done; latest: {latest}.",
+                    f"- {module}: {len(rows)} завдань, виконано {finished}; останнє: {latest}.",
+                    f"- {module}: {len(rows)} задач, готово {finished}; последняя: {latest}.",
+                )
             )
     else:
-        lines.append("- Пока нет привязанных модулей.")
-    lines.extend(["", "## Последние задачи"])
+        lines.append(
+            pick(
+                "- No modules yet.",
+                "- Поки немає прив'язаних модулів.",
+                "- Пока нет привязанных модулей.",
+            )
+        )
+    lines.extend(["", f"## {pick('Recent tasks', 'Останні завдання', 'Последние задачи')}"])
     if recent:
         for row in recent:
             lines.append(
@@ -176,17 +206,23 @@ def _brief(hub: Path, tasks: list[Any], summaries: dict[str, dict[str, Any]], mo
                 f"{' · ' + row.get('agent') if row.get('agent') else ''}: {_short(row.get('summary'), 180)}"
             )
     else:
-        lines.append("- Пока нет завершённых задач.")
+        lines.append(
+            pick(
+                "- No completed tasks yet.",
+                "- Поки немає завершених завдань.",
+                "- Пока нет завершённых задач.",
+            )
+        )
     files = []
     for row in recent:
         for path in row.get("files") or []:
             if path not in files:
                 files.append(path)
     if files:
-        lines.extend(["", "## Последние файлы"])
+        lines.extend(["", f"## {pick('Recent files', 'Останні файли', 'Последние файлы')}"])
         for path in files[:15]:
             lines.append(f"- `{path}`")
-    return "\n".join(lines) + "\n"
+    return chr(10).join(lines) + chr(10)
 
 
 def _latest_runs(hub: Path) -> dict[str, dict[str, Any]]:
@@ -210,7 +246,11 @@ def _latest_runs(hub: Path) -> dict[str, dict[str, Any]]:
     return rows
 
 
-def sync_memory(hub: Path, tasks: list[Any] | None = None) -> dict[str, Any]:
+def sync_memory(
+    hub: Path,
+    tasks: list[Any] | None = None,
+    lang: str = "ru",
+) -> dict[str, Any]:
     if tasks is None:
         from .storage.tasks import list_tasks
 
@@ -276,7 +316,7 @@ def sync_memory(hub: Path, tasks: list[Any] | None = None) -> dict[str, Any]:
     for card in modules.values():
         card["tasks"].sort(key=lambda item: str(item.get("at") or ""))
     data["modules"] = modules
-    data["brief"] = _brief(hub, tasks, summaries, modules)
+    data["brief"] = _brief(hub, tasks, summaries, modules, lang)
     return _write_memory(hub, data)
 
 
@@ -454,5 +494,5 @@ def impact(hub: Path, task_id: str) -> list[dict[str, Any]]:
     return result[:40]
 
 
-def snapshot(hub: Path) -> dict[str, Any]:
-    return sync_memory(hub)
+def snapshot(hub: Path, lang: str = "ru") -> dict[str, Any]:
+    return sync_memory(hub, lang=lang)

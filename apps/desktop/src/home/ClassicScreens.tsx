@@ -51,6 +51,7 @@ import type {
   Snapshot,
   Task,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 function Frame({ children }: { children: ReactNode }) {
   return <div className="kh-classic-page">{children}</div>;
@@ -72,7 +73,7 @@ export function SkillsPage({ tasks }: TaskProps) {
       setSkills(await listBlenderSkills());
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить скиллы");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить скиллы"));
     } finally {
       setLoading(false);
     }
@@ -162,10 +163,10 @@ export function DoctorPage() {
               ? "warning"
               : "warning",
           message: connected
-            ? `Плагин ${roblox.plugin_version || "Kova"} подключён`
+            ? t("Плагин {version} подключён", { version: roblox.plugin_version || "Kova" })
             : roblox.plugin_installed
-              ? "Плагин установлен, но Studio не запущен"
-              : "Roblox Studio или плагин Kova не найдены",
+              ? t("Плагин установлен, но Studio не запущен")
+              : t("Roblox Studio или плагин Kova не найдены"),
           details: {},
           created_at: now,
         });
@@ -181,10 +182,10 @@ export function DoctorPage() {
               ? "warning"
               : "warning",
           message: editor.running
-            ? "Редактор запущен"
+            ? t("Редактор запущен")
             : editor.installed
-              ? "Редактор установлен, но не запущен"
-              : "Редактор не установлен",
+              ? t("Редактор установлен, но не запущен")
+              : t("Редактор не установлен"),
           details: {},
           created_at: now,
         });
@@ -371,7 +372,7 @@ export function SettingsPage({
         onOnboarding={onOpenHelp}
         snapshots={snapshots}
         onCreateSnapshot={() => {
-          void createSnapshot("Резервная копия из настроек").then(refreshSnapshots);
+          void createSnapshot(t("Резервная копия из настроек")).then(refreshSnapshots);
         }}
         onOpenSnapshots={onOpenSnapshots}
       />

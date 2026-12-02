@@ -122,6 +122,23 @@ const HINTS: Record<string, string> = {
   "Порты Kova": "8765 — core, 47832 — Blender, 48620 — редактор. Занятый порт может принадлежать другой копии Kova.",
 };
 
+function localizedCheckMessage(message: string): string {
+  const exact = t(message);
+  if (exact !== message) return exact;
+  const patterns: Array<[RegExp, (match: RegExpMatchArray) => string]> = [
+    [/^Выбран движок: (.+)$/, (m) => t("Выбран движок: {engine}", { engine: m[1] })],
+    [/^(\d+) установленных пакетов в порядке$/, (m) => t("{count} установленных пакетов в порядке", { count: m[1] })],
+    [/^в корзине (\d+) проект\(ов\) — можно восстановить или очистить$/, (m) => t("в корзине {count} проект(ов) — можно восстановить или очистить", { count: m[1] })],
+    [/^(\d+) точ\(ек\) восстановления$/, (m) => t("{count} точ(ек) восстановления", { count: m[1] })],
+    [/^(\d+(?:\.\d+)?) ГБ свободно$/, (m) => t("{size} ГБ свободно", { size: m[1] })],
+  ];
+  for (const [pattern, build] of patterns) {
+    const match = message.match(pattern);
+    if (match) return build(match);
+  }
+  return message;
+}
+
 export default function DoctorScreen({ checks, onRefresh, onExport, onRepair }: Props) {
   const [repairing, setRepairing] = useState(false);
   const [repairNote, setRepairNote] = useState<string[]>([]);
@@ -137,7 +154,7 @@ export default function DoctorScreen({ checks, onRefresh, onExport, onRepair }: 
     checks: checks.filter((check) => group.names.includes(check.name)),
   })).filter((group) => group.checks.length);
   const other = checks.filter((check) => !known.has(check.name));
-  if (other.length) groups.push({ title: "Другое", names: [], checks: other });
+  if (other.length) groups.push({ title: t("Другое"), names: [], checks: other });
 
   return (
     <section className="doctor-screen">
@@ -247,7 +264,7 @@ export default function DoctorScreen({ checks, onRefresh, onExport, onRepair }: 
                     </span>
                   </div>
                   <b>{t(check.display_name || check.name)}</b>
-                  <p>{t(check.display_message || check.message)}</p>
+                  <p>{localizedCheckMessage(check.display_message || check.message)}</p>
                   {hint ? <small>{t(hint)}</small> : null}
                 </article>
               );

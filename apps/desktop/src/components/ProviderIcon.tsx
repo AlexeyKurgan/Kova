@@ -1,7 +1,6 @@
 import { Sparkles } from "lucide-react";
 import BrandIcon from "./BrandIcon";
-import { providerBrand } from "../lib/brands";
-
+import { providerBrand } from "../lib/brands";
 const ICON_SLUGS: Record<string, string> = {
   openai: "openai",
   codex: "openai",

@@ -1,5 +1,6 @@
 import { Button, Modal } from "@mantine/core";
 import { Boxes, KeyRound, Server, Terminal } from "lucide-react";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -63,14 +64,14 @@ export default function ProviderChooserModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Что нужно подключить?"
+      title={t("Что нужно подключить?")}
       centered
       size="lg"
       classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
     >
       <p className="kh-modal-hint">
-        Сначала выбери AI-модель. MCP-инструменты добавляются отдельно — они не
-        дают модель, а дают агенту руки: браузер, Git, файлы и базу.
+        
+        {t("Сначала выбери AI-модель. MCP-инструменты добавляются отдельно — они не дают модель, а дают агенту руки: браузер, Git, файлы и базу.")}
       </p>
       <div className="kh-provider-choices">
         {CHOICES.map((choice) => {
@@ -81,9 +82,9 @@ export default function ProviderChooserModal({
                 <Icon size={18} />
               </span>
               <div>
-                <small>{choice.group}</small>
-                <b>{choice.title}</b>
-                <p>{choice.text}</p>
+                <small>{t(choice.group)}</small>
+                <b>{t(choice.title)}</b>
+                <p>{t(choice.text)}</p>
               </div>
               <Button
                 size="xs"
@@ -93,7 +94,7 @@ export default function ProviderChooserModal({
                   onClose();
                 }}
               >
-                {choice.label}
+                {t(choice.label)}
               </Button>
             </article>
           );

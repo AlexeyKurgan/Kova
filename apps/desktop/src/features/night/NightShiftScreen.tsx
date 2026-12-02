@@ -359,7 +359,7 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
                   <span>
                     <b>{task.title}</b>
                     <small>
-                      {TASK_STATUS_LABELS[task.status]}
+                      {t(TASK_STATUS_LABELS[task.status])}
                       {task.depends_on.length
                         ? ` · ждёт: ${task.depends_on
                             .map((id) => taskMap.get(id)?.title ?? id)
@@ -413,7 +413,7 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
                       title={task.depends_on.length ? `${t("Ждёт")}: ${task.depends_on.map((id) => taskMap.get(id)?.title ?? id).join(", ")}` : t("Без зависимостей")}
                     >
                       <b>{task.title}</b>
-                      <small>{TASK_STATUS_LABELS[task.status]}</small>
+                      <small>{t(TASK_STATUS_LABELS[task.status])}</small>
                     </button>
                   ))}
                 </div>
@@ -513,7 +513,7 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
                 />
                 <span>
                   <b>{task.title}</b>
-                  <small>{TASK_STATUS_LABELS[task.status]}</small>
+                  <small>{t(TASK_STATUS_LABELS[task.status])}</small>
                 </span>
               </label>
             ))}

@@ -1,22 +1,22 @@
 WEBVTT
 
-00:00:00.413 --> 00:00:05.718
+00:00:00.406 --> 00:00:05.711
 Chats keep history and project context.
 
-00:00:05.940 --> 00:00:14.728
+00:00:05.939 --> 00:00:14.839
 Chat is read-only: file writes, commands and network are blocked.
 
-00:00:14.968 --> 00:00:20.270
+00:00:15.063 --> 00:00:20.369
 Answers can contain internal links.
 
-00:00:20.504 --> 00:00:25.805
+00:00:20.597 --> 00:00:25.898
 The link opens project readiness.
 
-00:00:26.028 --> 00:00:31.331
+00:00:26.129 --> 00:00:31.441
 Return to chat and try a screen link.
 
-00:00:31.553 --> 00:00:36.868
+00:00:31.667 --> 00:00:36.980
 Links also open app screens.
 
-00:00:37.104 --> 00:00:44.230
+00:00:37.210 --> 00:00:44.464
 Model, limits and context are close at hand.

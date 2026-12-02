@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { formatDate } from "../lib/format";
 import type { ChatSummary } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -40,7 +41,7 @@ export default function ChatHistoryModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Все чаты"
+      title={t("Все чаты")}
       centered
       size="lg"
       classNames={{
@@ -56,7 +57,7 @@ export default function ChatHistoryModal({
             <input
               value={query}
               onChange={(event) => setQuery(event.currentTarget.value)}
-              placeholder="Поиск по чатам…"
+              placeholder={t("Поиск по чатам…")}
             />
           </label>
           <Button
@@ -68,7 +69,8 @@ export default function ChatHistoryModal({
               onClose();
             }}
           >
-            Новый чат
+            
+            {t("Новый чат")}
           </Button>
         </div>
 
@@ -76,7 +78,7 @@ export default function ChatHistoryModal({
           {visible.length === 0 ? (
             <div className="kh-chat-history-empty">
               <MessageSquare size={22} />
-              <span>{chats.length ? "Ничего не найдено" : "Чатов пока нет"}</span>
+              <span>{chats.length ? t("Ничего не найдено") : t("Чатов пока нет")}</span>
             </div>
           ) : (
             visible.map((chat) => (
@@ -100,7 +102,7 @@ export default function ChatHistoryModal({
                 </span>
                 <span className="kh-chat-history-copy">
                   <b>{chat.title}</b>
-                  <small>{chat.last_message || "Пустой чат"}</small>
+                  <small>{chat.last_message || t("Пустой чат")}</small>
                 </span>
                 <small>{formatDate(chat.updated_at)}</small>
               </button>

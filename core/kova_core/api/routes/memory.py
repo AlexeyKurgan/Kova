@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Header, Query
 
 from ..deps import require_hub
 from ... import project_index, project_memory as project_memory_store
@@ -21,8 +21,11 @@ def search(
 
 
 @router.get("/project")
-def project_memory(hub: Path = Depends(require_hub)) -> dict[str, Any]:
-    return project_memory_store.snapshot(hub)
+def project_memory(
+    hub: Path = Depends(require_hub),
+    x_kova_language: str = Header(default="ru"),
+) -> dict[str, Any]:
+    return project_memory_store.snapshot(hub, x_kova_language)
 
 
 @router.get("/recap")

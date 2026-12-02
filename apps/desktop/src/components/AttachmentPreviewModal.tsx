@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { FileText, Image as ImageIcon, Video, X } from "lucide-react";
 import { formatBytes } from "../lib/format";
+import { t } from "../lib/i18n";
 
 export type PreviewAttachment = {
   name: string;
@@ -51,17 +52,18 @@ export default function AttachmentPreviewModal({ attachment, onClose }: Props) {
               ) : (
                 <FileText size={12} />
               )}
-              {attachment.mime || "файл"} · {formatBytes(attachment.size)}
-              {attachment.lines ? ` · ${attachment.lines} строк` : ""}
+              {attachment.mime || t("файл")} · {formatBytes(attachment.size)}
+              {attachment.lines ? ` · ${attachment.lines} ${t("строк")}` : ""}
             </span>
           </div>
           <div className="kh-attachment-modal-actions">
             {attachment.url ? (
               <a href={attachment.url} target="_blank" rel="noreferrer" download={attachment.name}>
-                Скачать
+                
+                {t("Скачать")}
               </a>
             ) : null}
-            <button type="button" onClick={onClose} aria-label="Закрыть">
+            <button type="button" onClick={onClose} aria-label={t("Закрыть")}>
               <X size={15} />
             </button>
           </div>
@@ -84,18 +86,20 @@ export default function AttachmentPreviewModal({ attachment, onClose }: Props) {
             <pre className="kh-attachment-preview-text">{attachment.text}</pre>
             {attachment.truncated ? (
               <p className="kh-attachment-preview-note">
-                Показано начало файла. После отправки Kova сохранит его целиком.
+                
+                {t("Показано начало файла. После отправки Kova сохранит его целиком.")}
               </p>
             ) : null}
           </>
         ) : (
           <div className="kh-attachment-empty">
             <FileText size={36} strokeWidth={1.2} />
-            <b>Предпросмотр недоступен</b>
-            <span>Этот формат можно передать агенту, но нельзя показать как текст.</span>
+            <b>{t("Предпросмотр недоступен")}</b>
+            <span>{t("Этот формат можно передать агенту, но нельзя показать как текст.")}</span>
             {attachment.url ? (
               <a href={attachment.url} target="_blank" rel="noreferrer">
-                Открыть файл
+                
+                {t("Открыть файл")}
               </a>
             ) : null}
           </div>

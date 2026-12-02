@@ -17,8 +17,8 @@ import { t } from "../lib/i18n";
 
 function formatDuration(value: number): string {
   if (!value) return "";
-  if (value < 1000) return `${value} мс`;
-  return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)} с`;
+  if (value < 1000) return `${value} ${t("мс")}`;
+  return `${(value / 1000).toFixed(value < 10000 ? 1 : 0)} ${t("с")}`;
 }
 
 function cleanStreaming(value: string): string {
@@ -135,7 +135,7 @@ type Props = {
 };
 
 function formatElapsed(seconds: number): string {
-  if (seconds < 60) return `${seconds} с`;
+  if (seconds < 60) return `${seconds} ${t("с")}`;
   const minutes = Math.floor(seconds / 60);
   return `${minutes}:${String(seconds % 60).padStart(2, "0")}`;
 }

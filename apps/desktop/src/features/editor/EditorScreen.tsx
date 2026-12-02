@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { t } from "../../lib/i18n";
 import {
   Code2,
   Download,
@@ -15,6 +14,7 @@ import {
 } from "../../lib/editorExtensions";
 import type { EditorExtension, EditorPack } from "../../lib/editorExtensions";
 import { EXTENSION_ICONS } from "../../lib/editorIcons";
+import { t } from "../../lib/i18n";
 
 type Props = {
   projectPath: string | null;

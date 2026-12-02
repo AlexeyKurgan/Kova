@@ -18,6 +18,7 @@ import { TASK_STATUS_LABELS } from "../lib/labels";
 import type { Task, TaskType } from "../lib/types";
 import TaskTypeIcon from "./TaskTypeIcon";
 import { taskModule } from "../lib/taskMeta";
+import { t } from "../lib/i18n";
 
 type ChainData = {
   title: string;
@@ -137,7 +138,7 @@ export default function TaskChain({ tasks, agents = {}, projectId, onOpenTask }:
               type: task.type,
               module: taskModule(task),
               agent: task.assigned_agent || agents[task.id] || task.role_id || "",
-              progress: total ? `${closed}/${total} критериев` : "без критериев",
+              progress: total ? `${closed}/${total} критериев` : t("без критериев"),
               taskId: task.id,
               done,
               artifact: task.artifacts[task.artifacts.length - 1]?.path ?? "",
@@ -201,8 +202,8 @@ export default function TaskChain({ tasks, agents = {}, projectId, onOpenTask }:
     return (
       <div className="kh-chain-empty">
         <GitBranch size={24} />
-        <b>Цепочка пока пустая</b>
-        <span>Создай задачу — она станет первым узлом потока проекта.</span>
+        <b>{t("Цепочка пока пустая")}</b>
+        <span>{t("Создай задачу — она станет первым узлом потока проекта.")}</span>
       </div>
     );
   }
@@ -210,18 +211,20 @@ export default function TaskChain({ tasks, agents = {}, projectId, onOpenTask }:
   return (
     <div className="kh-chain">
       <div className="kh-chain-toolbar">
-        <span>Перетаскивай карточки, чтобы разложить поток</span>
+        <span>{t("Перетаскивай карточки, чтобы разложить поток")}</span>
         <div>
           <button type="button" onClick={autoLayout}>
             <LayoutGrid size={13} />
-            Авто-раскладка
+            
+            {t("Авто-раскладка")}
           </button>
           <button
             type="button"
             onClick={() => void flowRef.current?.fitView({ padding: 0.18, duration: 250 })}
           >
             <Maximize2 size={13} />
-            Вписать
+            
+            {t("Вписать")}
           </button>
         </div>
       </div>
@@ -254,10 +257,10 @@ export default function TaskChain({ tasks, agents = {}, projectId, onOpenTask }:
         </ReactFlow>
       </div>
       <div className="kh-chain-legend">
-        <span><i className="is-done" /> Готово / Review</span>
-        <span><i className="is-working" /> В работе</span>
-        <span><i className="is-draft" /> Черновик / Блок</span>
-        <span>Клик по узлу открывает задачу</span>
+        <span><i className="is-done" />  {t("Готово / Review")}</span>
+        <span><i className="is-working" />  {t("В работе")}</span>
+        <span><i className="is-draft" />  {t("Черновик / Блок")}</span>
+        <span>{t("Клик по узлу открывает задачу")}</span>
       </div>
     </div>
   );

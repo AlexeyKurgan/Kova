@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal } from "@mantine/core";
 import { Check } from "lucide-react";
-import { t } from "../lib/i18n";
 import { getModelCatalog, updateProvider } from "../lib/coreClient";
 import type { ModelCatalogGroup, ProviderInfo } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -99,7 +99,7 @@ export default function AgentModelPicker({
       await updateProvider(provider.id, patch);
       onSaved();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить модель");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить модель"));
     } finally {
       setBusy(false);
     }

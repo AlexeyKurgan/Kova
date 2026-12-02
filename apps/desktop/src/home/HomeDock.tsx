@@ -25,6 +25,7 @@ import type {
   Section,
   Task,
 } from "../lib/types";
+import { uiLocale } from "../lib/format";
 
 function shortDate(value: string): string {
   const date = new Date(value);
@@ -35,9 +36,9 @@ function shortDate(value: string): string {
     date.getMonth() === now.getMonth() &&
     date.getFullYear() === now.getFullYear();
   if (sameDay) {
-    return date.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleTimeString(uiLocale(), { hour: "2-digit", minute: "2-digit" });
   }
-  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  return date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
 }
 
 function previewText(value: string, limit = 120): string {
@@ -178,7 +179,7 @@ export function ProjectPulse({
               {lastChat ? t("Продолжить") : t("Начать чат")}
             </Button>
             {lastChat ? (
-              <Tooltip label={`Новый чат (последний: ${lastChat.title})`}>
+              <Tooltip label={t("Новый чат (последний: {title})", { title: lastChat.title })}>
                 <ActionIcon
                   variant="default"
                   color="gray"
@@ -376,9 +377,9 @@ export function ChatSessions({
 
   const remove = async (chat: ChatSummary) => {
     const allowed = await confirm({
-      title: `Удалить чат «${chat.title}»?`,
-      message: "История сообщений удалится. Задача и ассеты останутся в проекте.",
-      confirmLabel: "Удалить",
+      title: t("Удалить чат «{title}»?", { title: chat.title }),
+      message: t("История сообщений удалится. Задача и ассеты останутся в проекте."),
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!allowed) return;
@@ -388,7 +389,7 @@ export function ChatSessions({
       await deleteChat(chat.id);
       onDeleted(chat.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить чат");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить чат"));
     } finally {
       setDeleting("");
     }

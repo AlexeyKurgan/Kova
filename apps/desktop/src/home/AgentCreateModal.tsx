@@ -11,6 +11,7 @@ import { KeyRound, Terminal } from "lucide-react";
 import { createProvider } from "../lib/coreClient";
 import { DEFAULT_API_MODELS } from "./providerDefaults";
 import type { ProviderCatalogItem, ProviderInfo } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Mode = "cli" | "api";
 
@@ -105,7 +106,7 @@ export default function AgentCreateModal({
   const isLocal =
     !!defaultApiUrl && /127\.0\.0\.1|localhost/i.test(defaultApiUrl);
   const title = preset
-    ? `Подключить ${preset.name}`
+    ? t("Подключить {name}", { name: preset.name })
     : isLocal
       ? "Локальная модель"
       : isApi
@@ -167,7 +168,7 @@ export default function AgentCreateModal({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось добавить провайдера",
+        err instanceof Error ? err.message : t("Не удалось добавить провайдера"),
       );
     } finally {
       setBusy(false);
@@ -189,34 +190,34 @@ export default function AgentCreateModal({
     >
       <Text className="kh-modal-hint">
         {isLocal
-          ? "Локальный endpoint без ключа: Ollama, LM Studio или другой OpenAI-совместимый сервер."
+          ? t("Локальный endpoint без ключа: Ollama, LM Studio или другой OpenAI-совместимый сервер.")
           : isApi
-            ? "Endpoint и ключ хранятся локально. После сохранения Kova загрузит список моделей."
-            : "Команда запускается в неинтерактивном режиме. Модели и флаги можно уточнить позже."}
+            ? t("Endpoint и ключ хранятся локально. После сохранения Kova загрузит список моделей.")
+            : t("Команда запускается в неинтерактивном режиме. Модели и флаги можно уточнить позже.")}
       </Text>
       {!isApi ? (
         <Text className="kh-cli-form-note">
-          Уже установил CLI, но Kova его не видит? Полностью перезапусти Kova —
-          PATH читается при старте. Кнопка «Обновить» PATH не обновляет.
+          
+          {t("Уже установил CLI, но Kova его не видит? Полностью перезапусти Kova — PATH читается при старте. Кнопка «Обновить» PATH не обновляет.")}
         </Text>
       ) : null}
 
       <div className="kh-agent-form">
         <div className="kh-form-row">
           <TextInput
-            label="Название"
+            label={t("Название")}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
             placeholder={
-              isApi ? "Например: DeepSeek API" : "Например: DeepSeek CLI"
+              isApi ? t("Например: DeepSeek API") : t("Например: DeepSeek CLI")
             }
             data-autofocus
           />
           <TextInput
-            label="Описание"
+            label={t("Описание")}
             value={description}
             onChange={(event) => setDescription(event.currentTarget.value)}
-            placeholder="Для чего этот провайдер"
+            placeholder={t("Для чего этот провайдер")}
           />
         </div>
 
@@ -224,8 +225,8 @@ export default function AgentCreateModal({
           <>
             <div className="kh-form-row">
               <Select
-                label="Формат API"
-                data={API_STYLES}
+                label={t("Формат API")}
+                data={API_STYLES.map((style) => ({ ...style, label: t(style.label) }))}
                 value={apiStyle}
                 allowDeselect={false}
                 onChange={(value) => value && setApiStyle(value)}
@@ -236,17 +237,17 @@ export default function AgentCreateModal({
                 }}
               />
               <TextInput
-                label={apiStyle === "azure" ? "Deployment" : "Модель API"}
+                label={apiStyle === "azure" ? "Deployment" : t("Модель API")}
                 value={apiModel}
                 onChange={(event) => setApiModel(event.currentTarget.value)}
                 placeholder={
                   apiStyle === "azure"
-                    ? "например: gpt-4o"
+                    ? t("например: gpt-4o")
                     : apiStyle === "bedrock"
                       ? "anthropic.claude-3-5-sonnet-20241022-v2:0"
                       : apiStyle === "vertex"
-                        ? "например: gemini-3.5-flash"
-                        : "например: gpt-4o-mini"
+                        ? t("например: gemini-3.5-flash")
+                        : t("например: gpt-4o-mini")
                 }
               />
             </div>
@@ -269,7 +270,7 @@ export default function AgentCreateModal({
                   placeholder="my-gcp-project"
                 />
                 <TextInput
-                  label="Регион"
+                  label={t("Регион")}
                   value={gcpRegion}
                   onChange={(event) => setGcpRegion(event.currentTarget.value)}
                   placeholder="us-central1"
@@ -288,13 +289,13 @@ export default function AgentCreateModal({
 
             {apiStyle !== "bedrock" ? (
               <TextInput
-                label="API-ключ"
+                label={t("API-ключ")}
                 type="password"
                 value={apiKey}
                 onChange={(event) => setApiKey(event.currentTarget.value)}
                 placeholder={
                   apiStyle === "vertex"
-                    ? "или задай GOOGLE_ACCESS_TOKEN"
+                    ? t("или задай GOOGLE_ACCESS_TOKEN")
                     : "sk-…"
                 }
               />
@@ -303,13 +304,13 @@ export default function AgentCreateModal({
             <div className="kh-agent-form-note">
               <KeyRound size={13} />
               <span>
-                Ключ шифруется Windows DPAPI и не возвращается через API. Для
-                локального endpoint ключ можно оставить пустым.
+                
+                {t("Ключ шифруется Windows DPAPI и не возвращается через API. Для локального endpoint ключ можно оставить пустым.")}
                 {preset?.id === "google" ? (
                   <>
                     {" "}
-                    Ключ Google AI Studio: aistudio.google.com/apikey. Для Gemini
-                    подойдёт модель <code>gemini-3.5-flash</code>.
+                    
+                    {t("Ключ Google AI Studio: aistudio.google.com/apikey. Для Gemini подойдёт модель")} <code>gemini-3.5-flash</code>.
                   </>
                 ) : null}
               </span>
@@ -319,20 +320,20 @@ export default function AgentCreateModal({
           <>
             <div className="kh-form-row">
               <TextInput
-                label="Команда запуска"
+                label={t("Команда запуска")}
                 value={command}
                 onChange={(event) => setCommand(event.currentTarget.value)}
-                placeholder="codex или полный путь к .exe/.cmd"
+                placeholder={t("codex или полный путь к .exe/.cmd")}
               />
               <TextInput
-                label="Модели через запятую"
+                label={t("Модели через запятую")}
                 value={models}
                 onChange={(event) => setModels(event.currentTarget.value)}
                 placeholder="gpt-5-codex, o3"
               />
             </div>
             <TextInput
-              label="Аргументы"
+              label={t("Аргументы")}
               value={args}
               onChange={(event) => setArgs(event.currentTarget.value)}
               placeholder={'exec --sandbox workspace-write "{prompt}"'}
@@ -340,34 +341,33 @@ export default function AgentCreateModal({
             <div className="kh-agent-form-note">
               <Terminal size={13} />
               <span>
-                {"{prompt}"} заменяется на текст задачи. Если плейсхолдера нет,
-                промпт добавится в конец.
+                {"{prompt}"}  {t("заменяется на текст задачи. Если плейсхолдера нет, промпт добавится в конец.")}
               </span>
             </div>
 
             <details className="kh-agent-form-advanced">
-              <summary>Дополнительно: безопасный режим и сессии</summary>
+              <summary>{t("Дополнительно: безопасный режим и сессии")}</summary>
               <TextInput
-                label="Безопасный режим (только чтение)"
+                label={t("Безопасный режим (только чтение)")}
                 value={readOnlyArgs}
                 onChange={(event) => setReadOnlyArgs(event.currentTarget.value)}
                 placeholder={'--sandbox read-only "{prompt}"'}
               />
               <TextInput
-                label="Продолжение сессии"
+                label={t("Продолжение сессии")}
                 value={resumeArgs}
                 onChange={(event) => setResumeArgs(event.currentTarget.value)}
                 placeholder={'exec resume {session} "{prompt}"'}
               />
               <div className="kh-form-row">
                 <TextInput
-                  label="ID сессии (regex)"
+                  label={t("ID сессии (regex)")}
                   value={sessionRegex}
                   onChange={(event) => setSessionRegex(event.currentTarget.value)}
                   placeholder={'"session_id"\\s*:\\s*"([^"]+)"'}
                 />
                 <Select
-                  label="Формат вывода"
+                  label={t("Формат вывода")}
                   data={["auto", "claude-json", "codex-jsonl", "jsonl-auto"]}
                   value={outputMode}
                   allowDeselect={false}
@@ -384,7 +384,7 @@ export default function AgentCreateModal({
 
         <div className="kh-form-row">
           <TextInput
-            label="Лимит, мин"
+            label={t("Лимит, мин")}
             type="number"
             min={1}
             max={7200}
@@ -394,20 +394,20 @@ export default function AgentCreateModal({
             }
           />
           <TextInput
-            label="Токены на запуск"
+            label={t("Токены на запуск")}
             type="number"
             min={0}
             value={String(budget)}
             onChange={(event) =>
               setBudget(Number(event.currentTarget.value) || 0)
             }
-            placeholder="0 — без лимита"
+            placeholder={t("0 — без лимита")}
           />
         </div>
 
         <Checkbox
           color="kova"
-          label="Сделать основным"
+          label={t("Сделать основным")}
           checked={setDefault}
           onChange={(event) => setSetDefault(event.currentTarget.checked)}
         />
@@ -417,7 +417,8 @@ export default function AgentCreateModal({
 
       <div className="kh-modal-actions">
         <Button variant="default" onClick={onClose} disabled={busy}>
-          Отмена
+          
+          {t("Отмена")}
         </Button>
         <Button
           color="kova"
@@ -425,7 +426,8 @@ export default function AgentCreateModal({
           disabled={!canSubmit}
           onClick={() => void submit()}
         >
-          Добавить
+          
+          {t("Добавить")}
         </Button>
       </div>
     </Modal>

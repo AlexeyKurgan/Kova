@@ -489,8 +489,8 @@ export default function PackagesScreen({
 
       {initialQuery ? (
         <p className="pkg-focus-note">
-          Фильтр: «{initialQuery}». MCP-серверы подключаются пакетами с типом
-          MCP — установленный пакет появится в этом списке.
+          
+          {t("Фильтр: «")}{initialQuery}{t("». MCP-серверы подключаются пакетами с типом MCP — установленный пакет появится в этом списке.")}
         </p>
       ) : null}
 
@@ -594,7 +594,7 @@ export default function PackagesScreen({
                       <div className="pkg-title">
                         <b>{item.name}</b>
                         <small>
-                          {TYPE_LABELS[item.type] ?? item.type} · {item.author} ·{" "}
+                          {t(TYPE_LABELS[item.type] ?? item.type)} · {item.author} ·{" "}
                           {item.version}
                         </small>
                       </div>
@@ -604,7 +604,7 @@ export default function PackagesScreen({
                       </span>
                     </div>
 
-                    <p className="pkg-description">{item.description}</p>
+                    <p className="pkg-description">{t(item.description)}</p>
 
                     <div className="pkg-engines">
                       {item.engines.slice(0, 6).map((value) => (
@@ -729,7 +729,7 @@ export default function PackagesScreen({
                       </span>
                     </div>
 
-                    <p className="pkg-description">{item.description}</p>
+                    <p className="pkg-description">{t(item.description)}</p>
 
                     <div className="pkg-engines">
                       {item.engines.slice(0, 6).map((value) => (
@@ -758,7 +758,7 @@ export default function PackagesScreen({
                               ? " is-partial"
                               : ""
                         }`}
-                        title={item.engine_info.message}
+                        title={t(item.engine_info.message)}
                       >
                         <i />
                         <b>

@@ -5,7 +5,7 @@ import type {
   TaskStatus,
   TaskType,
 } from "./types";
-import { t } from "./i18n";
+import { t } from "../lib/i18n";
 
 function translated<T extends Record<string, string>>(values: T): T {
   return new Proxy(values, {

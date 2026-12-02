@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { t } from "../lib/i18n";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -42,6 +41,7 @@ import type {
   TeamSpaceKind,
   TeamStatus,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   onChanged: () => void;
@@ -104,7 +104,7 @@ export default function TeamScreen({ onChanged }: Props) {
         setHistory([]);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить команду");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить команду"));
     } finally {
       setLoading(false);
     }
@@ -135,10 +135,10 @@ export default function TeamScreen({ onChanged }: Props) {
         member: member.trim() || undefined,
       });
       setToken("");
-      setNotice("Пространство подключено.");
+      setNotice(t("Пространство подключено."));
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось подключиться");
+      setError(err instanceof Error ? err.message : t("Не удалось подключиться"));
     } finally {
       setBusy("");
     }
@@ -154,11 +154,11 @@ export default function TeamScreen({ onChanged }: Props) {
       setStatus(value.space);
       setNotice(
         value.bundles.length
-          ? `Новых срезов: ${value.bundles.length}`
-          : "Новых изменений нет.",
+          ? t("Новых срезов: {count}", { count: value.bundles.length })
+          : t("Новых изменений нет."),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось проверить изменения");
+      setError(err instanceof Error ? err.message : t("Не удалось проверить изменения"));
     } finally {
       setBusy("");
     }
@@ -179,7 +179,7 @@ export default function TeamScreen({ onChanged }: Props) {
       }
       setResolutions(defaults);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось открыть изменения");
+      setError(err instanceof Error ? err.message : t("Не удалось открыть изменения"));
     } finally {
       setBusy("");
     }
@@ -191,7 +191,7 @@ export default function TeamScreen({ onChanged }: Props) {
       (row) => row.conflict && !resolutions[row.path],
     );
     if (unresolved.length) {
-      setError("Выбери версию для каждого конфликта.");
+      setError(t("Выбери версию для каждого конфликта."));
       return;
     }
     setBusy("apply");
@@ -199,14 +199,14 @@ export default function TeamScreen({ onChanged }: Props) {
     try {
       const value = await applyTeamBundle(preview.bundle.id, resolutions);
       setNotice(
-        `Применено: ${value.written} файлов, удалено: ${value.deleted}.`,
+        t("Применено: {written} файлов, удалено: {deleted}.", { written: value.written, deleted: value.deleted }),
       );
       setPreview(null);
       setSelectedBundle("");
       onChanged();
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось применить изменения");
+      setError(err instanceof Error ? err.message : t("Не удалось применить изменения"));
     } finally {
       setBusy("");
     }
@@ -221,11 +221,11 @@ export default function TeamScreen({ onChanged }: Props) {
       const value = await publishTeam(message.trim());
       setMessage("");
       setNotice(
-        `Опубликовано: ${value.bundle.files} файлов, ${formatBytes(value.bundle.bytes)}.`,
+        t("Опубликовано: {files} файлов, {size}.", { files: value.bundle.files, size: formatBytes(value.bundle.bytes) }),
       );
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось опубликовать");
+      setError(err instanceof Error ? err.message : t("Не удалось опубликовать"));
     } finally {
       setBusy("");
     }
@@ -238,9 +238,9 @@ export default function TeamScreen({ onChanged }: Props) {
     try {
       const value = await setTeamMember(memberDraft.trim());
       setStatus(value);
-      setNotice("Имя участника сохранено.");
+      setNotice(t("Имя участника сохранено."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить имя");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить имя"));
     } finally {
       setBusy("");
     }
@@ -249,10 +249,10 @@ export default function TeamScreen({ onChanged }: Props) {
   const disconnect = async () => {
     if (busy) return;
     const ok = await confirm({
-      title: "Отключить командное пространство?",
-      message: "Локальный проект останется на месте.",
-      details: ["Публикация и получение изменений станут недоступны."],
-      confirmLabel: "Отключить",
+      title: t("Отключить командное пространство?"),
+      message: t("Локальный проект останется на месте."),
+      details: [t("Публикация и получение изменений станут недоступны.")],
+      confirmLabel: t("Отключить"),
       danger: true,
     });
     if (!ok) return;
@@ -264,7 +264,7 @@ export default function TeamScreen({ onChanged }: Props) {
       setPreview(null);
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось отключиться");
+      setError(err instanceof Error ? err.message : t("Не удалось отключиться"));
     } finally {
       setBusy("");
     }
@@ -273,9 +273,9 @@ export default function TeamScreen({ onChanged }: Props) {
   const rollback = async () => {
     if (busy) return;
     const ok = await confirm({
-      title: "Откатить последнее применение?",
-      message: "Файлы вернутся к состоянию до применения среза.",
-      confirmLabel: "Откатить",
+      title: t("Откатить последнее применение?"),
+      message: t("Файлы вернутся к состоянию до применения среза."),
+      confirmLabel: t("Откатить"),
       danger: true,
     });
     if (!ok) return;
@@ -283,12 +283,12 @@ export default function TeamScreen({ onChanged }: Props) {
     try {
       const value = await rollbackTeam();
       setNotice(
-        `Откат готов: восстановлено ${value.restored}, удалено ${value.removed}.`,
+        t("Откат готов: восстановлено {restored}, удалено {removed}.", { restored: value.restored, removed: value.removed }),
       );
       onChanged();
       await refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось откатить");
+      setError(err instanceof Error ? err.message : t("Не удалось откатить"));
     } finally {
       setBusy("");
     }
@@ -307,7 +307,7 @@ export default function TeamScreen({ onChanged }: Props) {
             <Users size={13} />
             {t("КОМАНДНОЕ ПРОСТРАНСТВО")}
           </span>
-          <h1>{t("Команда")}</h1>
+          <h1>{t("Команда проекта")}</h1>
           <p>
             {t("Общая папка или Git-ветка для срезов проекта. Изменения приходят списком файлов, с конфликтами и откатом.")}
           </p>
@@ -444,7 +444,7 @@ export default function TeamScreen({ onChanged }: Props) {
             {kind === "git" ? (
               <>
                 <label>
-                  <span>Ветка</span>
+                  <span>{t("Ветка")}</span>
                   <input
                     value={branch}
                     onChange={(event) => setBranch(event.currentTarget.value)}
@@ -453,13 +453,13 @@ export default function TeamScreen({ onChanged }: Props) {
                   />
                 </label>
                 <label>
-                  <span>Токен доступа</span>
+                  <span>{t("Токен доступа")}</span>
                   <input
                     value={token}
                     onChange={(event) => setToken(event.currentTarget.value)}
                     type="password"
                     autoComplete="off"
-                    placeholder="необязательно"
+                    placeholder={t("необязательно")}
                   />
                 </label>
               </>
@@ -469,7 +469,7 @@ export default function TeamScreen({ onChanged }: Props) {
           <p className="kh-team-hint">
             {kind === "folder"
               ? t("Подойдёт OneDrive, Dropbox, NAS или сетевая папка. Файлы не покидают выбранное хранилище.")
-              : "Kova хранит срезы на отдельной ветке и не трогает основную историю проекта."}
+              : t("Kova хранит срезы на отдельной ветке и не трогает основную историю проекта.")}
           </p>
 
           <Button
@@ -494,27 +494,28 @@ export default function TeamScreen({ onChanged }: Props) {
                 )}
               </span>
               <div>
-                <b>{status.space?.name ?? "Пространство"}</b>
+                <b>{status.space?.name ?? t("Пространство")}</b>
                 <span>{status.space?.location}</span>
               </div>
               <span className="kh-team-connected">
                 <CheckCircle2 size={12} />
-                подключено
+                
+                {t("подключено")}
               </span>
             </div>
             <div className="kh-team-pills">
               <span>{status.identity.member}</span>
-              <span>{status.applied ?? 0} срезов</span>
-              <span>{status.base_files ?? 0} файлов</span>
+              <span>{status.applied ?? 0}  {t("срезов")}</span>
+              <span>{status.base_files ?? 0}  {t("файлов")}</span>
               {status.last_apply_at ? (
-                <span>обновлено {formatDate(status.last_apply_at)}</span>
+                <span>{t("обновлено")} {formatDate(status.last_apply_at)}</span>
               ) : null}
             </div>
             <div className="kh-team-member">
               <input
                 value={memberDraft}
                 onChange={(event) => setMemberDraft(event.currentTarget.value)}
-                placeholder="Имя участника"
+                placeholder={t("Имя участника")}
                 maxLength={60}
               />
               <Button
@@ -523,7 +524,8 @@ export default function TeamScreen({ onChanged }: Props) {
                 loading={busy === "member"}
                 onClick={() => void saveMember()}
               >
-                Сохранить имя
+                
+                {t("Сохранить имя")}
               </Button>
             </div>
 
@@ -531,7 +533,7 @@ export default function TeamScreen({ onChanged }: Props) {
               <input
                 value={message}
                 onChange={(event) => setMessage(event.currentTarget.value)}
-                placeholder="Сообщение к срезу…"
+                placeholder={t("Сообщение к срезу…")}
                 maxLength={200}
               />
               <Button
@@ -541,20 +543,21 @@ export default function TeamScreen({ onChanged }: Props) {
                 leftSection={<Send size={13} />}
                 loading={busy === "publish"}
               >
-                Опубликовать
+                
+                {t("Опубликовать")}
               </Button>
             </form>
           </section>
 
           <section className="kh-team-incoming">
             <div className="kh-review-section-head">
-              <h3>Входящие срезы</h3>
+              <h3>{t("Входящие срезы")}</h3>
               <span>{incoming.length}</span>
             </div>
             {incoming.length === 0 ? (
               <div className="kh-team-empty">
                 <CheckCircle2 size={18} />
-                <span>Новых изменений нет.</span>
+                <span>{t("Новых изменений нет.")}</span>
               </div>
             ) : (
               <div className="kh-team-bundles">
@@ -571,10 +574,10 @@ export default function TeamScreen({ onChanged }: Props) {
                       <FilePlus2 size={14} />
                     </span>
                     <span>
-                      <b>{bundle.message || "Срез проекта"}</b>
+                      <b>{bundle.message || t("Срез проекта")}</b>
                       <small>
                         {bundle.author} · {formatDate(bundle.created_at)} ·{" "}
-                        {bundle.files} файлов
+                        {bundle.files}  {t("файлов")}
                       </small>
                     </span>
                     {busy === `preview-${bundle.id}` ? (
@@ -590,20 +593,20 @@ export default function TeamScreen({ onChanged }: Props) {
             )}
 
             <div className="kh-review-section-head">
-              <h3>История</h3>
+              <h3>{t("История")}</h3>
               <span>{history.length}</span>
             </div>
             <div className="kh-team-history">
               {history.slice(0, 12).map((row) => (
                 <div key={row.id}>
-                  <span>{row.action === "publish" ? "Публикация" : "Применено"}</span>
+                  <span>{row.action === "publish" ? t("Публикация") : t("Применено")}</span>
                   <b>{row.message || "—"}</b>
                   <small>
-                    {row.author} · {formatDate(row.at)} · {row.files} файлов
+                    {row.author} · {formatDate(row.at)} · {row.files}  {t("файлов")}
                   </small>
                 </div>
               ))}
-              {!history.length ? <small>История пока пуста.</small> : null}
+              {!history.length ? <small>{t("История пока пуста.")}</small> : null}
             </div>
           </section>
         </div>
@@ -615,7 +618,7 @@ export default function TeamScreen({ onChanged }: Props) {
           setPreview(null);
           setSelectedBundle("");
         }}
-        title={preview?.bundle.message || "Входящий срез"}
+        title={preview?.bundle.message || t("Входящий срез")}
         centered
         size="xl"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -623,20 +626,20 @@ export default function TeamScreen({ onChanged }: Props) {
         {!preview ? (
           <div className="kh-assets-empty">
             <Loader2 size={18} className="kh-spin" />
-            <span>Сравниваю файлы…</span>
+            <span>{t("Сравниваю файлы…")}</span>
           </div>
         ) : (
           <div className="kh-team-preview">
             <div className="kh-team-preview-meta">
               <span>{preview.bundle.author}</span>
-              <span>{preview.changes.length} файлов</span>
-              <span>{preview.stats.added} добавлено</span>
-              <span>{preview.stats.modified} изменено</span>
-              <span>{preview.stats.deleted} удалено</span>
+              <span>{preview.changes.length}  {t("файлов")}</span>
+              <span>{preview.stats.added}  {t("добавлено")}</span>
+              <span>{preview.stats.modified}  {t("изменено")}</span>
+              <span>{preview.stats.deleted}  {t("удалено")}</span>
               {conflictCount ? (
                 <span className="is-conflict">
                   <AlertTriangle size={12} />
-                  {conflictCount} конфликтов
+                  {conflictCount}  {t("конфликтов")}
                 </span>
               ) : null}
             </div>
@@ -652,7 +655,7 @@ export default function TeamScreen({ onChanged }: Props) {
                   >
                     <Icon size={12} />
                     <span>{change.path}</span>
-                    <small>{CHANGE_LABELS[change.status]}</small>
+                    <small>{t(CHANGE_LABELS[change.status])}</small>
                     {change.conflict ? (
                       <div className="kh-team-resolution">
                         <button
@@ -667,7 +670,8 @@ export default function TeamScreen({ onChanged }: Props) {
                             }))
                           }
                         >
-                          Локальная
+                          
+                          {t("Локальная")}
                         </button>
                         <button
                           type="button"
@@ -681,7 +685,8 @@ export default function TeamScreen({ onChanged }: Props) {
                             }))
                           }
                         >
-                          Из среза
+                          
+                          {t("Из среза")}
                         </button>
                       </div>
                     ) : null}
@@ -698,7 +703,8 @@ export default function TeamScreen({ onChanged }: Props) {
                   setSelectedBundle("");
                 }}
               >
-                Закрыть
+                
+                {t("Закрыть")}
               </Button>
               <Button
                 color="kova"
@@ -707,7 +713,8 @@ export default function TeamScreen({ onChanged }: Props) {
                 disabled={!preview.can_apply}
                 onClick={() => void apply()}
               >
-                Применить срез
+                
+                {t("Применить срез")}
               </Button>
             </div>
           </div>

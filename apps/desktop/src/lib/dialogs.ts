@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 type DialogResult = string | string[] | null;
 
 type DialogModule = {
@@ -14,7 +16,7 @@ async function loadDialog(): Promise<DialogModule | null> {
   }
 }
 
-export async function pickFolder(title = "Выбрать папку"): Promise<string | null> {
+export async function pickFolder(title = t("Выбрать папку")): Promise<string | null> {
   const dialog = await loadDialog();
   if (!dialog) return null;
   const selected = await dialog.open({ directory: true, multiple: false, title });
@@ -31,19 +33,19 @@ export async function pickFile(
     directory: false,
     multiple: false,
     title,
-    filters: [{ name: "Файлы", extensions }],
+    filters: [{ name: t("Файлы"), extensions }],
   });
   return typeof selected === "string" ? selected : null;
 }
 
-export async function pickImage(title = "Выбрать обложку"): Promise<string | null> {
+export async function pickImage(title = t("Выбрать обложку")): Promise<string | null> {
   const dialog = await loadDialog();
   if (!dialog) return null;
   const selected = await dialog.open({
     directory: false,
     multiple: false,
     title,
-    filters: [{ name: "Изображения", extensions: ["png", "jpg", "jpeg", "webp"] }],
+    filters: [{ name: t("Изображения"), extensions: ["png", "jpg", "jpeg", "webp"] }],
   });
   return typeof selected === "string" ? selected : null;
 }
@@ -75,7 +77,7 @@ export async function pickFiles(
     directory: false,
     multiple: true,
     title,
-    filters: extensions.length ? [{ name: "Файлы", extensions }] : undefined,
+    filters: extensions.length ? [{ name: t("Файлы"), extensions }] : undefined,
   });
   if (Array.isArray(selected)) return selected;
   return typeof selected === "string" ? [selected] : [];

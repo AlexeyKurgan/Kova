@@ -39,6 +39,7 @@ import type {
   Task,
   TaskType,
 } from "../lib/types";
+import { uiLocale } from "../lib/format";
 
 type Props = {
   project: ProjectResponse;
@@ -84,7 +85,7 @@ const TYPE_OPTIONS = TASK_TYPES.map((value) => ({
 function shortDate(value: string): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  return date.toLocaleDateString(uiLocale(), { day: "numeric", month: "short" });
 }
 
 function taskDepths(tasks: Task[]): Record<string, number> {
@@ -210,7 +211,7 @@ export default function TasksScreen({
     try {
       setTrash(await listTrashTasks());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить корзину");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить корзину"));
     } finally {
       setTrashBusy("");
     }
@@ -218,10 +219,10 @@ export default function TasksScreen({
 
   const remove = async (task: Task) => {
     const allowed = await confirm({
-      title: `Удалить «${task.title}»?`,
-      message: "Задача переместится в корзину. Ассеты и файлы не удаляются.",
-      details: ["Восстановить задачу можно из корзины."],
-      confirmLabel: "Удалить",
+      title: t("Удалить «{title}»?", { title: task.title }),
+      message: t("Задача переместится в корзину. Ассеты и файлы не удаляются."),
+      details: [t("Восстановить задачу можно из корзины.")],
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!allowed) return;
@@ -231,7 +232,7 @@ export default function TasksScreen({
       await deleteTask(task.id);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить задачу"));
     } finally {
       setDeleting("");
     }
@@ -245,7 +246,7 @@ export default function TasksScreen({
       await loadTrash();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось восстановить задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось восстановить задачу"));
     } finally {
       setTrashBusy("");
     }
@@ -253,9 +254,9 @@ export default function TasksScreen({
 
   const purge = async (task: Task) => {
     const allowed = await confirm({
-      title: `Удалить «${task.title}» навсегда?`,
-      message: "Задачу нельзя будет восстановить. Ассеты и файлы останутся в проекте.",
-      confirmLabel: "Удалить навсегда",
+      title: t("Удалить «{title}» навсегда?", { title: task.title }),
+      message: t("Задачу нельзя будет восстановить. Ассеты и файлы останутся в проекте."),
+      confirmLabel: t("Удалить навсегда"),
       danger: true,
     });
     if (!allowed) return;
@@ -265,7 +266,7 @@ export default function TasksScreen({
       await purgeTask(task.id);
       await loadTrash();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить задачу навсегда");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить задачу навсегда"));
     } finally {
       setTrashBusy("");
     }
@@ -291,7 +292,7 @@ export default function TasksScreen({
       onChanged();
       onOpenTask(task.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
     } finally {
       setBusy(false);
     }
@@ -330,7 +331,7 @@ export default function TasksScreen({
         >
           <span className={`kh-task-status is-${task.status}`}>
             <i />
-            {TASK_STATUS_LABELS[task.status]}
+            {t(TASK_STATUS_LABELS[task.status])}
           </span>
           <span className="kh-task-main">
             <b className="kh-task-title">
@@ -346,11 +347,11 @@ export default function TasksScreen({
                 </span>
               ) : null}
             </b>
-            <small>{task.goal || "Цель не задана"}</small>
+            <small>{task.goal || t("Цель не задана")}</small>
             <span className="kh-task-row-meta">
-              {TASK_TYPE_LABELS[task.type]}
+              {t(TASK_TYPE_LABELS[task.type])}
               {task.type !== "design" && task.type !== "document"
-                ? ` · ${ENGINE_LABELS[task.engine]}`
+                ? ` · ${t(ENGINE_LABELS[task.engine])}`
                 : ""}
               {task.next_step ? ` · ${task.next_step}` : ""}
             </span>
@@ -367,7 +368,7 @@ export default function TasksScreen({
                     "criterion",
                     "criteria",
                   )}`
-                : "Без критериев"}
+                : t("Без критериев")}
             </small>
           </span>
           <span className="kh-task-updated">{shortDate(task.updated_at)}</span>
@@ -376,8 +377,8 @@ export default function TasksScreen({
         <button
           type="button"
           className="kh-task-row-delete"
-          title="Удалить задачу"
-          aria-label={`Удалить задачу «${task.title}»`}
+          title={t("Удалить задачу")}
+          aria-label={t("Удалить задачу «{title}»", { title: task.title })}
           disabled={deleting === task.id}
           onClick={() => void remove(task)}
         >
@@ -481,7 +482,7 @@ export default function TasksScreen({
           <option value="all">{t("Все статусы")}</option>
           {STATUS_OPTIONS.map((option) => (
             <option value={option.value} key={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
@@ -489,7 +490,7 @@ export default function TasksScreen({
           <option value="all">{t("Все типы")}</option>
           {TYPE_OPTIONS.map((option) => (
             <option value={option.value} key={option.value}>
-              {option.label}
+              {t(option.label)}
             </option>
           ))}
         </select>
@@ -596,7 +597,7 @@ export default function TasksScreen({
           />
           <Select
             label={t("Тип")}
-            data={TYPE_OPTIONS}
+            data={TYPE_OPTIONS.map((option) => ({ ...option, label: t(option.label) }))}
             value={draft.type}
             allowDeselect={false}
             onChange={(value) =>
@@ -631,7 +632,7 @@ export default function TasksScreen({
             onChange={(event) =>
               setDraft((value) => ({ ...value, criteria: event.currentTarget.value }))
             }
-            placeholder={"≤ 8 000 треугольников\nОдин материал\nГотово к импорту"}
+            placeholder={t("≤ 8 000 треугольников\nОдин материал\nГотово к импорту")}
           />
           {error ? <div className="kh-task-form-error">{error}</div> : null}
           <div className="kh-modal-actions">
@@ -681,8 +682,8 @@ export default function TasksScreen({
                 <span className="kh-trash-copy">
                   <b>{task.title}</b>
                   <small>
-                    {TASK_TYPE_LABELS[task.type]} ·{" "}
-                    {task.deleted_at ? shortDate(task.deleted_at) : "удалена"}
+                    {t(TASK_TYPE_LABELS[task.type])} ·{" "}
+                    {task.deleted_at ? shortDate(task.deleted_at) : t("удалена")}
                   </small>
                 </span>
                 <Button

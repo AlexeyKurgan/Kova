@@ -3,6 +3,8 @@ import { Button, Loader, Modal, Text } from "@mantine/core";
 import { ExternalLink, Gauge, RefreshCw } from "lucide-react";
 import { getProviderLimits } from "../../lib/coreClient";
 import type { ProviderInfo, ProviderLimits } from "../../lib/types";
+import { t } from "../../lib/i18n";
+import { uiLocale } from "../../lib/format";
 
 type Props = {
   opened: boolean;
@@ -13,7 +15,7 @@ type Props = {
 
 function number(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
-  return value.toLocaleString("ru-RU");
+  return value.toLocaleString(uiLocale());
 }
 
 function percent(used: number | null | undefined, limit: number | null | undefined) {
@@ -64,7 +66,7 @@ function RateRow({
         </div>
       ) : null}
       {window.reset ? (
-        <div className="kh-limits-sub">Сброс: {window.reset}</div>
+        <div className="kh-limits-sub">{t("Сброс:")} {window.reset}</div>
       ) : null}
     </div>
   );
@@ -93,7 +95,7 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
       .then(setData)
       .catch((err) => {
         setData(null);
-        setError(err instanceof Error ? err.message : "Не удалось загрузить лимиты");
+        setError(err instanceof Error ? err.message : t("Не удалось загрузить лимиты"));
       })
       .finally(() => setLoading(false));
   };
@@ -117,7 +119,7 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Лимиты и расход"
+      title={t("Лимиты и расход")}
       centered
       size="md"
       classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -129,7 +131,7 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
           </span>
           <div>
             <b>{provider.name}</b>
-            <small>{data?.model || model || "Модель не выбрана"}</small>
+            <small>{data?.model || model || t("Модель не выбрана")}</small>
           </div>
           <Button
             variant="subtle"
@@ -138,7 +140,8 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
             loading={loading}
             onClick={load}
           >
-            Обновить
+            
+            {t("Обновить")}
           </Button>
         </div>
 
@@ -147,7 +150,7 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
         {loading && !data ? (
           <div className="kh-limits-loading">
             <Loader size="sm" color="kova" />
-            <span>Собираю лимиты…</span>
+            <span>{t("Собираю лимиты…")}</span>
           </div>
         ) : null}
 
@@ -155,27 +158,27 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
           <>
             <section className="kh-limits-card">
               <div className="kh-limits-row">
-                <span>В Kova</span>
-                <b>{number(data.local.used)} токенов</b>
+                <span>{t("В Kova")}</span>
+                <b>{number(data.local.used)}  {t("токенов")}</b>
               </div>
               <div className="kh-limits-sub">
-                <span>Чаты: {number(data.local.chat_tokens)}</span>
-                <span>Запуски: {number(data.local.run_tokens)}</span>
-                <span>Сессий: {number(data.local.chats)}</span>
+                <span>{t("Чаты:")} {number(data.local.chat_tokens)}</span>
+                <span>{t("Запуски:")} {number(data.local.run_tokens)}</span>
+                <span>{t("Сессий:")} {number(data.local.chats)}</span>
               </div>
               <Text className="kh-limits-note">
-                Это реальный локальный расход Kova. Провайдерские лимиты могут
-                считаться отдельно.
+                
+                {t("Это реальный локальный расход Kova. Провайдерские лимиты могут считаться отдельно.")}
               </Text>
             </section>
 
             <section className="kh-limits-card">
               <div className="kh-limits-row">
-                <span>Бюджет проекта</span>
+                <span>{t("Бюджет проекта")}</span>
                 <b>
                   {data.project.budget > 0
                     ? `${number(data.project.used)} / ${number(data.project.budget)}`
-                    : "не задан"}
+                    : t("не задан")}
                 </b>
               </div>
               {data.project.budget > 0 ? (
@@ -187,28 +190,29 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
                     />
                   </div>
                   <div className="kh-limits-sub">
-                    <span>Осталось: {number(data.project.remaining)}</span>
-                    <span>{budgetPercent ?? 0}% использовано</span>
+                    <span>{t("Осталось:")} {number(data.project.remaining)}</span>
+                    <span>{budgetPercent ?? 0}{t("% использовано")}</span>
                   </div>
                 </>
               ) : (
                 <Text className="kh-limits-note">
-                  Бюджет не задан. Его можно установить в разделе «Агенты → Использование».
+                  
+                  {t("Бюджет не задан. Его можно установить в разделе «Агенты → Использование».")}
                 </Text>
               )}
             </section>
 
             <section className="kh-limits-card">
               <div className="kh-limits-row">
-                <span>{remote?.label || "Лимит провайдера"}</span>
+                <span>{remote?.label || t("Лимит провайдера")}</span>
                 <b>
                   {remote?.kind === "openrouter" && remote.limit
                     ? `${number(remote.used ?? 0)} / ${number(remote.limit)}`
                     : remote?.kind === "openrouter"
-                      ? `${number(remote.used ?? 0)} использовано`
+                      ? t("{count} использовано", { count: number(remote.used ?? 0) })
                       : remote?.kind === "headers"
-                        ? "из последнего ответа"
-                        : "нет данных"}
+                        ? t("из последнего ответа")
+                        : t("нет данных")}
                 </b>
               </div>
               {remotePercent !== null ? (
@@ -218,15 +222,15 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
               ) : null}
               {remote?.kind === "openrouter" && remote.limit ? (
                 <div className="kh-limits-sub">
-                  <span>Осталось: {number(remote.remaining)}</span>
-                  <span>{remote.free ? "free tier" : "платный ключ"}</span>
+                  <span>{t("Осталось:")} {number(remote.remaining)}</span>
+                  <span>{remote.free ? "free tier" : t("платный ключ")}</span>
                 </div>
               ) : null}
               {remote?.kind === "deepseek" && Array.isArray(remote.balances) ? (
                 <div className="kh-limits-balances">
                   {remote.balances.map((item, index) => (
                     <div key={index}>
-                      <span>{String(item.currency || "Баланс")}</span>
+                      <span>{String(item.currency || t("Баланс"))}</span>
                       <b>{String(item.total_balance ?? "—")}</b>
                     </div>
                   ))}
@@ -234,13 +238,14 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
               ) : null}
               {remote?.kind === "headers" && observed ? (
                 <div className="kh-limits-rates">
-                  <RateRow label="Запросы" window={observed.requests ?? {}} />
-                  <RateRow label="Токены" window={observed.tokens ?? {}} />
-                  <RateRow label="Input-токены" window={observed.input_tokens ?? {}} />
-                  <RateRow label="Output-токены" window={observed.output_tokens ?? {}} />
+                  <RateRow label={t("Запросы")} window={observed.requests ?? {}} />
+                  <RateRow label={t("Токены")} window={observed.tokens ?? {}} />
+                  <RateRow label={t("Input-токены")} window={observed.input_tokens ?? {}} />
+                  <RateRow label={t("Output-токены")} window={observed.output_tokens ?? {}} />
                   {observed.at ? (
                     <div className="kh-limits-sub">
-                      Обновлено: {new Date(observed.at).toLocaleString("ru-RU")}
+                      
+                      {t("Обновлено:")} {new Date(observed.at).toLocaleString(uiLocale())}
                     </div>
                   ) : null}
                 </div>
@@ -252,12 +257,12 @@ export default function ChatLimitsModal({ opened, provider, model, onClose }: Pr
             {cli ? (
               <section className="kh-limits-card">
                 <div className="kh-limits-row">
-                  <span>5-часовое окно подписки</span>
-                  <b>нет данных от CLI</b>
+                  <span>{t("5-часовое окно подписки")}</span>
+                  <b>{t("нет данных от CLI")}</b>
                 </div>
                 <div className="kh-limits-row">
-                  <span>Недельный лимит</span>
-                  <b>нет данных от CLI</b>
+                  <span>{t("Недельный лимит")}</span>
+                  <b>{t("нет данных от CLI")}</b>
                 </div>
                 <Text className="kh-limits-note">{data.note}</Text>
               </section>

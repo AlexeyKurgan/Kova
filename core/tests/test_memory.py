@@ -106,3 +106,24 @@ def test_memory_uses_sqlite_index(client: TestClient, tmp_path: Path) -> None:
     with sqlite3.connect(index) as connection:
         after = connection.execute("SELECT COUNT(*) FROM docs").fetchone()[0]
     assert after > before
+
+
+def test_memory_brief_english(client: TestClient) -> None:
+    client.post("/tasks", json={"title": "English brief task", "goal": "Check brief"})
+    data = client.get(
+        "/memory/project",
+        headers={"X-Kova-Language": "en"},
+    ).json()
+    assert data["brief"].startswith("# Project Brief")
+    assert "## State" in data["brief"]
+    assert "## Modules" in data["brief"]
+
+def test_memory_brief_ukrainian(client: TestClient) -> None:
+    client.post("/tasks", json={"title": "Ukrainian brief task", "goal": "Check brief"})
+    data = client.get(
+        "/memory/project",
+        headers={"X-Kova-Language": "uk"},
+    ).json()
+    assert data["brief"].startswith("# Бриф проєкту")
+    assert "## Стан" in data["brief"]
+    assert "## Модулі" in data["brief"]

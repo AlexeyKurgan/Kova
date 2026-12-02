@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { t } from "../lib/i18n";
 import { Button, Modal, Select } from "@mantine/core";
 import {
   Bot,
@@ -19,7 +18,7 @@ import {
   getProjectMemory,
   getProjectRecap,
 } from "../lib/coreClient";
-import { formatDate } from "../lib/format";
+import { formatDate, uiLocale } from "../lib/format";
 import { renderMarkdown } from "../lib/markdown";
 import type {
   ContextPack,
@@ -28,6 +27,7 @@ import type {
   ProjectMemory,
   ProjectResponse,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   project: ProjectResponse;
@@ -65,7 +65,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
         if (first) setImpactTask(first.id);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить память проекта");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить память проекта"));
     } finally {
       setLoading(false);
     }
@@ -124,7 +124,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
       const result = await getProjectRecap(30);
       setRecap(result.text);
     } catch (err) {
-      setRecap(err instanceof Error ? err.message : "Не удалось собрать recap");
+      setRecap(err instanceof Error ? err.message : t("Не удалось собрать recap"));
     }
   };
 
@@ -143,7 +143,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
         </div>
         <div className="kh-memory-head-actions">
           <Button variant="default" leftSection={<Clipboard size={14} />} onClick={() => void openRecap()}>
-            Recap
+            {t("Recap")}
           </Button>
           <Button
             variant="default"
@@ -245,7 +245,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                     onClick={() => onOpenFile(file.path)}
                   >
                     <span>{file.path}</span>
-                    <small>{Math.max(1, Math.round(file.size / 1024))} КБ</small>
+                    <small>{Math.max(1, Math.round(file.size / 1024))}  {t("КБ")}</small>
                   </button>
                 ))}
                 {!index?.total ? (
@@ -309,7 +309,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                 </h2>
                 <span>
                   {pack?.estimated_tokens
-                    ? `~${pack.estimated_tokens.toLocaleString("ru-RU")} токенов`
+                    ? t("~{count} токенов", { count: pack.estimated_tokens.toLocaleString(uiLocale()) })
                     : "—"}
                 </span>
               </div>

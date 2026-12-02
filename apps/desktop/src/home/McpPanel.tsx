@@ -26,6 +26,7 @@ import type { McpServerInfo, McpToolInfo } from "../lib/types";
 import { pickFile, pickFolder } from "../lib/dialogs";
 import McpPresetModal from "./McpPresetModal";
 import type { McpPreset } from "./mcpPresets";
+import { t } from "../lib/i18n";
 
 type Props = {
   onOpenPackages?: (query?: string) => void;
@@ -76,11 +77,11 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
         }
         const enabledCount = rows.filter((server) => server.installed).length;
         setNotice(
-          `Обновлено: серверов ${rows.length}, команд ${enabledCount}.`,
+          t("Обновлено: серверов {servers}, команд {commands}.", { servers: rows.length, commands: enabledCount }),
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить MCP-серверы");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить MCP-серверы"));
     } finally {
       setLoading(false);
     }
@@ -128,12 +129,12 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
   };
 
   const chooseCommand = async () => {
-    const file = await pickFile("Команда MCP", ["exe", "cmd", "bat", "ps1"]);
+    const file = await pickFile(t("Команда MCP"), ["exe", "cmd", "bat", "ps1"]);
     if (file) setCommand(file);
   };
 
   const chooseFolder = async () => {
-    const folder = await pickFolder("Папка для MCP");
+    const folder = await pickFolder(t("Папка для MCP"));
     if (!folder) return;
     const quoted = quoteArg(folder);
     if (args.includes("{folder}")) {
@@ -175,10 +176,10 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
       setArgDraft("");
       setPresetNote("");
       setAddOpen(false);
-      setNotice(`${created.name} добавлен. Проверяю MCP…`);
+      setNotice(t("{name} добавлен. Проверяю MCP…", { name: created.name }));
       await test(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить MCP-сервер");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить MCP-сервер"));
     } finally {
       setBusy("");
     }
@@ -195,11 +196,11 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
       setExpanded(server.id);
       setNotice(
         result.tools.length
-          ? `${server.name}: ${result.tools.length} инструментов`
-          : `${server.name}: сервер подключён, инструментов нет`,
+          ? t("{name}: {count} инструментов", { name: server.name, count: result.tools.length })
+          : t("{name}: сервер подключён, инструментов нет", { name: server.name }),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "MCP-сервер не ответил");
+      setError(err instanceof Error ? err.message : t("MCP-сервер не ответил"));
       await load();
     } finally {
       setBusy("");
@@ -208,10 +209,10 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
 
   const remove = async (server: McpServerInfo) => {
     const ok = await confirm({
-      title: "Удалить MCP-сервер?",
-      message: `«${server.name}» будет удалён из Kova.`,
-      details: ["Сам процесс и его файлы на компьютере не затрагиваются."],
-      confirmLabel: "Удалить",
+      title: t("Удалить MCP-сервер?"),
+      message: t("«{name}» будет удалён из Kova.", { name: server.name }),
+      details: [t("Сам процесс и его файлы на компьютере не затрагиваются.")],
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!ok) return;
@@ -219,9 +220,9 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
     try {
       await deleteMcpServer(server.id);
       setServers((current) => current.filter((item) => item.id !== server.id));
-      setNotice(`${server.name} удалён.`);
+      setNotice(t("{name} удалён.", { name: server.name }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить MCP-сервер");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить MCP-сервер"));
     } finally {
       setBusy("");
     }
@@ -233,7 +234,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
     try {
       parsed = callArgs.trim() ? (JSON.parse(callArgs) as Record<string, unknown>) : {};
     } catch {
-      setError("Аргументы должны быть JSON-объектом");
+      setError(t("Аргументы должны быть JSON-объектом"));
       return;
     }
     setCallBusy(true);
@@ -243,7 +244,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
       const result = await callMcpTool(callTool.server.id, callTool.tool.name, parsed);
       setCallResult(JSON.stringify(result, null, 2));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось вызвать MCP-инструмент");
+      setError(err instanceof Error ? err.message : t("Не удалось вызвать MCP-инструмент"));
     } finally {
       setCallBusy(false);
     }
@@ -258,10 +259,10 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
     <div className="kh-agents-panel">
       <div className="kh-agents-panel-head">
         <div>
-          <h2>MCP-серверы</h2>
+          <h2>{t("MCP-серверы")}</h2>
           <p>
-            MCP — это инструменты, а не модель: браузер, Git, файлы, база.
-            Сначала подключи AI-модель, здесь — только stdio-серверы.
+            
+            {t("MCP — это инструменты, а не модель: браузер, Git, файлы, база. Сначала подключи AI-модель, здесь — только stdio-серверы.")}
           </p>
         </div>
         <div className="kh-mcp-head-actions">
@@ -272,7 +273,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
             loading={loading}
             onClick={() => void load(true)}
           >
-            Обновить
+            
+            {t("Обновить")}
           </Button>
           <Button
             variant="default"
@@ -280,7 +282,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
             leftSection={<Boxes size={13} />}
             onClick={() => setPresetOpen(true)}
           >
-            Каталог
+            
+            {t("Каталог")}
           </Button>
           <Button
             color="kova"
@@ -291,7 +294,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
               setAddOpen((value) => !value);
             }}
           >
-            Добавить MCP
+            
+            {t("Добавить MCP")}
           </Button>
         </div>
       </div>
@@ -301,27 +305,29 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
 
       <div className="kh-mcp-summary">
         <span>
-          <b>{servers.length}</b> серверов
+          <b>{servers.length}</b>  {t("серверов")}
         </span>
         <span>
-          <b>{enabled}</b> команд найдено
+          <b>{enabled}</b>  {t("команд найдено")}
         </span>
         <button type="button" onClick={() => onOpenPackages?.("mcp")}>
           <Boxes size={13} />
-          MCP-пакеты
+          
+          {t("MCP-пакеты")}
         </button>
       </div>
 
       {addOpen ? (
         <section className="kh-mcp-add">
           <div className="kh-mcp-add-head">
-            <b>{presetNote ? "Настройка пресета" : "Новый MCP-сервер"}</b>
+            <b>{presetNote ? t("Настройка пресета") : t("Новый MCP-сервер")}</b>
             <small>
               {presetNote ? (
                 presetNote
               ) : (
                 <>
-                  Команда запускается локально. Для npm-серверов подойдёт{" "}
+                  
+                  {t("Команда запускается локально. Для npm-серверов подойдёт")}{" "}
                   <code>npx -y — package</code>.
                 </>
               )}
@@ -329,15 +335,15 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
           </div>
           <div className="kh-agents-form">
             <label>
-              <span>Название</span>
+              <span>{t("Название")}</span>
               <input
                 value={name}
-                placeholder="например: Filesystem"
+                placeholder={t("например: Filesystem")}
                 onChange={(event) => setName(event.currentTarget.value)}
               />
             </label>
             <label>
-              <span>Команда</span>
+              <span>{t("Команда")}</span>
               <div className="kh-mcp-command-row">
                 <input
                   value={command}
@@ -345,7 +351,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                   onChange={(event) => setCommand(event.currentTarget.value)}
                 />
                 <Button variant="default" size="xs" onClick={() => void chooseCommand()}>
-                  Файл
+                  
+                  {t("Файл")}
                 </Button>
               </div>
               <div className="kh-mcp-command-chips">
@@ -361,11 +368,12 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                 ))}
               </div>
               <small className="kh-mcp-field-hint">
-                npx — Node.js, uvx — Python, docker — контейнер.
+                
+                {t("npx — Node.js, uvx — Python, docker — контейнер.")}
               </small>
             </label>
             <label className="is-wide">
-              <span>Аргументы</span>
+              <span>{t("Аргументы")}</span>
               <div className="kh-mcp-args-row">
                 <input
                   value={args}
@@ -373,7 +381,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                   onChange={(event) => setArgs(event.currentTarget.value)}
                 />
                 <Button variant="default" size="xs" onClick={() => void chooseFolder()}>
-                  Выбрать папку
+                  
+                  {t("Выбрать папку")}
                 </Button>
               </div>
               <div className="kh-mcp-arg-list">
@@ -383,7 +392,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                       <code>{arg}</code>
                       <button
                         type="button"
-                        title="Убрать аргумент"
+                        title={t("Убрать аргумент")}
                         onClick={() => removeArg(index)}
                       >
                         <X size={10} />
@@ -391,13 +400,13 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                     </span>
                   ))
                 ) : (
-                  <small>Аргументов нет — сервер запустится только с командой.</small>
+                  <small>{t("Аргументов нет — сервер запустится только с командой.")}</small>
                 )}
               </div>
               <div className="kh-mcp-arg-add">
                 <input
                   value={argDraft}
-                  placeholder="Добавить аргумент, например --headless"
+                  placeholder={t("Добавить аргумент, например --headless")}
                   onChange={(event) => setArgDraft(event.currentTarget.value)}
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
@@ -412,12 +421,13 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                   onClick={addArg}
                   disabled={!argDraft.trim()}
                 >
-                  Добавить
+                  
+                  {t("Добавить")}
                 </Button>
               </div>
             </label>
             <label className="is-wide">
-              <span>Env (KEY=VALUE, по одному на строку)</span>
+              <span>{t("Env (KEY=VALUE, по одному на строку)")}</span>
               <textarea
                 rows={2}
                 value={envText}
@@ -426,7 +436,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
               />
             </label>
             <label>
-              <span>Timeout, сек</span>
+              <span>{t("Timeout, сек")}</span>
               <input
                 type="number"
                 min={5}
@@ -444,20 +454,22 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
               disabled={!name.trim() || !command.trim()}
               onClick={() => void addServer()}
             >
-              Сохранить и проверить
+              
+              {t("Сохранить и проверить")}
             </Button>
           </div>
         </section>
       ) : null}
 
       {loading && !servers.length ? (
-        <div className="kh-agents-empty">Загружаю MCP-серверы…</div>
+        <div className="kh-agents-empty">{t("Загружаю MCP-серверы…")}</div>
       ) : servers.length === 0 ? (
         <div className="kh-agents-empty">
           <Server size={24} strokeWidth={1.2} />
-          <b>MCP-серверов пока нет</b>
+          <b>{t("MCP-серверов пока нет")}</b>
           <span>
-            Добавь stdio-сервер, например Filesystem или свой MCP-мост.
+            
+            {t("Добавь stdio-сервер, например Filesystem или свой MCP-мост.")}
           </span>
         </div>
       ) : (
@@ -485,7 +497,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                     variant="light"
                     color={server.installed ? "teal" : "orange"}
                   >
-                    {server.installed ? "команда найдена" : "не найдена"}
+                    {server.installed ? t("команда найдена") : t("не найдена")}
                   </Badge>
                   <span className="kh-mcp-tools-count">{server.tools.length} tools</span>
                   {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -507,7 +519,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                         loading={busy === `test-${server.id}`}
                         onClick={() => void test(server)}
                       >
-                        Проверить и получить tools
+                        
+                        {t("Проверить и получить tools")}
                       </Button>
                       <Button
                         size="xs"
@@ -517,7 +530,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                         loading={busy === `delete-${server.id}`}
                         onClick={() => void remove(server)}
                       >
-                        Удалить
+                        
+                        {t("Удалить")}
                       </Button>
                     </div>
 
@@ -530,7 +544,7 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                             </span>
                             <div>
                               <b>{tool.name}</b>
-                              <small>{tool.description || "без описания"}</small>
+                              <small>{tool.description || t("без описания")}</small>
                             </div>
                             <Button
                               size="xs"
@@ -543,14 +557,16 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
                                 setError("");
                               }}
                             >
-                              Вызвать
+                              
+                              {t("Вызвать")}
                             </Button>
                           </div>
                         ))}
                       </div>
                     ) : (
                       <div className="kh-mcp-empty">
-                        Нажми «Проверить», чтобы получить список инструментов.
+                        
+                        {t("Нажми «Проверить», чтобы получить список инструментов.")}
                       </div>
                     )}
                   </div>
@@ -564,9 +580,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
       <div className="kh-agents-foot">
         <CircleHelp size={14} />
         <span>
-          MCP-сервер — это локальный процесс. Kova не запускает его постоянно:
-          подключение и вызов tool происходят по требованию. Разрешения и
-          секреты задаются в команде/окружении сервера.
+          
+          {t("MCP-сервер — это локальный процесс. Kova не запускает его постоянно: подключение и вызов tool происходят по требованию. Разрешения и секреты задаются в команде/окружении сервера.")}
         </span>
       </div>
 
@@ -587,12 +602,11 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <Text className="kh-modal-hint">
-          Аргументы передаются в MCP как JSON-объект. API-запуски Kova могут
-          вызывать эти инструменты через `mcp_call`, CLI-провайдеры используют
-          собственную конфигурацию MCP.
+          
+          {t("Аргументы передаются в MCP как JSON-объект. API-запуски Kova могут вызывать эти инструменты через `mcp_call`, CLI-провайдеры используют собственную конфигурацию MCP.")}
         </Text>
         <label className="kh-mcp-call-label">
-          <span>Аргументы (JSON)</span>
+          <span>{t("Аргументы (JSON)")}</span>
           <textarea
             value={callArgs}
             onChange={(event) => setCallArgs(event.currentTarget.value)}
@@ -607,7 +621,8 @@ export default function McpPanel({ onOpenPackages, refreshKey = 0 }: Props) {
             loading={callBusy}
             onClick={() => void submitToolCall()}
           >
-            Вызвать tool
+            
+            {t("Вызвать tool")}
           </Button>
         </div>
         {callResult ? (

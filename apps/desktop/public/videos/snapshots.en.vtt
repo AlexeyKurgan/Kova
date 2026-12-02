@@ -1,16 +1,16 @@
 WEBVTT
 
-00:00:00.416 --> 00:00:06.121
+00:00:00.413 --> 00:00:06.119
 Snapshots: project rollback points.
 
-00:00:06.355 --> 00:00:12.059
+00:00:06.345 --> 00:00:12.059
 New snapshot: reason and scope.
 
-00:00:12.283 --> 00:00:18.188
+00:00:12.293 --> 00:00:18.474
 Write a reason so the rollback is easy to find.
 
-00:00:18.416 --> 00:00:24.122
+00:00:18.695 --> 00:00:24.402
 A snapshot stores the project files.
 
-00:00:24.355 --> 00:00:30.064
+00:00:24.623 --> 00:00:30.329
 Review fills up after an agent run.

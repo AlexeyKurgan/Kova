@@ -80,7 +80,7 @@ import {
   updateProject,
   updateTask,
 } from "../lib/coreClient";
-import { formatDate } from "../lib/format";
+import { formatDate, uiLocale } from "../lib/format";
 import {
   ASSET_TYPE_LABELS,
   ENGINE_LABELS,
@@ -259,7 +259,7 @@ function formatElapsed(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const minutes = Math.floor(total / 60);
   const seconds = total % 60;
-  return minutes ? `${minutes} мин ${seconds} с` : `${seconds} с`;
+  return minutes ? `${minutes} ${t("мин")} ${seconds} ${t("с")}` : `${seconds} ${t("с")}`;
 }
 
 function runUsage(run: AiRun | null): string {
@@ -270,7 +270,7 @@ function runUsage(run: AiRun | null): string {
   const reasoning = Number(value.reasoning_tokens ?? value.reasoning ?? 0);
   const total = Number(value.total_tokens ?? value.total ?? input + output + reasoning);
   if (!Number.isFinite(total) || total <= 0) return "";
-  return `токены ${Math.round(total).toLocaleString("ru-RU")}`;
+  return `${t("токены")} ${Math.round(total).toLocaleString(uiLocale())}`;
 }
 
 function mergeRunRows(current: AiRun[], incoming: AiRun[]): AiRun[] {
@@ -392,7 +392,7 @@ export default function TaskCanvas({
         if (showError) setError("");
       } catch (err) {
         if (showError) {
-          setError(err instanceof Error ? err.message : "Не удалось загрузить задачу");
+          setError(err instanceof Error ? err.message : t("Не удалось загрузить задачу"));
         }
       } finally {
         polling.current = false;
@@ -472,7 +472,7 @@ export default function TaskCanvas({
     try {
       setQuality(await runQualityGates(taskId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось выполнить проверки");
+      setError(err instanceof Error ? err.message : t("Не удалось выполнить проверки"));
     } finally {
       setQualityBusy(false);
     }
@@ -611,8 +611,8 @@ export default function TaskCanvas({
     if (change.binary || !change.patch_path) {
       setDiffText(
         change.binary
-          ? "Бинарный файл: текстовый патч недоступен."
-          : "Патч для этого файла недоступен.",
+          ? t("Бинарный файл: текстовый патч недоступен.")
+          : t("Патч для этого файла недоступен."),
       );
       return;
     }
@@ -620,7 +620,7 @@ export default function TaskCanvas({
     try {
       setDiffText(await getRunChangePatch(run.id, index));
     } catch {
-      setDiffText("Не удалось загрузить патч.");
+      setDiffText(t("Не удалось загрузить патч."));
     } finally {
       setDiffBusy(false);
     }
@@ -809,7 +809,7 @@ export default function TaskCanvas({
     if (!task) return;
     setTask((current) => (current ? { ...current, ...next } : current));
     void updateTask(task.id, next).catch((err) => {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить профиль запуска");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить профиль запуска"));
     });
   };
 
@@ -886,18 +886,18 @@ export default function TaskCanvas({
   const start = async () => {
     if (!task || busy) return;
     if (!provider) {
-      setError("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты».");
+      setError(t("Нет доступных провайдеров. Настрой CLI или API в разделе «Агенты»."));
       return;
     }
     if (providerIsRemote && !project.project.remote_consents.includes(provider.id)) {
       const allowed = await confirm({
-        title: "Запустить Kova у внешнего провайдера?",
-        message: `${provider.name} получит текст задачи, критерии и файлы проекта, которые прочитает агент.`,
+        title: t("Запустить Kova у внешнего провайдера?"),
+        message: t("{name} получит текст задачи, критерии и файлы проекта, которые прочитает агент.", { name: provider.name }),
         details: [
-          "Согласие запоминается для проекта и провайдера.",
-          "Локальные файлы останутся в проекте.",
+          t("Согласие запоминается для проекта и провайдера."),
+          t("Локальные файлы останутся в проекте."),
         ],
-        confirmLabel: "Разрешить и запустить",
+        confirmLabel: t("Разрешить и запустить"),
       });
       if (!allowed) return;
       try {
@@ -908,7 +908,7 @@ export default function TaskCanvas({
         });
         onChanged();
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Не удалось сохранить согласие");
+        setError(err instanceof Error ? err.message : t("Не удалось сохранить согласие"));
         return;
       }
     }
@@ -927,11 +927,11 @@ export default function TaskCanvas({
         snapshot: true,
       });
       setRuns((current) => [created, ...current]);
-      setNotice("Запуск создан.");
+      setNotice(t("Запуск создан."));
       onChanged();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось запустить агента");
+      setError(err instanceof Error ? err.message : t("Не удалось запустить агента"));
     } finally {
       setBusy("");
     }
@@ -940,9 +940,9 @@ export default function TaskCanvas({
   const cancel = async () => {
     if (!run || busy) return;
     const allowed = await confirm({
-      title: "Остановить запуск?",
-      message: `Агент ${run.provider_name || ""} будет остановлен. Уже сделанные изменения останутся в проекте.`,
-      confirmLabel: "Остановить",
+      title: t("Остановить запуск?"),
+      message: t("Агент {name} будет остановлен. Уже сделанные изменения останутся в проекте.", { name: run.provider_name || "" }),
+      confirmLabel: t("Остановить"),
       danger: true,
     });
     if (!allowed) return;
@@ -951,11 +951,11 @@ export default function TaskCanvas({
     try {
       const next = await cancelAiRun(run.id);
       setRuns((current) => current.map((item) => (item.id === next.id ? next : item)));
-      setNotice("Запуск остановлен.");
+      setNotice(t("Запуск остановлен."));
       onChanged();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось остановить запуск");
+      setError(err instanceof Error ? err.message : t("Не удалось остановить запуск"));
     } finally {
       setBusy("");
     }
@@ -970,10 +970,10 @@ export default function TaskCanvas({
       const created = await createSnapshot(`Task Canvas: ${task.title} · ${task.id}`);
       setManualSnapshot(created.id);
       setSnapshots((current) => [created, ...current]);
-      setNotice(`Снапшот ${created.id.slice(0, 14)}… создан.`);
+      setNotice(t("Снапшот {id}… создан.", { id: created.id.slice(0, 14) }));
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать снапшот");
+      setError(err instanceof Error ? err.message : t("Не удалось создать снапшот"));
     } finally {
       setBusy("");
     }
@@ -996,7 +996,7 @@ export default function TaskCanvas({
         setCapsuleCopied(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось собрать капсулу");
+      setError(err instanceof Error ? err.message : t("Не удалось собрать капсулу"));
     } finally {
       setCapsuleBusy(false);
     }
@@ -1007,10 +1007,10 @@ export default function TaskCanvas({
     try {
       await navigator.clipboard.writeText(capsuleText);
       setCapsuleCopied(true);
-      setNotice("Капсула скопирована. Вставь её во внешний AI.");
+      setNotice(t("Капсула скопирована. Вставь её во внешний AI."));
     } catch {
       setCapsuleCopied(false);
-      setError("Не удалось скопировать капсулу");
+      setError(t("Не удалось скопировать капсулу"));
     }
   };
 
@@ -1026,14 +1026,14 @@ export default function TaskCanvas({
       setCapsuleText("");
       setNotice(
         result.review
-          ? "Ответ импортирован. Результат добавлен в Review."
-          : "Ответ импортирован в задачу.",
+          ? t("Ответ импортирован. Результат добавлен в Review.")
+          : t("Ответ импортирован в задачу."),
       );
       await load(false);
       await loadReview();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось импортировать ответ");
+      setError(err instanceof Error ? err.message : t("Не удалось импортировать ответ"));
     } finally {
       setResponseBusy(false);
     }
@@ -1056,7 +1056,7 @@ export default function TaskCanvas({
       setTask(updated);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось обновить критерий");
+      setError(err instanceof Error ? err.message : t("Не удалось обновить критерий"));
     } finally {
       setCriterionBusy("");
     }
@@ -1071,15 +1071,15 @@ export default function TaskCanvas({
       setReview(next);
       setNotice(
         force
-          ? "Review принят с обходом quality gates."
-          : "Review принят. Петля закрыта.",
+          ? t("Review принят с обходом quality gates.")
+          : t("Review принят. Петля закрыта."),
       );
       onChanged();
       await load();
       await loadReview();
       await loadQuality(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось принять Review");
+      setError(err instanceof Error ? err.message : t("Не удалось принять Review"));
       await loadQuality(true);
     } finally {
       setReviewBusy("");
@@ -1093,12 +1093,12 @@ export default function TaskCanvas({
     try {
       const next = await reworkReview(review.id);
       setReview(next);
-      setNotice("Задача отправлена на доработку.");
+      setNotice(t("Задача отправлена на доработку."));
       onChanged();
       await load();
       await loadReview();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось отправить на доработку");
+      setError(err instanceof Error ? err.message : t("Не удалось отправить на доработку"));
     } finally {
       setReviewBusy("");
     }
@@ -1115,7 +1115,7 @@ export default function TaskCanvas({
       setReviewComments((current) => [...current, comment]);
       setReviewCommentText("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить комментарий");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить комментарий"));
     } finally {
       setReviewBusy("");
     }
@@ -1124,10 +1124,10 @@ export default function TaskCanvas({
   const restore = async () => {
     if (!task || !latestSnapshotId || busy) return;
     const allowed = await confirm({
-      title: "Откатить проект?",
-      message: `Файлы проекта вернутся к снапшоту ${latestSnapshotId.slice(0, 14)}… Действие нельзя отменить.`,
-      details: ["История задач и Review не удаляется.", "Текущие незакоммиченные файлы будут заменены."],
-      confirmLabel: "Откатить",
+      title: t("Откатить проект?"),
+      message: t("Файлы проекта вернутся к снапшоту {id}… Действие нельзя отменить.", { id: latestSnapshotId.slice(0, 14) }),
+      details: [t("История задач и Review не удаляется."), t("Текущие незакоммиченные файлы будут заменены.")],
+      confirmLabel: t("Откатить"),
       danger: true,
     });
     if (!allowed) return;
@@ -1137,13 +1137,13 @@ export default function TaskCanvas({
     try {
       await restoreSnapshot(latestSnapshotId);
       await updateTask(task.id, { status: "ready" });
-      setNotice("Проект откатан. Задача возвращена в работу.");
+      setNotice(t("Проект откатан. Задача возвращена в работу."));
       onChanged();
       await load();
       await loadReview();
       await loadSnapshots();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось откатить проект");
+      setError(err instanceof Error ? err.message : t("Не удалось откатить проект"));
     } finally {
       setBusy("");
     }
@@ -1152,10 +1152,10 @@ export default function TaskCanvas({
   const removeTask = async () => {
     if (!task) return;
     const allowed = await confirm({
-      title: `Удалить «${task.title}»?`,
-      message: "Задача переместится в корзину. Ассеты и файлы останутся в проекте.",
-      details: ["Восстановить задачу можно в разделе «Задачи» → «Корзина»."],
-      confirmLabel: "Удалить",
+      title: t("Удалить «{title}»?", { title: task.title }),
+      message: t("Задача переместится в корзину. Ассеты и файлы останутся в проекте."),
+      details: [t("Восстановить задачу можно в разделе «Задачи» → «Корзина».")],
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!allowed) return;
@@ -1164,7 +1164,7 @@ export default function TaskCanvas({
       onChanged();
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить задачу"));
     }
   };
 
@@ -1175,11 +1175,11 @@ export default function TaskCanvas({
     try {
       const next = await approveAiRun(run.id, decision);
       setRuns((current) => current.map((item) => (item.id === next.id ? next : item)));
-      setNotice(decision === "allow" ? "Действие разрешено." : "Действие отклонено.");
+      setNotice(decision === "allow" ? t("Действие разрешено.") : t("Действие отклонено."));
       onChanged();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить решение");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить решение"));
     } finally {
       setBusy("");
     }
@@ -1189,7 +1189,7 @@ export default function TaskCanvas({
     return (
       <div className="kh-canvas-loading">
         <Loader color="kova" size="sm" />
-        <span>Загружаю задачу…</span>
+        <span>{t("Загружаю задачу…")}</span>
       </div>
     );
   }
@@ -1198,10 +1198,11 @@ export default function TaskCanvas({
     return (
       <div className="kh-canvas-missing">
         <AlertTriangle size={22} />
-        <b>Задача не найдена</b>
-        <span>Возможно, она была удалена или перенесена.</span>
+        <b>{t("Задача не найдена")}</b>
+        <span>{t("Возможно, она была удалена или перенесена.")}</span>
         <Button variant="default" onClick={onClose}>
-          Назад
+          
+          {t("Назад")}
         </Button>
       </div>
     );
@@ -1226,11 +1227,11 @@ export default function TaskCanvas({
           <p className="kh-canvas-goal">{task.goal || t("Цель не задана.")}</p>
           <div className="kh-canvas-meta">
             <Badge color={task.status === "done" ? "teal" : "kova"} variant="light">
-              {TASK_STATUS_LABELS[task.status]}
+              {t(TASK_STATUS_LABELS[task.status])}
             </Badge>
             <span className="kh-canvas-type">
               <TaskTypeIcon type={task.type} size={12} />
-              {TASK_TYPE_LABELS[task.type]}
+              {t(TASK_TYPE_LABELS[task.type])}
             </span>
             {task.module ? (
               <span className="kh-canvas-module">
@@ -1244,7 +1245,7 @@ export default function TaskCanvas({
                 {agentName}
               </span>
             ) : null}
-            {plainTask ? null : <span>{ENGINE_LABELS[task.engine]}</span>}
+            {plainTask ? null : <span>{t(ENGINE_LABELS[task.engine])}</span>}
             {parentTask ? (
               <span className="kh-canvas-parent" title={parentTask.title}>
                 <GitBranch size={11} />
@@ -1364,11 +1365,11 @@ export default function TaskCanvas({
           </div>
           <div className="kh-closed-chips">
             {changes.length || run?.changes_total ? (
-              <span>{run?.changes_total || changes.length} файлов</span>
+              <span>{run?.changes_total || changes.length}  {t("файлов")}</span>
             ) : null}
             <span>
               {review
-                ? `Review: ${REVIEW_STATUS_LABELS[review.status] ?? review.status}`
+                ? `Review: ${t(REVIEW_STATUS_LABELS[review.status] ?? review.status)}`
                 : t("Review не создавался")}
             </span>
             <span>{latestSnapshotId ? t("Snapshot есть") : t("Без снапшота")}</span>
@@ -1408,7 +1409,7 @@ export default function TaskCanvas({
                     ) : (
                       <span className="kh-run-dot" />
                     )}
-                    {RUN_STATUS_LABELS[run.status]}
+                    {t(RUN_STATUS_LABELS[run.status])}
                   </span>
                 ) : null}
                 {activeRun ? (
@@ -1476,7 +1477,7 @@ export default function TaskCanvas({
                     min={0}
                     max={24 * 60}
                     value={runTimeout ? Math.round(runTimeout / 60) : 0}
-                    title="0 — использовать timeout провайдера"
+                    title={t("0 — использовать timeout провайдера")}
                     onChange={(event) => changeTimeout(Number(event.currentTarget.value || 0))}
                   />
                 </label>
@@ -1487,7 +1488,7 @@ export default function TaskCanvas({
                     min={0}
                     step={1000}
                     value={runTokenBudget || 0}
-                    title="0 — без лимита; счётчик из событий провайдера"
+                    title={t("0 — без лимита; счётчик из событий провайдера")}
                     onChange={(event) => changeTokenBudget(Number(event.currentTarget.value || 0))}
                   />
                 </label>
@@ -1544,8 +1545,7 @@ export default function TaskCanvas({
                     <div>
                       <b>{t("Запуск не завершился")}</b>
                       <span>
-                        {displayError} Проверь лог, модель и доступ провайдера, затем
-                        попробуй снова.
+                        {displayError}  {t("Проверь лог, модель и доступ провайдера, затем попробуй снова.")}
                       </span>
                     </div>
                     <div className="kh-run-recovery-actions">
@@ -1794,7 +1794,7 @@ export default function TaskCanvas({
                 <div className="kh-preview-meta">
                   <b>{selectedAsset.name}</b>
                   <span>
-                    {ASSET_TYPE_LABELS[selectedAsset.type] ?? selectedAsset.type}
+                    {t(ASSET_TYPE_LABELS[selectedAsset.type] ?? selectedAsset.type)}
                   </span>
                   {selectedVersion ? <span>{selectedVersion.label}</span> : null}
                   {assetIs3d(selectedAsset) && assetPreviewUrl(selectedAsset) ? (
@@ -1813,7 +1813,8 @@ export default function TaskCanvas({
                       fallback={
                         <div className="kh-preview-empty">
                           <Loader2 size={16} className="kh-spin" />
-                          Загрузка 3D…
+                          
+                          {t("Загрузка 3D…")}
                         </div>
                       }
                     >
@@ -1829,7 +1830,8 @@ export default function TaskCanvas({
                 ) : (
                   <div className="kh-preview-empty">
                     <ImageIcon size={18} />
-                    Превью ещё нет.
+                    
+                    {t("Превью ещё нет.")}
                   </div>
                 )}
               </>
@@ -1839,14 +1841,16 @@ export default function TaskCanvas({
                   <span>{docPath}</span>
                   {onOpenFile ? (
                     <button type="button" onClick={() => onOpenFile(docPath)}>
-                      Открыть в файлах →
+                      
+                      {t("Открыть в файлах →")}
                     </button>
                   ) : null}
                 </div>
                 {docLoading ? (
                   <div className="kh-preview-empty">
                     <Loader2 size={16} className="kh-spin" />
-                    Читаю документ…
+                    
+                    {t("Читаю документ…")}
                   </div>
                 ) : docText ? (
                   <div
@@ -1856,7 +1860,8 @@ export default function TaskCanvas({
                 ) : (
                   <div className="kh-preview-empty">
                     <FileText size={18} />
-                    Документ пока недоступен.
+                    
+                    {t("Документ пока недоступен.")}
                   </div>
                 )}
               </div>
@@ -1879,7 +1884,8 @@ export default function TaskCanvas({
                 {diffBusy ? (
                   <div className="kh-preview-empty">
                     <Loader2 size={16} className="kh-spin" />
-                    Загружаю патч…
+                    
+                    {t("Загружаю патч…")}
                   </div>
                 ) : diffText ? (
                   <div className="kh-diff-pane">
@@ -1892,7 +1898,8 @@ export default function TaskCanvas({
                 ) : (
                   <div className="kh-preview-empty">
                     <Code2 size={18} />
-                    Выбери файл, чтобы открыть патч.
+                    
+                    {t("Выбери файл, чтобы открыть патч.")}
                   </div>
                 )}
               </div>
@@ -1902,8 +1909,8 @@ export default function TaskCanvas({
                 <b>{running ? t("Kova работает") : t("Результата пока нет")}</b>
                 <span>
                   {running
-                    ? "Превью и изменённые файлы появятся после завершения запуска."
-                    : "Превью ассета или дифф появятся после запуска."}
+                    ? t("Превью и изменённые файлы появятся после завершения запуска.")
+                    : t("Превью ассета или дифф появятся после запуска.")}
                 </span>
               </div>
             )}
@@ -1928,7 +1935,7 @@ export default function TaskCanvas({
                     type="button"
                     className="kh-quality-refresh"
                     onClick={() => void refreshQuality()}
-                    title="Проверить снова"
+                    title={t("Проверить снова")}
                   >
                     {qualityBusy ? (
                       <Loader2 size={13} className="kh-spin" />
@@ -1971,8 +1978,8 @@ export default function TaskCanvas({
                         <span>{artifact.path.split(/[\/]/).pop() || artifact.path}</span>
                         <small>
                           {artifact.exists
-                            ? `${Math.max(1, Math.round(artifact.size / 1024))} КБ`
-                            : "нет файла"}
+                            ? `${Math.max(1, Math.round(artifact.size / 1024))} ${t("КБ")}`
+                            : t("нет файла")}
                         </small>
                       </button>
                     );
@@ -1986,13 +1993,14 @@ export default function TaskCanvas({
             <div className="kh-canvas-card-head">
               <h2>
                 <ListChecks size={15} />
-                План задачи
+                
+                {t("План задачи")}
               </h2>
               <span className="kh-canvas-count">{task.workflow.length}</span>
             </div>
             {task.workflow.length === 0 ? (
               <div className="kh-canvas-empty is-compact">
-                <span>Шаги не заданы — Kova будет работать по цели и критериям.</span>
+                <span>{t("Шаги не заданы — Kova будет работать по цели и критериям.")}</span>
               </div>
             ) : (
               <div className="kh-step-list">
@@ -2014,7 +2022,7 @@ export default function TaskCanvas({
                       {step.prompt ? <small>{step.prompt}</small> : null}
                     </span>
                     <span className="kh-step-status">
-                      {STEP_STATUS_LABELS[step.status] ?? step.status}
+                      {t(STEP_STATUS_LABELS[step.status] ?? step.status)}
                     </span>
                   </div>
                 ))}
@@ -2059,7 +2067,8 @@ export default function TaskCanvas({
             )}
             {task.criteria.length > 0 ? (
               <small className="kh-criteria-hint">
-                Отмечай критерии по мере проверки. При принятии Review закроются все.
+                
+                {t("Отмечай критерии по мере проверки. При принятии Review закроются все.")}
               </small>
             ) : null}
           </section>
@@ -2081,14 +2090,14 @@ export default function TaskCanvas({
                   }
                   variant="light"
                 >
-                  {REVIEW_STATUS_LABELS[review.status] ?? review.status}
+                  {t(REVIEW_STATUS_LABELS[review.status] ?? review.status)}
                 </Badge>
               ) : null}
             </div>
             {review ? (
               <>
                 <p className="kh-review-summary">
-                  {review.summary || "Review без описания."}
+                  {review.summary || t("Review без описания.")}
                 </p>
                 {reviewComments.length ? (
                   <div className="kh-review-comments">
@@ -2100,13 +2109,13 @@ export default function TaskCanvas({
                     ))}
                   </div>
                 ) : (
-                  <small className="kh-canvas-muted">Комментариев пока нет.</small>
+                  <small className="kh-canvas-muted">{t("Комментариев пока нет.")}</small>
                 )}
                 <div className="kh-review-comment-input">
                   <textarea
                     value={reviewCommentText}
                     onChange={(event) => setReviewCommentText(event.currentTarget.value)}
-                    placeholder="Комментарий к Review…"
+                    placeholder={t("Комментарий к Review…")}
                     rows={2}
                   />
                   <Button
@@ -2117,13 +2126,15 @@ export default function TaskCanvas({
                     disabled={!reviewCommentText.trim()}
                     onClick={() => void sendReviewComment()}
                   >
-                    Отправить
+                    
+                    {t("Отправить")}
                   </Button>
                 </div>
                 {quality?.status === "failed" &&
                 (review.status === "pending" || review.status === "rework") ? (
                   <small className="kh-quality-block">
-                    Quality gates не пройдены — приёмка заблокирована. Можно исправить
+                    
+                    {t("Quality gates не пройдены — приёмка заблокирована. Можно исправить")}
                     {t("замечания из блока «Качество» или принять с обходом.")}
                   </small>
                 ) : null}
@@ -2136,7 +2147,8 @@ export default function TaskCanvas({
                       loading={reviewBusy === "rework"}
                       onClick={() => void rework()}
                     >
-                      На доработку
+                      
+                      {t("На доработку")}
                     </Button>
                     <Button
                       color="kova"
@@ -2145,7 +2157,8 @@ export default function TaskCanvas({
                       loading={reviewBusy === "accept"}
                       onClick={() => void accept()}
                     >
-                      Принять
+                      
+                      {t("Принять")}
                     </Button>
                     {quality?.status === "failed" ? (
                       <Button
@@ -2154,7 +2167,8 @@ export default function TaskCanvas({
                         disabled={reviewBusy === "accept"}
                         onClick={() => void accept(true)}
                       >
-                        Принять всё равно
+                        
+                        {t("Принять всё равно")}
                       </Button>
                     ) : null}
                   </div>
@@ -2163,8 +2177,8 @@ export default function TaskCanvas({
             ) : (
               <small className="kh-canvas-muted">
                 {task.status === "done"
-                  ? "Review не создавался."
-                  : "Review появится после завершения запуска."}
+                  ? t("Review не создавался.")
+                  : t("Review появится после завершения запуска.")}
               </small>
             )}
             <Button
@@ -2174,7 +2188,8 @@ export default function TaskCanvas({
               leftSection={<Star size={14} />}
               onClick={() => onOpenSection("Review")}
             >
-              Открыть Review
+              
+              {t("Открыть Review")}
             </Button>
           </section>
 
@@ -2192,7 +2207,7 @@ export default function TaskCanvas({
               <>
                 <div className="kh-snapshot-id">{latestSnapshotId}</div>
                 <div className="kh-snapshot-meta">
-                  {latestSnapshot?.reason || "Точка отката"}
+                  {latestSnapshot?.reason || t("Точка отката")}
                   {latestSnapshot?.created_at
                     ? ` · ${formatDate(latestSnapshot.created_at)}`
                     : ""}
@@ -2213,14 +2228,15 @@ export default function TaskCanvas({
                   loading={busy === "restore"}
                   onClick={() => void restore()}
                 >
-                  Откатить
+                  
+                  {t("Откатить")}
                 </Button>
               </>
             ) : (
               <small className="kh-canvas-muted">
                 {task.status === "done"
-                  ? "Снапшот не создан. Создай его в шапке, чтобы закрыть петлю."
-                  : "Снапшот появится после запуска. Можно создать вручную в шапке."}
+                  ? t("Снапшот не создан. Создай его в шапке, чтобы закрыть петлю.")
+                  : t("Снапшот появится после запуска. Можно создать вручную в шапке.")}
               </small>
             )}
           </section>
@@ -2245,29 +2261,29 @@ export default function TaskCanvas({
             </div>
             {pipeline.markers.length ? (
               <div className="kh-pipeline-row">
-                <span>Маркеры проекта</span>
+                <span>{t("Маркеры проекта")}</span>
                 <div>{pipeline.markers.map((item) => <code key={item}>{item}</code>)}</div>
               </div>
             ) : null}
             <div className="kh-pipeline-row">
-              <span>Исходники</span>
+              <span>{t("Исходники")}</span>
               <div>{pipeline.source_roots.map((item) => <code key={item}>{item}</code>)}</div>
             </div>
             {pipeline.generated_roots.length ? (
               <div className="kh-pipeline-row">
-                <span>Сгенерированное</span>
+                <span>{t("Сгенерированное")}</span>
                 <div>{pipeline.generated_roots.map((item) => <code key={item}>{item}</code>)}</div>
               </div>
             ) : null}
             <div className="kh-pipeline-row">
-              <span>Правила</span>
+              <span>{t("Правила")}</span>
               <ul>
                 {pipeline.rules.map((item) => <li key={item}>{item}</li>)}
               </ul>
             </div>
             {pipeline.recipes.length ? (
               <div className="kh-pipeline-row">
-                <span>Рецепты</span>
+                <span>{t("Рецепты")}</span>
                 <ul>
                   {pipeline.recipes.map((item) => (
                     <li key={item.id}>
@@ -2280,7 +2296,7 @@ export default function TaskCanvas({
             ) : null}
           </div>
         ) : (
-          <div className="kh-memory-loading">Загружаю пайплайн…</div>
+          <div className="kh-memory-loading">{t("Загружаю пайплайн…")}</div>
         )}
       </Modal>
 
@@ -2299,17 +2315,17 @@ export default function TaskCanvas({
       <Modal
         opened={capsuleOpen}
         onClose={() => setCapsuleOpen(false)}
-        title="Clipboard-цикл"
+        title={t("Clipboard-цикл")}
         centered
         size="lg"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <div className="kh-capsule">
           <div className="kh-capsule-step">
-            <b>1. Капсула для внешнего AI</b>
+            <b>{t("1. Капсула для внешнего AI")}</b>
             <p>
-              Скопируй бриф, критерии, контекст проекта и ограничения. Вставь в
-              любой чат AI — ответ вернёшь сюда.
+              
+              {t("Скопируй бриф, критерии, контекст проекта и ограничения. Вставь в любой чат AI — ответ вернёшь сюда.")}
             </p>
             <div className="kh-capsule-actions">
               <Button
@@ -2319,28 +2335,28 @@ export default function TaskCanvas({
                 loading={capsuleBusy}
                 onClick={() => void copyCapsule()}
               >
-                {capsuleCopied ? "Скопировано" : "Скопировать"}
+                {capsuleCopied ? t("Скопировано") : t("Скопировать")}
               </Button>
-              <span>{capsuleText.length.toLocaleString("ru-RU")} символов</span>
+              <span>{capsuleText.length.toLocaleString(uiLocale())}  {t("символов")}</span>
             </div>
             {capsuleBusy ? (
-              <div className="kh-capsule-pre is-loading">Собираю капсулу…</div>
+              <div className="kh-capsule-pre is-loading">{t("Собираю капсулу…")}</div>
             ) : (
-              <pre className="kh-capsule-pre">{capsuleText || "Капсула пока не собрана."}</pre>
+              <pre className="kh-capsule-pre">{capsuleText || t("Капсула пока не собрана.")}</pre>
             )}
           </div>
 
           <div className="kh-capsule-step">
-            <b>2. Ответ AI</b>
+            <b>{t("2. Ответ AI")}</b>
             <p>
-              Вставь сюда ответ внешнего AI. Kova сохранит его как результат
-              задачи и отправит в Review.
+              
+              {t("Вставь сюда ответ внешнего AI. Kova сохранит его как результат задачи и отправит в Review.")}
             </p>
             <textarea
               className="kh-capsule-response"
               rows={7}
               value={responseText}
-              placeholder="Вставь ответ AI…"
+              placeholder={t("Вставь ответ AI…")}
               onChange={(event) => setResponseText(event.currentTarget.value)}
             />
             <div className="kh-capsule-actions">
@@ -2352,7 +2368,8 @@ export default function TaskCanvas({
                 disabled={!responseText.trim()}
                 onClick={() => void submitResponse()}
               >
-                Импортировать ответ
+                
+                {t("Импортировать ответ")}
               </Button>
             </div>
           </div>
@@ -2362,20 +2379,21 @@ export default function TaskCanvas({
       <Modal
         opened={logOpen}
         onClose={() => setLogOpen(false)}
-        title="Лог запуска"
+        title={t("Лог запуска")}
         centered
         size="90%"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <div className="kh-run-log-actions">
-          <span>Технические события запуска</span>
+          <span>{t("Технические события запуска")}</span>
           <Button
             variant="default"
             size="xs"
             leftSection={<Clipboard size={13} />}
             onClick={() => void navigator.clipboard.writeText(formattedLog)}
           >
-            Скопировать
+            
+            {t("Скопировать")}
           </Button>
         </div>
         <pre className="kh-run-log-full">{formattedLog}</pre>
@@ -2384,7 +2402,7 @@ export default function TaskCanvas({
       <Modal
         opened={flowExpanded}
         onClose={() => setFlowExpanded(false)}
-        title="Схема работы"
+        title={t("Схема работы")}
         centered
         size="90%"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}

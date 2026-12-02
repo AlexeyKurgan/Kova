@@ -1,0 +1,16 @@
+WEBVTT
+
+00:00:00.413 --> 00:00:07.424
+Safety: run isolation, network and backups.
+
+00:00:07.647 --> 00:00:14.648
+Direct, worktree and sandbox decide where the agent writes.
+
+00:00:14.875 --> 00:00:21.888
+Sandbox works on a copy; changes apply after Review.
+
+00:00:22.118 --> 00:00:29.119
+Local-only mode and egress guard limit network access.
+
+00:00:29.348 --> 00:00:36.354
+Snapshots and .kovaproj are the rollback points.

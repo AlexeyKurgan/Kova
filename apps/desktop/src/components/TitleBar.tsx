@@ -3,8 +3,8 @@ import KovaLogo from "./KovaLogo";
 import {
   closeWindow,
   minimizeWindow,
-  toggleMaximizeWindow,
-} from "../lib/windowControls";
+  toggleMaximizeWindow,} from "../lib/windowControls";
+import { t } from "../lib/i18n";
 
 export default function TitleBar() {
   return (
@@ -18,7 +18,7 @@ export default function TitleBar() {
           type="button"
           className="window-control"
           onClick={() => void minimizeWindow()}
-          aria-label="Свернуть"
+          aria-label={t("Свернуть")}
         >
           <Minus size={14} />
         </button>
@@ -26,7 +26,7 @@ export default function TitleBar() {
           type="button"
           className="window-control"
           onClick={() => void toggleMaximizeWindow()}
-          aria-label="Развернуть"
+          aria-label={t("Развернуть")}
         >
           <Square size={11} />
         </button>
@@ -34,7 +34,7 @@ export default function TitleBar() {
           type="button"
           className="window-control is-close"
           onClick={() => void closeWindow()}
-          aria-label="Закрыть"
+          aria-label={t("Закрыть")}
         >
           <X size={14} />
         </button>

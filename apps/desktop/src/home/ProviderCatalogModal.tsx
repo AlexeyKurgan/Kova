@@ -4,6 +4,7 @@ import { Plus, Search } from "lucide-react";
 import ProviderIcon from "../components/ProviderIcon";
 import { getProviderCatalog } from "../lib/coreClient";
 import type { ProviderCatalogItem } from "../lib/types";
+import { t, tp } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -38,7 +39,7 @@ export default function ProviderCatalogModal({
         if (alive) {
           setCatalog([]);
           setError(
-            err instanceof Error ? err.message : "Не удалось загрузить каталог",
+            err instanceof Error ? err.message : t("Не удалось загрузить каталог"),
           );
         }
       })
@@ -61,7 +62,7 @@ export default function ProviderCatalogModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Подключить провайдера"
+      title={t("Подключить провайдера")}
       centered
       size="lg"
       classNames={{
@@ -71,14 +72,14 @@ export default function ProviderCatalogModal({
       }}
     >
       <Text className="kh-modal-hint">
-        Готовые API-подключения. Ключ хранится через Windows DPAPI и не
-        показывается после сохранения.
+        
+        {t("Готовые API-подключения. Ключ хранится через Windows DPAPI и не показывается после сохранения.")}
       </Text>
 
       <div className="kh-catalog-toolbar">
         <TextInput
           className="kh-tool-search"
-          placeholder="Поиск провайдера…"
+          placeholder={t("Поиск провайдера…")}
           leftSection={<Search size={14} />}
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
@@ -91,7 +92,8 @@ export default function ProviderCatalogModal({
             onCustom();
           }}
         >
-          Свой endpoint
+          
+          {t("Свой endpoint")}
         </Button>
       </div>
 
@@ -100,7 +102,7 @@ export default function ProviderCatalogModal({
       {loading ? (
         <div className="kh-catalog-loading">
           <Loader size="sm" color="kova" />
-          <span>Загружаю каталог…</span>
+          <span>{t("Загружаю каталог…")}</span>
         </div>
       ) : (
         <div className="kh-provider-catalog">
@@ -126,12 +128,12 @@ export default function ProviderCatalogModal({
                     <b>{item.name}</b>
                     <small>
                       {connected
-                        ? "подключён"
+                        ? t("подключён")
                         : configured
-                          ? "нужно донастроить"
+                          ? t("нужно донастроить")
                           : item.available
-                            ? "готов к подключению"
-                            : "нужен отдельный адаптер"}
+                            ? t("готов к подключению")
+                            : t("нужен отдельный адаптер")}
                     </small>
                   </div>
                 </div>
@@ -140,11 +142,11 @@ export default function ProviderCatalogModal({
                   <small>
                     {connected || configured
                       ? item.models_count > 0
-                        ? `${item.models_count} моделей`
-                        : "ключ сохранён"
+                        ? `${item.models_count} ${tp(item.models_count, ["модель", "модели", "моделей"], "model", "models")}`
+                        : t("ключ сохранён")
                       : item.available
-                        ? "модели загрузятся после ключа"
-                        : "скоро"}
+                        ? t("модели загрузятся после ключа")
+                        : t("скоро")}
                   </small>
                   <Button
                     size="xs"
@@ -161,19 +163,19 @@ export default function ProviderCatalogModal({
                     }}
                   >
                     {connected
-                      ? "Открыть"
+                      ? t("Открыть")
                       : configured
-                        ? "Донастроить"
+                        ? t("Донастроить")
                         : item.available
-                          ? "Подключить"
-                          : "Позже"}
+                          ? t("Подключить")
+                          : t("Позже")}
                   </Button>
                 </div>
               </article>
             );
           })}
           {filtered.length === 0 ? (
-            <Text className="kh-modal-hint">Ничего не найдено.</Text>
+            <Text className="kh-modal-hint">{t("Ничего не найдено.")}</Text>
           ) : null}
         </div>
       )}

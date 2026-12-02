@@ -5,6 +5,7 @@ import { createTask } from "../lib/coreClient";
 import { TASK_TYPE_LABELS } from "../lib/labels";
 import { taskModule } from "../lib/taskMeta";
 import type { Engine, Task, TaskType } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -32,27 +33,27 @@ function initialDraft(parent: Task | null, sourcePath: string): Draft {
   const document = parent?.type === "document" || parent?.type === "design";
   if (document) {
     return {
-      title: "Архитектура проекта",
+      title: t("Архитектура проекта"),
       type: "document",
-      module: taskModule(parent) || "Документация",
+      module: taskModule(parent) || t("Документация"),
       goal: sourcePath
-        ? `На основе ${sourcePath} описать архитектуру проекта: слои, компоненты, зависимости, точки расширения и риски.`
-        : "На основе утверждённого документа описать архитектуру проекта: слои, компоненты, зависимости и риски.",
+        ? t("На основе {source} описать архитектуру проекта: слои, компоненты, зависимости, точки расширения и риски.", { source: sourcePath })
+        : t("На основе утверждённого документа описать архитектуру проекта: слои, компоненты, зависимости и риски."),
       criteria: [
-        "Создан отдельный документ архитектуры в docs/",
-        "Описаны слои, компоненты и их зависимости",
-        "Указаны точки расширения и риски",
-        "Нет утверждений о том, чего ещё нет в проекте",
+        t("Создан отдельный документ архитектуры в docs/"),
+        t("Описаны слои, компоненты и их зависимости"),
+        t("Указаны точки расширения и риски"),
+        t("Нет утверждений о том, чего ещё нет в проекте"),
       ].join("\n"),
     };
   }
   return {
-    title: `Следующий шаг: ${parent?.title ?? "задача"}`,
+    title: t("Следующий шаг: {title}", { title: parent?.title ?? t("задача") }),
     type: parent?.type ?? "document",
     module: taskModule(parent),
     goal: sourcePath
-      ? `Продолжить работу на основе ${sourcePath}.`
-      : "Продолжить работу на основе результата предыдущей задачи.",
+      ? t("Продолжить работу на основе {source}.", { source: sourcePath })
+      : t("Продолжить работу на основе результата предыдущей задачи."),
     criteria: "",
   };
 }
@@ -96,7 +97,7 @@ export default function FollowUpModal({
       onCreated(created.id);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось создать задачу");
+      setError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
     } finally {
       setBusy(false);
     }
@@ -106,7 +107,7 @@ export default function FollowUpModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Следующая задача"
+      title={t("Следующая задача")}
       centered
       size="md"
       classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -115,20 +116,22 @@ export default function FollowUpModal({
         <div className="kh-followup-parent">
           <span>
             <GitBranch size={14} />
-            Продолжение задачи
+            
+            {t("Продолжение задачи")}
           </span>
-          <b>{parent?.title ?? "Задача"}</b>
+          <b>{parent?.title ?? t("Задача")}</b>
           {sourcePath ? (
             <small>
-              Источник: {sourcePath} <ArrowRight size={11} /> новая задача
+              
+              {t("Источник:")} {sourcePath} <ArrowRight size={11} />  {t("новая задача")}
             </small>
           ) : (
-            <small>Без файла-источника — новая задача будет связана с родительской.</small>
+            <small>{t("Без файла-источника — новая задача будет связана с родительской.")}</small>
           )}
         </div>
         <TextInput
-          label="Название"
-          placeholder="Например: Архитектура проекта"
+          label={t("Название")}
+          placeholder={t("Например: Архитектура проекта")}
           value={draft.title}
           onChange={(event) =>
             setDraft((current) => ({ ...current, title: event.currentTarget.value }))
@@ -136,7 +139,7 @@ export default function FollowUpModal({
           data-autofocus
         />
         <Select
-          label="Тип"
+          label={t("Тип")}
           data={TYPE_OPTIONS}
           value={draft.type}
           allowDeselect={false}
@@ -146,15 +149,15 @@ export default function FollowUpModal({
           classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
         />
         <TextInput
-          label="Направление"
-          placeholder="Например: Документация"
+          label={t("Направление")}
+          placeholder={t("Например: Документация")}
           value={draft.module}
           onChange={(event) =>
             setDraft((current) => ({ ...current, module: event.currentTarget.value }))
           }
         />
         <Textarea
-          label="Цель"
+          label={t("Цель")}
           minRows={3}
           value={draft.goal}
           onChange={(event) =>
@@ -162,7 +165,7 @@ export default function FollowUpModal({
           }
         />
         <Textarea
-          label="Критерии — по одному на строку"
+          label={t("Критерии — по одному на строку")}
           minRows={4}
           value={draft.criteria}
           onChange={(event) =>
@@ -172,14 +175,15 @@ export default function FollowUpModal({
         {error ? (
           <div className="kh-task-form-error">
             <span>{error}</span>
-            <button type="button" onClick={() => setError("")} aria-label="Закрыть">
+            <button type="button" onClick={() => setError("")} aria-label={t("Закрыть")}>
               <X size={12} />
             </button>
           </div>
         ) : null}
         <div className="kh-modal-actions">
           <Button variant="default" onClick={onClose}>
-            Отмена
+            
+            {t("Отмена")}
           </Button>
           <Button
             color="kova"
@@ -187,7 +191,8 @@ export default function FollowUpModal({
             loading={busy}
             disabled={!draft.title.trim()}
           >
-            Создать и открыть
+            
+            {t("Создать и открыть")}
           </Button>
         </div>
       </div>

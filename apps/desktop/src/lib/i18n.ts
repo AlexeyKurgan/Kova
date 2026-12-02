@@ -49,6 +49,7 @@ const UK_PLURALS: Record<string, [string, string, string]> = {
   workflow: ["workflow", "workflow", "workflow"],
   token: ["токен", "токени", "токенів"],
   line: ["рядок", "рядки", "рядків"],
+  day: ["день", "дні", "днів"],
 };
 
 function pluralUk(count: number, forms: [string, string, string]): string {

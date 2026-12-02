@@ -14,6 +14,7 @@ import {
 import { formatDate } from "../lib/format";
 import { LEDGER_TYPE_LABELS, TASK_STATUS_LABELS } from "../lib/labels";
 import type { LedgerEvent, ReviewItem, Task } from "../lib/types";
+import { getLanguage, t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -79,8 +80,8 @@ function categoryOf(type: string): Category {
 }
 
 function actorLabel(actor: string): string {
-  if (actor === "human") return "Вы";
-  if (actor === "agent" || actor === "ai") return "Агент";
+  if (actor === "human") return t("Вы");
+  if (actor === "agent" || actor === "ai") return t("Агент");
   if (actor === "system") return "Kova";
   return actor || "Kova";
 }
@@ -166,8 +167,8 @@ export default function NotificationsModal({
       rows.push({
         id: `review-${item.id}`,
         at: item.created_at,
-        title: task?.title || "Результат AI",
-        text: item.summary || "Ждёт проверки",
+        title: task?.title || t("Результат AI"),
+        text: item.summary || t("Ждёт проверки"),
         type: "review.pending",
         taskId: item.task_id,
         chatId: "",
@@ -204,8 +205,8 @@ export default function NotificationsModal({
     for (const row of notifications) {
       const date = new Date(row.at);
       const key = Number.isNaN(date.getTime())
-        ? "Без даты"
-        : date.toLocaleDateString("ru-RU", {
+        ? t("Без даты")
+        : date.toLocaleDateString(getLanguage() === "uk" ? "uk-UA" : getLanguage() === "en" ? "en-US" : "ru-RU", {
             day: "numeric",
             month: "long",
             year: "numeric",
@@ -217,18 +218,18 @@ export default function NotificationsModal({
     return [...map.entries()];
   }, [notifications]);
 
-  const today = new Date().toLocaleDateString("ru-RU", {
+  const today = new Date().toLocaleDateString(getLanguage() === "uk" ? "uk-UA" : getLanguage() === "en" ? "en-US" : "ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
-  const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString("ru-RU", {
+  const yesterday = new Date(Date.now() - 86400_000).toLocaleDateString(getLanguage() === "uk" ? "uk-UA" : getLanguage() === "en" ? "en-US" : "ru-RU", {
     day: "numeric",
     month: "long",
     year: "numeric",
   });
   const label = (key: string) =>
-    key === today ? "Сегодня" : key === yesterday ? "Вчера" : key;
+    key === today ? t("Сегодня") : key === yesterday ? t("Вчера") : key;
 
   const toggleCategory = (category: Category) => {
     setMuted((current) => {
@@ -247,8 +248,9 @@ export default function NotificationsModal({
       title={
         <span className="kh-notify-title">
           <Bell size={15} />
-          Уведомления
-          <small>{notifications.length} за период</small>
+          
+          {t("Уведомления")}
+          <small>{notifications.length}  {t("за период")}</small>
         </span>
       }
       centered
@@ -268,12 +270,13 @@ export default function NotificationsModal({
               className={range === value ? "is-active" : ""}
               onClick={() => setRange(value)}
             >
-              {title}
+              {t(title)}
             </button>
           ))}
         </div>
         <button type="button" className="kh-notify-review" onClick={onOpenReview}>
-          Открыть Review
+          
+          {t("Открыть Review")}
           <ChevronRight size={12} />
         </button>
       </div>
@@ -294,8 +297,8 @@ export default function NotificationsModal({
       {groups.length === 0 ? (
         <div className="kh-notify-empty">
           <Bell size={28} strokeWidth={1.2} />
-          <b>Пока тихо</b>
-          <span>За выбранный период событий нет.</span>
+          <b>{t("Пока тихо")}</b>
+          <span>{t("За выбранный период событий нет.")}</span>
         </div>
       ) : (
         <div className="kh-notify-groups">
@@ -350,11 +353,13 @@ export default function NotificationsModal({
             window.localStorage.setItem(MUTED_KEY, "[]");
           }}
         >
-          Показывать всё
+          
+          {t("Показывать всё")}
         </button>
         <button type="button" className="kh-notify-close" onClick={onClose}>
           <X size={13} />
-          Закрыть
+          
+          {t("Закрыть")}
         </button>
       </div>
     </Modal>

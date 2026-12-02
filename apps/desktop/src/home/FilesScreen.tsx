@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { t } from "../lib/i18n";
 import { Button } from "@mantine/core";
 import {
   ChevronRight,
@@ -27,6 +26,7 @@ import type {
   ProjectFileTree,
   ProjectResponse,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   project: ProjectResponse;
@@ -44,9 +44,9 @@ function basename(path: string): string {
 }
 
 function formatBytes(value: number): string {
-  if (value < 1024) return `${value} Б`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} КБ`;
-  return `${(value / 1024 / 1024).toFixed(1)} МБ`;
+  if (value < 1024) return `${value} ${t("Б")}`;
+  if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} ${t("КБ")}`;
+  return `${(value / 1024 / 1024).toFixed(1)} ${t("МБ")}`;
 }
 
 function joinPath(root: string, relative: string): string {
@@ -91,7 +91,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       })
       .catch((err) => {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : "Не удалось открыть папку");
+        setError(err instanceof Error ? err.message : t("Не удалось открыть папку"));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -116,7 +116,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
       .catch((err) => {
         if (!alive) return;
         setContent(null);
-        setError(err instanceof Error ? err.message : "Не удалось прочитать файл");
+        setError(err instanceof Error ? err.message : t("Не удалось прочитать файл"));
       })
       .finally(() => {
         if (alive) setFileLoading(false);
@@ -153,7 +153,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     try {
       const { open } = await import("@tauri-apps/plugin-shell");
       await open(path);
-      setNotice("Открываю в системном приложении…");
+      setNotice(t("Открываю в системном приложении…"));
       return;
     } catch {
       // shell open may be blocked by the capability; try the native command
@@ -161,9 +161,9 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     try {
       const { invoke } = await import("@tauri-apps/api/core");
       await invoke("open_project_folder", { path });
-      setNotice("Открываю в проводнике…");
+      setNotice(t("Открываю в проводнике…"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось открыть файл");
+      setError(err instanceof Error ? err.message : t("Не удалось открыть файл"));
     }
   };
 
@@ -172,15 +172,15 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     setError("");
     try {
       await navigator.clipboard.writeText(joinPath(project.path, selected));
-      setNotice("Путь скопирован в буфер обмена.");
+      setNotice(t("Путь скопирован в буфер обмена."));
     } catch {
-      setError("Не удалось скопировать путь");
+      setError(t("Не удалось скопировать путь"));
     }
   };
 
   const refresh = () => {
     setError("");
-    setNotice("Обновляю файлы…");
+    setNotice(t("Обновляю файлы…"));
     setRefreshKey((value) => value + 1);
   };
 

@@ -23,7 +23,6 @@ import {
   TriangleAlert,
   Upload,
 } from "lucide-react";
-import { t } from "../lib/i18n";
 import { Badge, Button, Modal, MultiSelect } from "@mantine/core";
 import { useConfirm } from "../components/ConfirmProvider";
 import {
@@ -58,6 +57,7 @@ import type {
   SceneObject,
   Task,
 } from "../lib/types";
+import { t, tp } from "../lib/i18n";
 
 const AssetViewer3D = lazy(() => import("../features/assets/AssetViewer3D"));
 
@@ -146,15 +146,15 @@ function sceneDiff(left: SceneObject[], right: SceneObject[]) {
       if (!a) return { name, status: "added" as const, fields: [] as string[] };
       if (!b) return { name, status: "removed" as const, fields: [] as string[] };
       const fields: string[] = [];
-      if (a.type !== b.type) fields.push("тип");
-      if (a.parent !== b.parent) fields.push("родитель");
-      if (a.triangles !== b.triangles) fields.push("треугольники");
-      if (a.vertices !== b.vertices) fields.push("вершины");
-      if (a.materials.join(",") !== b.materials.join(",")) fields.push("материалы");
-      if (!sameNumbers(a.location, b.location)) fields.push("позиция");
-      if (!sameNumbers(a.rotation, b.rotation)) fields.push("поворот");
-      if (!sameNumbers(a.scale, b.scale)) fields.push("масштаб");
-      if (!sameNumbers(a.dimensions, b.dimensions)) fields.push("размеры");
+      if (a.type !== b.type) fields.push(t("тип"));
+      if (a.parent !== b.parent) fields.push(t("родитель"));
+      if (a.triangles !== b.triangles) fields.push(t("треугольники"));
+      if (a.vertices !== b.vertices) fields.push(t("вершины"));
+      if (a.materials.join(",") !== b.materials.join(",")) fields.push(t("материалы"));
+      if (!sameNumbers(a.location, b.location)) fields.push(t("позиция"));
+      if (!sameNumbers(a.rotation, b.rotation)) fields.push(t("поворот"));
+      if (!sameNumbers(a.scale, b.scale)) fields.push(t("масштаб"));
+      if (!sameNumbers(a.dimensions, b.dimensions)) fields.push(t("размеры"));
       return fields.length
         ? { name, status: "changed" as const, fields }
         : null;
@@ -289,7 +289,7 @@ export default function AssetsScreen({
       setDescriptionDraft(asset.description);
       setLicenseDraft(asset.license);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось открыть ассет");
+      setError(err instanceof Error ? err.message : t("Не удалось открыть ассет"));
       setSelectedId("");
     } finally {
       setDetailLoading(false);
@@ -314,7 +314,7 @@ export default function AssetsScreen({
     setImporting(true);
     setError("");
     try {
-      const paths = await pickFiles("Импорт ассетов", ASSET_EXTENSIONS);
+      const paths = await pickFiles(t("Импорт ассетов"), ASSET_EXTENSIONS);
       if (!paths.length) return;
       let first = "";
       for (const path of paths) {
@@ -328,9 +328,9 @@ export default function AssetsScreen({
       if (first) {
         window.setTimeout(() => openAsset(first), 300);
       }
-      setNotice(`Импортировано: ${paths.length}`);
+      setNotice(t("Импортировано: {count}", { count: paths.length }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось импортировать ассет");
+      setError(err instanceof Error ? err.message : t("Не удалось импортировать ассет"));
     } finally {
       setImporting(false);
     }
@@ -344,11 +344,11 @@ export default function AssetsScreen({
       const rows = await runAssetChecks(selected.id);
       setChecks(rows);
       const failed = rows.filter((row) => row.status === "failed" || row.status === "error");
-      setNotice(failed.length ? `Проверки: ошибок ${failed.length}` : "Проверки выполнены");
+      setNotice(failed.length ? `Проверки: ошибок ${failed.length}` : t("Проверки выполнены"));
       onChanged();
       await refreshDetail(selected.id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось выполнить проверки");
+      setError(err instanceof Error ? err.message : t("Не удалось выполнить проверки"));
     } finally {
       setBusy("");
     }
@@ -356,7 +356,7 @@ export default function AssetsScreen({
 
   const addVersion = async () => {
     if (!selected || busy) return;
-    const path = await pickFile("Новая версия ассета", ASSET_EXTENSIONS);
+    const path = await pickFile(t("Новая версия ассета"), ASSET_EXTENSIONS);
     if (!path) return;
     setBusy("version");
     setError("");
@@ -364,14 +364,14 @@ export default function AssetsScreen({
       const updated = await addAssetVersion(
         selected.id,
         path,
-        "Новая версия",
+        t("Новая версия"),
         true,
       );
       setDetail(updated);
       onChanged();
-      setNotice("Версия добавлена");
+      setNotice(t("Версия добавлена"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить версию");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить версию"));
     } finally {
       setBusy("");
     }
@@ -385,9 +385,9 @@ export default function AssetsScreen({
       const updated = await activateAssetVersion(selected.id, versionId);
       setDetail(updated);
       onChanged();
-      setNotice("Версия сделана текущей");
+      setNotice(t("Версия сделана текущей"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось активировать версию");
+      setError(err instanceof Error ? err.message : t("Не удалось активировать версию"));
     } finally {
       setBusy("");
     }
@@ -402,9 +402,9 @@ export default function AssetsScreen({
       onChanged();
       setSelectedId(copy.id);
       await refreshDetail(copy.id);
-      setNotice("Ассет продублирован");
+      setNotice(t("Ассет продублирован"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось продублировать ассет");
+      setError(err instanceof Error ? err.message : t("Не удалось продублировать ассет"));
     } finally {
       setBusy("");
     }
@@ -413,9 +413,9 @@ export default function AssetsScreen({
   const remove = async () => {
     if (!selected || busy) return;
     const ok = await confirm({
-      title: "Удалить ассет?",
-      message: `«${selected.name}» и его версии будут удалены из проекта.`,
-      confirmLabel: "Удалить",
+      title: t("Удалить ассет?"),
+      message: t("«{name}» и его версии будут удалены из проекта.", { name: selected.name }),
+      confirmLabel: t("Удалить"),
     });
     if (!ok) return;
     setBusy("delete");
@@ -425,9 +425,9 @@ export default function AssetsScreen({
       setSelectedId("");
       setDetail(null);
       onChanged();
-      setNotice("Ассет удалён");
+      setNotice(t("Ассет удалён"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить ассет");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить ассет"));
     } finally {
       setBusy("");
     }
@@ -442,7 +442,7 @@ export default function AssetsScreen({
       setDetail(updated);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось связать задачи");
+      setError(err instanceof Error ? err.message : t("Не удалось связать задачи"));
     } finally {
       setBusy("");
     }
@@ -475,9 +475,9 @@ export default function AssetsScreen({
       });
       setDetail(updated);
       onChanged();
-      setNotice("Паспорт ассета обновлён");
+      setNotice(t("Паспорт ассета обновлён"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить паспорт");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить паспорт"));
     } finally {
       setDetailsBusy(false);
     }
@@ -502,7 +502,7 @@ export default function AssetsScreen({
       setDepTarget("");
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить зависимость");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить зависимость"));
     } finally {
       setDepBusy(false);
     }
@@ -518,7 +518,7 @@ export default function AssetsScreen({
       setDetail(updated);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить зависимость");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить зависимость"));
     } finally {
       setDepBusy(false);
     }
@@ -535,7 +535,7 @@ export default function AssetsScreen({
           profile.format.toLowerCase() === format.toLowerCase(),
       )
     ) {
-      setError("Такой экспортный профиль уже есть");
+      setError(t("Такой экспортный профиль уже есть"));
       return;
     }
     setExportBusy(true);
@@ -549,7 +549,7 @@ export default function AssetsScreen({
       setDetail(updated);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить профиль");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить профиль"));
     } finally {
       setExportBusy(false);
     }
@@ -567,7 +567,7 @@ export default function AssetsScreen({
       setDetail(updated);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить профиль");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить профиль"));
     } finally {
       setExportBusy(false);
     }
@@ -748,8 +748,8 @@ export default function AssetsScreen({
                     <small>{formatBytes(asset.file_size)}</small>
                     <small>
                       {asset.task_ids.length
-                        ? `${asset.task_ids.length} задач`
-                        : "свободен"}
+                        ? `${asset.task_ids.length} ${tp(asset.task_ids.length, ["задача", "задачи", "задач"], "task", "tasks")}`
+                        : t("свободен")}
                     </small>
                   </span>
                 </span>
@@ -760,12 +760,12 @@ export default function AssetsScreen({
       ) : (
         <div className="kh-asset-table">
           <div className="kh-asset-row is-head">
-            <span>Ассет</span>
-            <span>Тип</span>
-            <span>Статус</span>
+            <span>{t("Ассет")}</span>
+            <span>{t("Тип")}</span>
+            <span>{t("Статус")}</span>
             <span>{t("Размер")}</span>
-            <span>Обновлён</span>
-            <span>Задачи</span>
+            <span>{t("Обновлён")}</span>
+            <span>{t("Задачи")}</span>
             <span />
           </div>
           {filtered.map((asset) => {
@@ -805,7 +805,7 @@ export default function AssetsScreen({
       <Modal
         opened={Boolean(selectedId)}
         onClose={() => setSelectedId("")}
-        title={selected?.name ?? "Ассет"}
+        title={selected?.name ?? t("Ассет")}
         centered
         size="xl"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -813,7 +813,7 @@ export default function AssetsScreen({
         {detailLoading && !selected ? (
           <div className="kh-assets-empty">
             <Loader2 size={18} className="kh-spin" />
-            <span>Открываю ассет…</span>
+            <span>{t("Открываю ассет…")}</span>
           </div>
         ) : selected ? (
           <div className="kh-asset-detail">
@@ -823,7 +823,8 @@ export default function AssetsScreen({
                   fallback={
                     <div className="kh-asset-detail-empty">
                       <Loader2 size={18} className="kh-spin" />
-                      Загрузка 3D…
+                      
+                      {t("Загрузка 3D…")}
                     </div>
                   }
                 >
@@ -846,7 +847,7 @@ export default function AssetsScreen({
                   className="kh-asset-detail-toggle"
                   onClick={() => setAsset3d((value) => !value)}
                 >
-                  {asset3d ? "Рендер" : "3D"}
+                  {asset3d ? t("Рендер") : "3D"}
                 </button>
               ) : null}
             </div>
@@ -918,23 +919,23 @@ export default function AssetsScreen({
                     <b>{selected.origin || "—"}</b>
                   </div>
                   <div>
-                    <span>Автор</span>
-                    <b>{selected.agent || selected.human_author || "Не указан"}</b>
+                    <span>{t("Автор")}</span>
+                    <b>{selected.agent || selected.human_author || t("Не указан")}</b>
                   </div>
                   <div>
                     <span>{t("Лицензия")}</span>
-                    <b>{selected.license || "Не указана"}</b>
+                    <b>{selected.license || t("Не указана")}</b>
                   </div>
                   <div>
-                    <span>Создан</span>
+                    <span>{t("Создан")}</span>
                     <b>{formatDate(selected.created_at)}</b>
                   </div>
                   <div>
-                    <span>Обновлён</span>
+                    <span>{t("Обновлён")}</span>
                     <b>{formatDate(selected.updated_at)}</b>
                   </div>
                   <div>
-                    <span>Файл</span>
+                    <span>{t("Файл")}</span>
                     <code title={selected.file_hash}>
                       {selected.file_hash.slice(0, 14)}…
                     </code>
@@ -942,11 +943,11 @@ export default function AssetsScreen({
                 </div>
                 <div className="kh-asset-edit-row">
                   <label>
-                    <span>Описание</span>
+                    <span>{t("Описание")}</span>
                     <input
                       value={descriptionDraft}
                       onChange={(event) => setDescriptionDraft(event.currentTarget.value)}
-                      placeholder="Что это за ассет"
+                      placeholder={t("Что это за ассет")}
                     />
                   </label>
                   <label>
@@ -954,7 +955,7 @@ export default function AssetsScreen({
                     <input
                       value={licenseDraft}
                       onChange={(event) => setLicenseDraft(event.currentTarget.value)}
-                      placeholder="например: CC0"
+                      placeholder={t("например: CC0")}
                     />
                   </label>
                   <Button
@@ -1010,7 +1011,7 @@ export default function AssetsScreen({
                       </button>
                     );
                   })}
-                  {!selected.task_ids.length ? <small>Задач пока нет.</small> : null}
+                  {!selected.task_ids.length ? <small>{t("Задач пока нет.")}</small> : null}
                 </div>
               </section>
 
@@ -1047,7 +1048,8 @@ export default function AssetsScreen({
               <section className="kh-asset-panel">
                 <h3>
                   <Link2 size={14} />
-                  Зависимости
+                  
+                  {t("Зависимости")}
                 </h3>
                 <div className="kh-asset-deps">
                   {selected.dependencies.map((dependency, index) => (
@@ -1062,7 +1064,7 @@ export default function AssetsScreen({
                       <button
                         type="button"
                         className="kh-asset-remove"
-                        title="Удалить зависимость"
+                        title={t("Удалить зависимость")}
                         disabled={depBusy}
                         onClick={() => void removeDependency(index)}
                       >
@@ -1071,7 +1073,7 @@ export default function AssetsScreen({
                     </div>
                   ))}
                   {!selected.dependencies.length ? (
-                    <small>Связей с другими ассетами пока нет.</small>
+                    <small>{t("Связей с другими ассетами пока нет.")}</small>
                   ) : null}
                 </div>
                 <div className="kh-asset-inline-form">
@@ -1081,7 +1083,7 @@ export default function AssetsScreen({
                   >
                     {DEPENDENCY_KINDS.map(([value, label]) => (
                       <option value={value} key={value}>
-                        {label}
+                        {t(label)}
                       </option>
                     ))}
                   </select>
@@ -1089,7 +1091,7 @@ export default function AssetsScreen({
                     value={depTarget}
                     onChange={(event) => setDepTarget(event.currentTarget.value)}
                   >
-                    <option value="">Выбери ассет…</option>
+                    <option value="">{t("Выбери ассет…")}</option>
                     {assets
                       .filter((item) => item.id !== selected.id)
                       .map((item) => (
@@ -1105,7 +1107,8 @@ export default function AssetsScreen({
                     disabled={!depTarget || depBusy}
                     onClick={() => void addDependency()}
                   >
-                    Добавить
+                    
+                    {t("Добавить")}
                   </Button>
                 </div>
               </section>
@@ -1113,7 +1116,8 @@ export default function AssetsScreen({
               <section className="kh-asset-panel">
                 <h3>
                   <Download size={14} />
-                  Экспорт
+                  
+                  {t("Экспорт")}
                 </h3>
                 <div className="kh-asset-exports">
                   {selected.export_profiles.map((profile, index) => (
@@ -1122,7 +1126,7 @@ export default function AssetsScreen({
                       <b>{profile.format}</b>
                       <button
                         type="button"
-                        title="Удалить профиль"
+                        title={t("Удалить профиль")}
                         disabled={exportBusy}
                         onClick={() => void removeExportProfile(index)}
                       >
@@ -1131,7 +1135,7 @@ export default function AssetsScreen({
                     </div>
                   ))}
                   {!selected.export_profiles.length ? (
-                    <small>Профилей экспорта пока нет.</small>
+                    <small>{t("Профилей экспорта пока нет.")}</small>
                   ) : null}
                 </div>
                 <div className="kh-asset-inline-form">
@@ -1164,14 +1168,15 @@ export default function AssetsScreen({
                     disabled={exportBusy}
                     onClick={() => void addExportProfile()}
                   >
-                    Добавить
+                    
+                    {t("Добавить")}
                   </Button>
                 </div>
               </section>
             </div>
 
             <section className="kh-asset-panel">
-              <h3>Версии</h3>
+              <h3>{t("Версии")}</h3>
               <div className="kh-asset-versions">
                 {selected.versions.map((item) => (
                   <div
@@ -1190,10 +1195,11 @@ export default function AssetsScreen({
                         disabled={busy === item.id}
                         onClick={() => void activateVersion(item.id)}
                       >
-                        Сделать текущей
+                        
+                        {t("Сделать текущей")}
                       </button>
                     ) : (
-                      <span className="kh-asset-version-current">Текущая</span>
+                      <span className="kh-asset-version-current">{t("Текущая")}</span>
                     )}
                   </div>
                 ))}
@@ -1204,7 +1210,8 @@ export default function AssetsScreen({
               <div className="kh-asset-panel-head">
                 <h3>
                   <GitCompareArrows size={14} />
-                  Diff версий
+                  
+                  {t("Diff версий")}
                 </h3>
                 {selected.versions.length > 1 ? (
                   <button
@@ -1212,21 +1219,23 @@ export default function AssetsScreen({
                     className="kh-asset-panel-action"
                     onClick={() => setCompareOpen((value) => !value)}
                   >
-                    {compareOpen ? "Скрыть" : "Сравнить"}
+                    {compareOpen ? t("Скрыть") : t("Сравнить")}
                   </button>
                 ) : null}
               </div>
               {selected.versions.length < 2 ? (
-                <small>Для сравнения нужно минимум две версии.</small>
+                <small>{t("Для сравнения нужно минимум две версии.")}</small>
               ) : !compareOpen ? (
                 <small>
-                  Сравни объекты, полигоны, материалы и размер между версиями.
+                  
+                  {t("Сравни объекты, полигоны, материалы и размер между версиями.")}
                 </small>
               ) : (
                 <>
                   <div className="kh-asset-compare-pickers">
                     <label>
-                      Было
+                      
+                      {t("Было")}
                       <select
                         value={compareA}
                         onChange={(event) => setCompareA(event.currentTarget.value)}
@@ -1239,7 +1248,8 @@ export default function AssetsScreen({
                       </select>
                     </label>
                     <label>
-                      Стало
+                      
+                      {t("Стало")}
                       <select
                         value={compareB}
                         onChange={(event) => setCompareB(event.currentTarget.value)}
@@ -1264,7 +1274,8 @@ export default function AssetsScreen({
                         className={diffMode === "scene" ? "is-active" : ""}
                         onClick={() => setDiffMode("scene")}
                       >
-                        Сцена
+                        
+                        {t("Сцена")}
                       </button>
                     </div>
                   </div>
@@ -1279,11 +1290,12 @@ export default function AssetsScreen({
                           ) : (
                             <span>
                               <ImageIcon size={18} />
-                              нет превью
+                              
+                              {t("нет превью")}
                             </span>
                           )}
                           <figcaption>
-                            {index === 0 ? "Было" : "Стало"} ·{" "}
+                            {index === 0 ? t("Было") : t("Стало")} ·{" "}
                             {item?.label ?? "—"}
                           </figcaption>
                         </figure>
@@ -1294,7 +1306,7 @@ export default function AssetsScreen({
                   {diffMode === "metrics" ? (
                     <div className="kh-asset-compare-table">
                       <div className="is-head">
-                        <span>Метрика</span>
+                        <span>{t("Метрика")}</span>
                         <span>{versionA?.label ?? "A"}</span>
                         <span>{versionB?.label ?? "B"}</span>
                         <span>Δ</span>
@@ -1351,8 +1363,8 @@ export default function AssetsScreen({
                   ) : (
                     <div className="kh-asset-compare-table is-scene">
                       <div className="is-head">
-                        <span>Объект</span>
-                        <span>Изменение</span>
+                        <span>{t("Объект")}</span>
+                        <span>{t("Изменение")}</span>
                       </div>
                       {sceneChanges.length ? (
                         sceneChanges.slice(0, 60).map((change) => (
@@ -1360,16 +1372,16 @@ export default function AssetsScreen({
                             <span>{change.name}</span>
                             <span className={`is-${change.status}`}>
                               {change.status === "added"
-                                ? "добавлен"
+                                ? t("добавлен")
                                 : change.status === "removed"
-                                  ? "удалён"
-                                  : change.fields.join(", ") || "изменён"}
+                                  ? t("удалён")
+                                  : change.fields.join(", ") || t("изменён")}
                             </span>
                           </div>
                         ))
                       ) : (
                         <div>
-                          <span>Сцена не изменилась</span>
+                          <span>{t("Сцена не изменилась")}</span>
                           <span className="is-flat">—</span>
                         </div>
                       )}

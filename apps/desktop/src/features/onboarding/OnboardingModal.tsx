@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { t } from "../../lib/i18n";
 import {
   AlertTriangle,
   ArrowRight,
@@ -22,6 +21,7 @@ import type {
   ProviderInfo,
   RobloxStatus,
 } from "../../lib/types";
+import { t } from "../../lib/i18n";
 
 type Props = {
   open: boolean;
@@ -77,7 +77,7 @@ export default function OnboardingModal({
   const defaultProvider = providers.find((item) => item.default) ?? installedProviders[0];
   const git = doctorCheck(doctor, "Git");
   const sandbox = doctorCheck(doctor, "OS sandbox");
-  const token = doctorCheck(doctor, "Токен Core API");
+  const token = doctorCheck(doctor, t("Токен Core API"));
 
   const go = (next: number) => {
     setStep(Math.max(0, Math.min(STEPS.length - 1, next)));

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import ConfirmModal from "./ConfirmModal";
-
+import { t } from "../lib/i18n";
 export type ConfirmOptions = {
   title: string;
   message: string;
@@ -46,7 +46,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         <ConfirmModal
           title={request.options.title}
           message={request.options.message}
-          confirmLabel={request.options.confirmLabel ?? "Подтвердить"}
+          confirmLabel={request.options.confirmLabel ?? t("Подтвердить")}
           danger={request.options.danger}
           details={request.options.details}
           note={request.options.note}

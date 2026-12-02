@@ -19,7 +19,6 @@ import {
 } from "lucide-react";
 import { Badge, Button, Modal, Textarea } from "@mantine/core";
 import { useConfirm } from "../components/ConfirmProvider";
-import { t } from "../lib/i18n";
 import {
   acceptReview,
   addReviewComment,
@@ -44,6 +43,7 @@ import type {
   ReviewItem,
   Task,
 } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   tasks: Task[];
@@ -123,7 +123,7 @@ export default function ReviewScreen({
       setItems(queue);
       setArchive(archived);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось загрузить Review");
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить Review"));
     } finally {
       setLoading(false);
     }
@@ -214,7 +214,7 @@ export default function ReviewScreen({
       }));
       setCommentText("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить комментарий");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить комментарий"));
     } finally {
       setBusy("");
     }
@@ -241,7 +241,7 @@ export default function ReviewScreen({
       setPinText("");
       setPendingPin(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось добавить пин");
+      setError(err instanceof Error ? err.message : t("Не удалось добавить пин"));
     } finally {
       setBusy("");
     }
@@ -272,7 +272,7 @@ export default function ReviewScreen({
         ),
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось обновить комментарий");
+      setError(err instanceof Error ? err.message : t("Не удалось обновить комментарий"));
     }
   };
 
@@ -284,7 +284,7 @@ export default function ReviewScreen({
         [reviewId]: (current[reviewId] ?? []).filter((item) => item.id !== commentId),
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось удалить комментарий");
+      setError(err instanceof Error ? err.message : t("Не удалось удалить комментарий"));
     }
   };
 
@@ -297,7 +297,7 @@ export default function ReviewScreen({
       setOpinionOpen(true);
     } catch (err) {
       setOpinionError(
-        err instanceof Error ? err.message : "Не удалось получить второе мнение",
+        err instanceof Error ? err.message : t("Не удалось получить второе мнение"),
       );
     } finally {
       setOpinionBusy("");
@@ -308,9 +308,9 @@ export default function ReviewScreen({
     if (busy) return;
     if (force) {
       const ok = await confirm({
-        title: "Принять с обходом проверок?",
-        message: "Quality gates не пройдены. Результат будет принят вручную.",
-        confirmLabel: "Принять всё равно",
+        title: t("Принять с обходом проверок?"),
+        message: t("Quality gates не пройдены. Результат будет принят вручную."),
+        confirmLabel: t("Принять всё равно"),
       });
       if (!ok) return;
     }
@@ -318,12 +318,12 @@ export default function ReviewScreen({
     setError("");
     try {
       await acceptReview(item.id, force);
-      setNotice(force ? "Review принят с обходом проверок." : "Review принят.");
+      setNotice(force ? t("Review принят с обходом проверок.") : t("Review принят."));
       setExpanded("");
       await refresh();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось принять Review");
+      setError(err instanceof Error ? err.message : t("Не удалось принять Review"));
       try {
         const report = await getQualityReport(item.task_id, true);
         setQuality((current) => ({ ...current, [item.task_id]: report }));
@@ -341,12 +341,12 @@ export default function ReviewScreen({
     setError("");
     try {
       await reworkReview(item.id);
-      setNotice("Отправлено на доработку.");
+      setNotice(t("Отправлено на доработку."));
       setExpanded("");
       await refresh();
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось отправить на доработку");
+      setError(err instanceof Error ? err.message : t("Не удалось отправить на доработку"));
     } finally {
       setBusy("");
     }
@@ -495,7 +495,7 @@ export default function ReviewScreen({
                           : "kova"
                     }
                   >
-                    {REVIEW_STATUS_LABELS[item.status] ?? item.status}
+                    {t(REVIEW_STATUS_LABELS[item.status] ?? item.status)}
                   </Badge>
                   <small>{formatDate(item.updated_at)}</small>
                   {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -510,7 +510,7 @@ export default function ReviewScreen({
                           <div className="kh-review-preview-actions">
                             <span>
                               {reviewVersion?.label ?? t("текущая версия")}
-                              {allPins.length ? ` · ${allPins.length} пинов` : ""}
+                              {allPins.length ? ` · ${allPins.length} ${t("пинов")}` : ""}
                             </span>
                             {!isArchive ? (
                               <button
@@ -623,9 +623,9 @@ export default function ReviewScreen({
                               <span>
                                 {isVideo
                                   ? `${formatTime(videoTime)} / ${formatTime(videoDuration)}`
-                                  : `Кадр ${selectedFrame ?? firstFrame} · ${firstFrame}–${lastFrame}`}
+                                  : t("Кадр {frame} · {first}–{last}", { frame: selectedFrame ?? firstFrame, first: firstFrame, last: lastFrame })}
                               </span>
-                              <small>{temporalPins.length} пинов</small>
+                              <small>{temporalPins.length}  {t("пинов")}</small>
                             </div>
                             <input
                               type="range"
@@ -681,7 +681,7 @@ export default function ReviewScreen({
                                     style={{ left: `${position}%` }}
                                     title={
                                       comment.frame != null
-                                        ? `Кадр ${comment.frame}: ${comment.body}`
+                                        ? t("Кадр {frame}: {body}", { frame: comment.frame, body: comment.body })
                                         : `${formatTime(comment.timestamp ?? 0)}: ${comment.body}`
                                     }
                                     onClick={() => seekPin(item.id, comment)}
@@ -695,7 +695,8 @@ export default function ReviewScreen({
                           <div className="kh-review-pin-form">
                             {pendingPin.frame != null ? (
                               <small className="kh-review-pin-context">
-                                Кадр {pendingPin.frame}
+                                
+                                {t("Кадр")} {pendingPin.frame}
                               </small>
                             ) : pendingPin.timestamp != null ? (
                               <small className="kh-review-pin-context">
@@ -708,7 +709,7 @@ export default function ReviewScreen({
                               autosize
                               minRows={2}
                               maxRows={4}
-                              placeholder="Что не так в этой точке?"
+                              placeholder={t("Что не так в этой точке?")}
                               classNames={{ input: "kh-canvas-textarea" }}
                             />
                             <div>
@@ -717,7 +718,8 @@ export default function ReviewScreen({
                                 size="xs"
                                 onClick={() => setPendingPin(null)}
                               >
-                                Отмена
+                                
+                                {t("Отмена")}
                               </Button>
                               <Button
                                 size="xs"
@@ -726,7 +728,8 @@ export default function ReviewScreen({
                                 disabled={!pinText.trim()}
                                 onClick={() => void addPinComment(item)}
                               >
-                                Добавить пин
+                                
+                                {t("Добавить пин")}
                               </Button>
                             </div>
                           </div>
@@ -735,7 +738,8 @@ export default function ReviewScreen({
                     ) : assetBusy === item.id ? (
                       <div className="kh-review-preview is-loading">
                         <RotateCcw size={18} className="kh-spin" />
-                        Загружаю превью…
+                        
+                        {t("Загружаю превью…")}
                       </div>
                     ) : null}
 
@@ -814,7 +818,8 @@ export default function ReviewScreen({
                             {comment.frame != null ? (
                               <i>
                                 <Pin size={9} />
-                                кадр {comment.frame}
+                                
+                                {t("кадр")} {comment.frame}
                               </i>
                             ) : comment.timestamp != null ? (
                               <i>
@@ -824,7 +829,8 @@ export default function ReviewScreen({
                             ) : comment.x !== 0 || comment.y !== 0 ? (
                               <i>
                                 <Pin size={9} />
-                                пин
+                                
+                                {t("пин")}
                               </i>
                             ) : null}
                             <div>
@@ -844,11 +850,11 @@ export default function ReviewScreen({
                                       void resolveComment(item.id, comment, !comment.resolved)
                                     }
                                   >
-                                    {comment.resolved ? "Вернуть" : "Решить"}
+                                    {comment.resolved ? t("Вернуть") : t("Решить")}
                                   </button>
                                   <button
                                     type="button"
-                                    title="Удалить комментарий"
+                                    title={t("Удалить комментарий")}
                                     onClick={() => void removeComment(item.id, comment.id)}
                                   >
                                     <Trash2 size={11} />
@@ -893,14 +899,16 @@ export default function ReviewScreen({
                         loading={opinionBusy === item.id}
                         onClick={() => void openSecondOpinion(item)}
                       >
-                        Второе мнение
+                        
+                        {t("Второе мнение")}
                       </Button>
                       <Button
                         variant="default"
                         size="xs"
                         onClick={() => onOpenTask(item.task_id)}
                       >
-                        Открыть задачу
+                        
+                        {t("Открыть задачу")}
                       </Button>
                       {!isArchive ? (
                         <>
@@ -929,7 +937,7 @@ export default function ReviewScreen({
                               disabled={Boolean(busy)}
                               onClick={() => void accept(item, true)}
                             >
-                              {t("Принять")} всё равно
+                              {t("Принять")}  {t("всё равно")}
                             </Button>
                           ) : null}
                         </>
@@ -946,7 +954,7 @@ export default function ReviewScreen({
       <Modal
         opened={opinionOpen}
         onClose={() => setOpinionOpen(false)}
-        title="Второе мнение"
+        title={t("Второе мнение")}
         centered
         size="lg"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -958,10 +966,12 @@ export default function ReviewScreen({
             leftSection={<Copy size={13} />}
             onClick={() => void navigator.clipboard.writeText(opinion)}
           >
-            Скопировать
+            
+            {t("Скопировать")}
           </Button>
           <Button color="kova" onClick={() => setOpinionOpen(false)}>
-            Закрыть
+            
+            {t("Закрыть")}
           </Button>
         </div>
       </Modal>

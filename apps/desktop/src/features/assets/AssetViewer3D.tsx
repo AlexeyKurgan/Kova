@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { t } from "../../lib/i18n";
 
 type Props = {
   url: string;
@@ -124,12 +125,12 @@ export default function AssetViewer3D({ url }: Props) {
   return (
     <div className="asset-viewer3d">
       <div ref={host} className="asset-viewer3d-canvas" />
-      {state === "loading" ? <span className="asset-viewer3d-note">Загрузка 3D…</span> : null}
+      {state === "loading" ? <span className="asset-viewer3d-note">{t("Загрузка 3D…")}</span> : null}
       {state === "error" ? (
-        <span className="asset-viewer3d-note is-error">Не удалось открыть 3D-модель</span>
+        <span className="asset-viewer3d-note is-error">{t("Не удалось открыть 3D-модель")}</span>
       ) : null}
       {state === "ready" ? (
-        <span className="asset-viewer3d-note">ЛКМ — вращать · колесо — масштаб</span>
+        <span className="asset-viewer3d-note">{t("ЛКМ — вращать · колесо — масштаб")}</span>
       ) : null}
     </div>
   );

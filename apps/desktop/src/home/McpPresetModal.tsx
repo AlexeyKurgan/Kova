@@ -28,6 +28,7 @@ import {
   type McpPreset,
   type McpPresetMode,
 } from "./mcpPresets";
+import { t } from "../lib/i18n";
 
 type Props = {
   opened: boolean;
@@ -101,18 +102,18 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
     <Modal
       opened={opened}
       onClose={onClose}
-      title="Каталог MCP-серверов"
+      title={t("Каталог MCP-серверов")}
       centered
       size="xl"
       classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
     >
       <p className="kh-modal-hint">
-        Готовые stdio-серверы для Kova. «Готов» и «Настроить» можно добавить сразу;
-        SSE и встроенные интеграции показаны для полноты каталога.
+        
+        {t("Готовые stdio-серверы для Kova. «Готов» и «Настроить» можно добавить сразу; SSE и встроенные интеграции показаны для полноты каталога.")}
       </p>
       <TextInput
         className="kh-tool-search"
-        placeholder="Поиск MCP-сервера…"
+        placeholder={t("Поиск MCP-сервера…")}
         leftSection={<Search size={14} />}
         value={query}
         onChange={(event) => setQuery(event.currentTarget.value)}
@@ -135,7 +136,7 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
                       <div>
                         <b>{preset.name}</b>
                         <Badge size="xs" variant="light" color={MODE_COLORS[preset.mode]}>
-                          {MODE_LABELS[preset.mode]}
+                          {t(MODE_LABELS[preset.mode])}
                         </Badge>
                       </div>
                       <p>{preset.description}</p>
@@ -152,12 +153,12 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
                       }}
                     >
                       {preset.mode === "native"
-                        ? "Не нужен"
+                        ? t("Не нужен")
                         : preset.mode === "sse"
-                          ? "Нужен SSE"
+                          ? t("Нужен SSE")
                           : preset.mode === "custom"
-                            ? "Своя команда"
-                            : "Использовать"}
+                            ? t("Своя команда")
+                            : t("Использовать")}
                     </Button>
                   </article>
                 );
@@ -166,7 +167,7 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
           </section>
         ))}
         {groups.length === 0 ? (
-          <div className="kh-agents-empty">Ничего не найдено.</div>
+          <div className="kh-agents-empty">{t("Ничего не найдено.")}</div>
         ) : null}
       </div>
     </Modal>

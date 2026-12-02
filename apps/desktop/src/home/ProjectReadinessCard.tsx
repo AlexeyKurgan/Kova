@@ -11,8 +11,8 @@ import {
   Terminal,
   XCircle,
 } from "lucide-react";
-import { t } from "../lib/i18n";
 import type { ProjectReadiness, ReadinessTool } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   readiness: ProjectReadiness | null;

@@ -22,7 +22,6 @@ import {
   Terminal,
   Trash2,
 } from "lucide-react";
-import { t } from "../lib/i18n";
 import ProviderIcon from "../components/ProviderIcon";
 import { useConfirm } from "../components/ConfirmProvider";
 import { providerBrand } from "../lib/brands";
@@ -37,7 +36,7 @@ import {
   updateProvider,
   updateProject,
 } from "../lib/coreClient";
-import { formatDate } from "../lib/format";
+import { formatDate, uiLocale } from "../lib/format";
 import type {
   AgentRouting,
   AgentUsage,
@@ -53,6 +52,7 @@ import ProviderAdvanced from "./ProviderAdvanced";
 import ProviderCatalogModal from "./ProviderCatalogModal";
 import ProviderChooserModal from "./ProviderChooserModal";
 import ProviderConnectModal from "./ProviderConnectModal";
+import { t } from "../lib/i18n";
 
 type AgentsTab = "providers" | "routing" | "usage" | "history" | "mcp";
 
@@ -153,7 +153,7 @@ export default function AgentsPreview({
       setInsightsBusy(false);
       if (insightsManual.current) {
         insightsManual.current = false;
-        setNotice("Данные обновлены.");
+        setNotice(t("Данные обновлены."));
       }
     });
     return () => {
@@ -171,7 +171,7 @@ export default function AgentsPreview({
       setRouting(await saveAgentRouting(next));
     } catch (err) {
       setRoutingNote(
-        err instanceof Error ? err.message : "Не удалось сохранить маршрутизацию",
+        err instanceof Error ? err.message : t("Не удалось сохранить маршрутизацию"),
       );
     } finally {
       setRoutingBusy(false);
@@ -224,13 +224,13 @@ export default function AgentsPreview({
       });
       onRefresh();
       setNotice(
-        "Безопасные настройки применены: изоляция, 1 запуск, сетевой щит включён.",
+        t("Безопасные настройки применены: изоляция, 1 запуск, сетевой щит включён."),
       );
       setNoticeHelp(false);
       setInsightsVersion((value) => value + 1);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось применить настройки",
+        err instanceof Error ? err.message : t("Не удалось применить настройки"),
       );
     } finally {
       setSlotsBusy(false);
@@ -243,11 +243,11 @@ export default function AgentsPreview({
     try {
       await updateProject({ token_budget: Math.max(0, Math.round(budgetDraft)) });
       onRefresh();
-      setNotice("Лимит токенов проекта сохранён.");
+      setNotice(t("Лимит токенов проекта сохранён."));
       setInsightsVersion((value) => value + 1);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось сохранить лимит",
+        err instanceof Error ? err.message : t("Не удалось сохранить лимит"),
       );
     } finally {
       setSlotsBusy(false);
@@ -261,13 +261,13 @@ export default function AgentsPreview({
 
   const removeProvider = async (provider: ProviderInfo) => {
     const ok = await confirm({
-      title: "Удалить провайдера?",
-      message: `«${provider.name}» будет удалён из Kova.`,
+      title: t("Удалить провайдера?"),
+      message: t("«{name}» будет удалён из Kova.", { name: provider.name }),
       details:
         provider.kind === "api"
-          ? ["Сохранённый API-ключ будет удалён.", "История запусков останется."]
-          : ["CLI и его логин на компьютере не затрагиваются.", "История запусков останется."],
-      confirmLabel: "Удалить",
+          ? [t("Сохранённый API-ключ будет удалён."), t("История запусков останется.")]
+          : [t("CLI и его логин на компьютере не затрагиваются."), t("История запусков останется.")],
+      confirmLabel: t("Удалить"),
       danger: true,
     });
     if (!ok) return;
@@ -275,24 +275,24 @@ export default function AgentsPreview({
     try {
       await deleteProvider(provider.id);
       onRefresh();
-      setNotice(`${provider.name} удалён.`);
+      setNotice(t("{name} удалён.", { name: provider.name }));
       setNoticeHelp(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Не удалось удалить провайдера",
+        err instanceof Error ? err.message : t("Не удалось удалить провайдера"),
       );
     }
   };
 
   const cleanupHistory = async () => {
     const ok = await confirm({
-      title: "Очистить историю?",
-      message: "Старые запуски, сессии, логи, патчи и worktree будут удалены.",
+      title: t("Очистить историю?"),
+      message: t("Старые запуски, сессии, логи, патчи и worktree будут удалены."),
       details: [
-        "Останутся последние 50 запусков.",
-        "Снапшоты и файлы проекта не удаляются.",
+        t("Останутся последние 50 запусков."),
+        t("Снапшоты и файлы проекта не удаляются."),
       ],
-      confirmLabel: "Очистить",
+      confirmLabel: t("Очистить"),
       danger: true,
     });
     if (!ok) return;
@@ -301,12 +301,12 @@ export default function AgentsPreview({
     try {
       const result = await cleanupAgentHistory(50);
       setHistoryNote(
-        `Удалено: запусков ${result.runs_removed}, сессий ${result.sessions_removed}, логов ${result.logs_removed}, патчей ${result.diffs_removed}.`,
+        t("Удалено: запусков {runs}, сессий {sessions}, логов {logs}, патчей {patches}.", { runs: result.runs_removed, sessions: result.sessions_removed, logs: result.logs_removed, patches: result.diffs_removed }),
       );
       setInsightsVersion((value) => value + 1);
     } catch (err) {
       setHistoryNote(
-        err instanceof Error ? err.message : "Не удалось очистить историю",
+        err instanceof Error ? err.message : t("Не удалось очистить историю"),
       );
     } finally {
       setCleanupBusy(false);
@@ -348,7 +348,7 @@ export default function AgentsPreview({
       await updateProvider(provider.id, patch);
       onRefresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось сохранить настройки");
+      setError(err instanceof Error ? err.message : t("Не удалось сохранить настройки"));
     } finally {
       setBusy("");
     }
@@ -382,15 +382,15 @@ export default function AgentsPreview({
       onRefresh();
       if (!checked.installed) {
         setNotice(
-          `${provider.name} не найден. Если CLI уже установлен — полностью перезапусти Kova: PATH читается при старте.`,
+          t("{name} не найден. Если CLI уже установлен — полностью перезапусти Kova: PATH читается при старте.", { name: provider.name }),
         );
         setNoticeHelp(true);
       } else {
-        setNotice(`${provider.name} доступен.`);
+        setNotice(t("{name} доступен.", { name: provider.name }));
         setNoticeHelp(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Проверка не удалась");
+      setError(err instanceof Error ? err.message : t("Проверка не удалась"));
     } finally {
       setBusy("");
     }
@@ -404,19 +404,19 @@ export default function AgentsPreview({
     try {
       const result = await onRefresh();
       if (result === false) {
-        setError("Не удалось обновить данные. Проверь соединение с ядром.");
+        setError(t("Не удалось обновить данные. Проверь соединение с ядром."));
         return;
       }
       const wait = Math.max(0, 450 - (Date.now() - started));
       if (wait > 0) {
         await new Promise<void>((resolve) => window.setTimeout(resolve, wait));
       }
-      setNotice("Данные обновлены.");
+      setNotice(t("Данные обновлены."));
       setNoticeHelp(false);
       setMcpRefreshKey((value) => value + 1);
       setInsightsVersion((value) => value + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не удалось обновить данные");
+      setError(err instanceof Error ? err.message : t("Не удалось обновить данные"));
     } finally {
       setRefreshing(false);
     }
@@ -456,14 +456,14 @@ export default function AgentsPreview({
               </Button>
             </Menu.Target>
             <Menu.Dropdown className="kh-menu kh-add-menu">
-              <Menu.Label>AI-модели</Menu.Label>
+              <Menu.Label>{t("AI-модели")}</Menu.Label>
               <Menu.Item
                 leftSection={<KeyRound size={15} />}
                 onClick={() => setCatalogOpen(true)}
               >
                 <span className="kh-add-item">
-                  <b>Подключить по API-ключу</b>
-                  <small>Google, OpenAI, Claude, DeepSeek и другие</small>
+                  <b>{t("Подключить по API-ключу")}</b>
+                  <small>{t("Google, OpenAI, Claude, DeepSeek и другие")}</small>
                 </span>
               </Menu.Item>
               <Menu.Item
@@ -471,7 +471,7 @@ export default function AgentsPreview({
                 onClick={() => openCreate("cli")}
               >
                 <span className="kh-add-item">
-                  <b>Установленный CLI</b>
+                  <b>{t("Установленный CLI")}</b>
                   <small>OpenCode, Codex, Claude Code, Gemini CLI</small>
                 </span>
               </Menu.Item>
@@ -480,8 +480,8 @@ export default function AgentsPreview({
                 onClick={() => openCreate("api")}
               >
                 <span className="kh-add-item">
-                  <b>Своя API-модель</b>
-                  <small>Свой endpoint, прокси, self-hosted</small>
+                  <b>{t("Своя API-модель")}</b>
+                  <small>{t("Свой endpoint, прокси, self-hosted")}</small>
                 </span>
               </Menu.Item>
               <Menu.Item
@@ -491,19 +491,19 @@ export default function AgentsPreview({
                 }
               >
                 <span className="kh-add-item">
-                  <b>Локальная модель</b>
-                  <small>Ollama / LM Studio, без ключа</small>
+                  <b>{t("Локальная модель")}</b>
+                  <small>{t("Ollama / LM Studio, без ключа")}</small>
                 </span>
               </Menu.Item>
               <Menu.Divider />
-              <Menu.Label>Инструменты</Menu.Label>
+              <Menu.Label>{t("Инструменты")}</Menu.Label>
               <Menu.Item
                 leftSection={<Boxes size={15} />}
                 onClick={() => setTab("mcp")}
               >
                 <span className="kh-add-item">
-                  <b>MCP-инструменты</b>
-                  <small>Браузер, Git, файлы — не модель</small>
+                  <b>{t("MCP-инструменты")}</b>
+                  <small>{t("Браузер, Git, файлы — не модель")}</small>
                 </span>
               </Menu.Item>
               <Menu.Divider />
@@ -512,8 +512,8 @@ export default function AgentsPreview({
                 onClick={() => setChooserOpen(true)}
               >
                 <span className="kh-add-item">
-                  <b>Помоги выбрать</b>
-                  <small>Подскажем, что подходит именно тебе</small>
+                  <b>{t("Помоги выбрать")}</b>
+                  <small>{t("Подскажем, что подходит именно тебе")}</small>
                 </span>
               </Menu.Item>
             </Menu.Dropdown>
@@ -557,10 +557,10 @@ export default function AgentsPreview({
       <div className="kh-agents-tabs">
         {(
           [
-            ["providers", "Провайдеры", Terminal],
-            ["routing", "Маршрутизация", Route],
-            ["usage", "Использование", Gauge],
-            ["history", "История", History],
+            ["providers", t("Провайдеры"), Terminal],
+            ["routing", t("Маршрутизация"), Route],
+            ["usage", t("Использование"), Gauge],
+            ["history", t("История"), History],
             ["mcp", "MCP", Server],
           ] as Array<[AgentsTab, string, typeof Terminal]>
         ).map(([id, label, Icon]) => (
@@ -583,10 +583,10 @@ export default function AgentsPreview({
         <>
       {providers.length === 0 ? (
         <div className="kh-agents-onboarding">
-          <b>С чего начать?</b>
+          <b>{t("С чего начать?")}</b>
           <p>
-            Сначала подключи AI-модель. MCP-инструменты можно добавить позже —
-            для работы с проектом они не обязательны.
+            
+            {t("Сначала подключи AI-модель. MCP-инструменты можно добавить позже — для работы с проектом они не обязательны.")}
           </p>
           <div>
             <Button
@@ -595,7 +595,8 @@ export default function AgentsPreview({
               leftSection={<KeyRound size={13} />}
               onClick={() => setCatalogOpen(true)}
             >
-              Подключить по API-ключу
+              
+              {t("Подключить по API-ключу")}
             </Button>
             <Button
               variant="default"
@@ -603,7 +604,8 @@ export default function AgentsPreview({
               leftSection={<Terminal size={13} />}
               onClick={() => openCreate("cli")}
             >
-              У меня установлен CLI
+              
+              {t("У меня установлен CLI")}
             </Button>
             <Button
               variant="default"
@@ -613,7 +615,8 @@ export default function AgentsPreview({
                 openCreate("api", "http://127.0.0.1:11434/v1/chat/completions")
               }
             >
-              Локальная модель
+              
+              {t("Локальная модель")}
             </Button>
           </div>
         </div>
@@ -736,7 +739,7 @@ export default function AgentsPreview({
                   timeout {Math.round((provider.timeout || 0) / 60)} {t("мин")}
                 </span>
                 {provider.token_budget > 0 ? (
-                  <span>{t("бюджет")} {provider.token_budget.toLocaleString("ru-RU")}</span>
+                  <span>{t("бюджет")} {provider.token_budget.toLocaleString(uiLocale())}</span>
                 ) : null}
                 {provider.path ? (
                   <span className="kh-agent-path" title={provider.path}>
@@ -833,10 +836,10 @@ export default function AgentsPreview({
         <div className="kh-agents-panel">
           <div className="kh-agents-panel-head">
             <div>
-              <h2>Маршрутизация и роли</h2>
+              <h2>{t("Маршрутизация и роли")}</h2>
               <p>
-                Правило даёт рекомендацию в задаче по тегу. Автопереключения
-                провайдера нет.
+                
+                {t("Правило даёт рекомендацию в задаче по тегу. Автопереключения провайдера нет.")}
               </p>
             </div>
             <Button
@@ -846,20 +849,21 @@ export default function AgentsPreview({
               loading={insightsBusy}
               onClick={refreshInsights}
             >
-              Обновить
+              
+              {t("Обновить")}
             </Button>
           </div>
 
           <div className="kh-agents-panel-grid">
             <section className="kh-agents-subpanel">
               <div className="kh-agents-subhead">
-                <h3>Правила</h3>
+                <h3>{t("Правила")}</h3>
                 <span>{routing.rules.length}</span>
               </div>
               {routing.rules.length === 0 ? (
                 <div className="kh-agents-empty">
-                  Правил пока нет. Добавь тег и провайдера — рекомендация
-                  появится в задаче.
+                  
+                  {t("Правил пока нет. Добавь тег и провайдера — рекомендация появится в задаче.")}
                 </div>
               ) : (
                 <div className="kh-agent-route-list">
@@ -879,7 +883,8 @@ export default function AgentsPreview({
                           })
                         }
                       >
-                        Удалить
+                        
+                        {t("Удалить")}
                       </button>
                     </div>
                   ))}
@@ -887,15 +892,15 @@ export default function AgentsPreview({
               )}
               <div className="kh-agents-form">
                 <label>
-                  <span>Тег задачи</span>
+                  <span>{t("Тег задачи")}</span>
                   <input
                     value={ruleTag}
-                    placeholder="например: backend"
+                    placeholder={t("например: backend")}
                     onChange={(event) => setRuleTag(event.target.value)}
                   />
                 </label>
                 <label>
-                  <span>Провайдер</span>
+                  <span>{t("Провайдер")}</span>
                   <select
                     value={ruleProvider || providers[0]?.id || ""}
                     onChange={(event) => setRuleProvider(event.target.value)}
@@ -913,20 +918,20 @@ export default function AgentsPreview({
                   disabled={routingBusy || !ruleTag.trim()}
                   onClick={() => void addRule()}
                 >
-                  {t("Добавить")} правило
+                  {t("Добавить")}  {t("правило")}
                 </Button>
               </div>
             </section>
 
             <section className="kh-agents-subpanel">
               <div className="kh-agents-subhead">
-                <h3>Роли</h3>
+                <h3>{t("Роли")}</h3>
                 <span>{routing.roles.length}</span>
               </div>
               {routing.roles.length === 0 ? (
                 <div className="kh-agents-empty">
-                  Роль добавляет инструкции к промпту агента. Например, строгий
-                  ревьюер или технический писатель.
+                  
+                  {t("Роль добавляет инструкции к промпту агента. Например, строгий ревьюер или технический писатель.")}
                 </div>
               ) : (
                 <div className="kh-agent-route-list">
@@ -934,12 +939,12 @@ export default function AgentsPreview({
                     <div className="kh-agent-role-row" key={role.id}>
                       <div>
                         <b>{role.name}</b>
-                        <small>{role.prompt || "без инструкций"}</small>
+                        <small>{role.prompt || t("без инструкций")}</small>
                       </div>
                       <span>
                         {role.provider_id
                           ? providerName(role.provider_id)
-                          : "Любой CLI"}
+                          : t("Любой CLI")}
                       </span>
                       <button
                         type="button"
@@ -953,7 +958,8 @@ export default function AgentsPreview({
                           })
                         }
                       >
-                        Удалить
+                        
+                        {t("Удалить")}
                       </button>
                     </div>
                   ))}
@@ -961,29 +967,29 @@ export default function AgentsPreview({
               )}
               <div className="kh-agents-form">
                 <label>
-                  <span>Название роли</span>
+                  <span>{t("Название роли")}</span>
                   <input
                     value={roleName}
-                    placeholder="например: Строгий ревьюер"
+                    placeholder={t("например: Строгий ревьюер")}
                     onChange={(event) => setRoleName(event.target.value)}
                   />
                 </label>
                 <label className="is-wide">
-                  <span>Инструкции</span>
+                  <span>{t("Инструкции")}</span>
                   <textarea
                     rows={2}
                     value={rolePrompt}
-                    placeholder="Что проверять и в каком формате отвечать…"
+                    placeholder={t("Что проверять и в каком формате отвечать…")}
                     onChange={(event) => setRolePrompt(event.target.value)}
                   />
                 </label>
                 <label>
-                  <span>Провайдер</span>
+                  <span>{t("Провайдер")}</span>
                   <select
                     value={roleProvider}
                     onChange={(event) => setRoleProvider(event.target.value)}
                   >
-                    <option value="">Любой CLI</option>
+                    <option value="">{t("Любой CLI")}</option>
                     {providers.map((provider) => (
                       <option value={provider.id} key={provider.id}>
                         {provider.name}
@@ -997,7 +1003,7 @@ export default function AgentsPreview({
                   disabled={routingBusy || !roleName.trim()}
                   onClick={() => void addRole()}
                 >
-                  {t("Добавить")} роль
+                  {t("Добавить")}  {t("роль")}
                 </Button>
               </div>
             </section>
@@ -1012,10 +1018,10 @@ export default function AgentsPreview({
         <div className="kh-agents-panel">
           <div className="kh-agents-panel-head">
             <div>
-              <h2>Использование</h2>
+              <h2>{t("Использование")}</h2>
               <p>
-                Токены из реальных ответов провайдеров. Запуски без данных
-                считаются Unknown.
+                
+                {t("Токены из реальных ответов провайдеров. Запуски без данных считаются Unknown.")}
               </p>
             </div>
             <Button
@@ -1025,41 +1031,42 @@ export default function AgentsPreview({
               loading={insightsBusy}
               onClick={refreshInsights}
             >
-              Обновить
+              
+              {t("Обновить")}
             </Button>
           </div>
 
           {!project ? (
-            <div className="kh-agents-empty">Открой проект, чтобы видеть лимиты.</div>
+            <div className="kh-agents-empty">{t("Открой проект, чтобы видеть лимиты.")}</div>
           ) : (
             <>
               <div className="kh-usage-cards">
                 <article>
-                  <span>Использовано</span>
-                  <b>{usage?.used.toLocaleString("ru-RU") ?? "0"}</b>
+                  <span>{t("Использовано")}</span>
+                  <b>{usage?.used.toLocaleString(uiLocale()) ?? "0"}</b>
                   <small>
                     {usage && usage.budget > 0
-                      ? `из ${usage.budget.toLocaleString("ru-RU")} токенов`
-                      : "лимит не задан"}
+                      ? t("из {budget} токенов", { budget: usage.budget.toLocaleString(uiLocale()) })
+                      : t("лимит не задан")}
                   </small>
                 </article>
                 <article>
-                  <span>Запусков с usage</span>
+                  <span>{t("Запусков с usage")}</span>
                   <b>{usage?.known_runs ?? 0}</b>
-                  <small>по реальным данным</small>
+                  <small>{t("по реальным данным")}</small>
                 </article>
                 <article>
-                  <span>Без usage</span>
+                  <span>{t("Без usage")}</span>
                   <b>{usage?.unknown_runs ?? 0}</b>
-                  <small>не выдумываем цифры</small>
+                  <small>{t("не выдумываем цифры")}</small>
                 </article>
                 <article>
-                  <span>Изоляция</span>
+                  <span>{t("Изоляция")}</span>
                   <b>{project.project.isolation}</b>
                   <small>
                     {project.project.egress_guard
-                      ? "сетевой щит включён"
-                      : "сетевой щит выключен"}
+                      ? t("сетевой щит включён")
+                      : t("сетевой щит выключен")}
                   </small>
                 </article>
               </div>
@@ -1075,7 +1082,7 @@ export default function AgentsPreview({
                       <div className="kh-usage-provider" key={provider.id || provider.name}>
                         <div>
                           <b>{provider.name}</b>
-                          <span>{provider.used.toLocaleString("ru-RU")}</span>
+                          <span>{provider.used.toLocaleString(uiLocale())}</span>
                         </div>
                         <div className="kh-usage-bar">
                           <i
@@ -1085,9 +1092,9 @@ export default function AgentsPreview({
                           />
                         </div>
                         <small>
-                          {provider.known_runs} с usage
+                          {provider.known_runs}  {t("с usage")}
                           {provider.unknown_runs > 0
-                            ? ` · ${provider.unknown_runs} без usage`
+                            ? t(" · {count} без usage", { count: provider.unknown_runs })
                             : ""}
                         </small>
                       </div>
@@ -1096,13 +1103,14 @@ export default function AgentsPreview({
                 </div>
               ) : (
                 <div className="kh-agents-empty">
-                  Запусков с usage пока нет.
+                  
+                  {t("Запусков с usage пока нет.")}
                 </div>
               )}
 
               <div className="kh-agents-budget">
                 <label>
-                  <span>Лимит токенов проекта</span>
+                  <span>{t("Лимит токенов проекта")}</span>
                   <input
                     type="number"
                     min={0}
@@ -1111,14 +1119,15 @@ export default function AgentsPreview({
                       setBudgetDraft(Number(event.currentTarget.value) || 0)
                     }
                   />
-                  <small>0 — без лимита</small>
+                  <small>{t("0 — без лимита")}</small>
                 </label>
                 <Button
                   size="xs"
                   loading={slotsBusy}
                   onClick={() => void saveBudget()}
                 >
-                  Сохранить лимит
+                  
+                  {t("Сохранить лимит")}
                 </Button>
                 <Button
                   variant="default"
@@ -1139,8 +1148,8 @@ export default function AgentsPreview({
         <div className="kh-agents-panel">
           <div className="kh-agents-panel-head">
             <div>
-              <h2>История запусков</h2>
-              <p>Последние 24 запуска. Открой задачу, чтобы посмотреть детали.</p>
+              <h2>{t("История запусков")}</h2>
+              <p>{t("Последние 24 запуска. Открой задачу, чтобы посмотреть детали.")}</p>
             </div>
             <Button
               variant="default"
@@ -1149,7 +1158,8 @@ export default function AgentsPreview({
               loading={cleanupBusy}
               onClick={() => void cleanupHistory()}
             >
-              Очистить старые
+              
+              {t("Очистить старые")}
             </Button>
           </div>
 
@@ -1160,15 +1170,15 @@ export default function AgentsPreview({
           ) : null}
 
           {runs.length === 0 ? (
-            <div className="kh-agents-empty">Запусков пока нет.</div>
+            <div className="kh-agents-empty">{t("Запусков пока нет.")}</div>
           ) : (
             <div className="kh-agent-runs">
               <div className="kh-agent-run-row is-head">
-                <span>Задача</span>
-                <span>Провайдер</span>
-                <span>Модель</span>
-                <span>Дата</span>
-                <span>Статус</span>
+                <span>{t("Задача")}</span>
+                <span>{t("Провайдер")}</span>
+                <span>{t("Модель")}</span>
+                <span>{t("Дата")}</span>
+                <span>{t("Статус")}</span>
               </div>
               {runs.map((run) => (
                 <button
@@ -1182,7 +1192,7 @@ export default function AgentsPreview({
                   <span>{run.model || "CLI default"}</span>
                   <span>{formatDate(run.started_at || run.created_at)}</span>
                   <span className={`kh-agent-run-status is-${run.status}`}>
-                    {RUN_LABELS[run.status] ?? run.status}
+                    {t(RUN_LABELS[run.status] ?? run.status)}
                   </span>
                 </button>
               ))}
@@ -1213,8 +1223,8 @@ export default function AgentsPreview({
         onConnected={(provider) => {
           setNotice(
             provider.models.length
-              ? `${provider.name} подключён. Загружено моделей: ${provider.models.length}.`
-              : `${provider.name} сохранён, но модели не загрузились. Проверь ключ и доступ к API.`,
+              ? t("{name} подключён. Загружено моделей: {count}.", { name: provider.name, count: provider.models.length })
+              : t("{name} сохранён, но модели не загрузились. Проверь ключ и доступ к API.", { name: provider.name }),
           );
           setNoticeHelp(provider.models.length === 0);
           onRefresh();
@@ -1244,8 +1254,8 @@ export default function AgentsPreview({
         onCreated={(provider) => {
           setNotice(
             provider.installed
-              ? `${provider.name} добавлен и доступен.`
-              : `${provider.name} добавлен, но CLI не найден. Если он уже установлен — полностью перезапусти Kova или укажи полный путь в «Настроить».`,
+              ? t("{name} добавлен и доступен.", { name: provider.name })
+              : t("{name} добавлен, но CLI не найден. Если он уже установлен — полностью перезапусти Kova или укажи полный путь в «Настроить».", { name: provider.name }),
           );
           setNoticeHelp(!provider.installed);
           onRefresh();
@@ -1255,7 +1265,7 @@ export default function AgentsPreview({
       <Modal
         opened={helpOpen}
         onClose={() => setHelpOpen(false)}
-        title="Kova не видит CLI?"
+        title={t("Kova не видит CLI?")}
         centered
         size="md"
         classNames={{
@@ -1265,50 +1275,47 @@ export default function AgentsPreview({
         }}
       >
         <Text className="kh-modal-hint">
-          Kova не устанавливает CLI и не ищет их по сайтам. Она запускает уже
-          установленную команду, которую находит в PATH Windows.
+          
+          {t("Kova не устанавливает CLI и не ищет их по сайтам. Она запускает уже установленную команду, которую находит в PATH Windows.")}
         </Text>
         <div className="kh-cli-help">
           <div>
             <b>1</b>
             <span>
-              Проверь команду в новом терминале:{" "}
-              <code>opencode --version</code>. Если версия не выводится, CLI ещё
-              не установлен или не попал в PATH.
+              
+              {t("Проверь команду в новом терминале:")}{" "}
+              <code>opencode --version</code>{t(". Если версия не выводится, CLI ещё не установлен или не попал в PATH.")}
             </span>
           </div>
           <div>
             <b>2</b>
             <span>
-              <strong>Полностью закрой и снова открой Kova.</strong> PATH читается
-              при запуске приложения; кнопка «Обновить» перечитывает только
-              список провайдеров.
+              <strong>{t("Полностью закрой и снова открой Kova.")}</strong>  {t("PATH читается при запуске приложения; кнопка «Обновить» перечитывает только список провайдеров.")}
             </span>
           </div>
           <div>
             <b>3</b>
             <span>
-              Узнай путь командой <code>where.exe opencode</code>. В карточке
-              провайдера нажми «Настроить» и вставь полный путь в поле
-              «Команда». Для <code>.cmd</code> и <code>.bat</code> это нормально.
+              
+              {t("Узнай путь командой")} <code>where.exe opencode</code>{t(". В карточке провайдера нажми «Настроить» и вставь полный путь в поле «Команда». Для")} <code>.cmd</code> и <code>.bat</code>  {t("это нормально.")}
             </span>
           </div>
           <div>
             <b>4</b>
             <span>
-              Если это совсем новый CLI — «Добавить → Установленный CLI»: имя,
-              команда и аргументы запуска. Для OpenCode, Codex, Claude и
-              остальных из списка аргументы уже настроены в готовых карточках.
+              
+              {t("Если это совсем новый CLI — «Добавить → Установленный CLI»: имя, команда и аргументы запуска. Для OpenCode, Codex, Claude и остальных из списка аргументы уже настроены в готовых карточках.")}
             </span>
           </div>
         </div>
         <Text className="kh-cli-help-note">
-          CLI, установленный внутри WSL, Windows-версия Kova не увидит. Нужен
-          Windows-бинарник или отдельный агент с командой <code>wsl</code>.
+          
+          {t("CLI, установленный внутри WSL, Windows-версия Kova не увидит. Нужен Windows-бинарник или отдельный агент с командой")} <code>wsl</code>.
         </Text>
         <div className="kh-modal-actions">
           <Button color="kova" onClick={() => setHelpOpen(false)}>
-            Понятно
+            
+            {t("Понятно")}
           </Button>
         </div>
       </Modal>

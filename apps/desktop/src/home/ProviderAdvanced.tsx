@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Button } from "@mantine/core";
 import { Check, Copy, ExternalLink, KeyRound, Terminal } from "lucide-react";
-import { t } from "../lib/i18n";
 import type { ProviderInfo } from "../lib/types";
+import { t } from "../lib/i18n";
 
 type Props = {
   provider: ProviderInfo;
