@@ -425,6 +425,20 @@ export async function setProjectCover(
   });
 }
 
+export async function setProjectCoverPosition(
+  projectId: string,
+  x: number,
+  y: number,
+): Promise<ProjectCard> {
+  return request<ProjectCard>(
+    `/projects/${encodeURIComponent(projectId)}/cover-position`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ x, y }),
+    },
+  );
+}
+
 export async function listTasks(): Promise<Task[]> {
   return request<Task[]>("/tasks");
 }
@@ -709,12 +723,14 @@ export function mediaUrl(
   path: string,
   params: Record<string, string | number | undefined> = {},
 ): string {
-  const search = new URLSearchParams();
+  const [basePath, existingQuery = ""] = path.split("?", 2);
+  const search = new URLSearchParams(existingQuery);
   if (TOKEN) search.set("token", TOKEN);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== "") search.set(key, String(value));
   }
-  return `${CORE_URL}${path}?${search.toString()}`;
+  const query = search.toString();
+  return `${CORE_URL}${basePath}${query ? `?${query}` : ""}`;
 }
 
 export async function getBlenderStatus(): Promise<BlenderStatus> {

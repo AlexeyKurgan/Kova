@@ -22,6 +22,7 @@ import {
   openProjectCard,
   repairDoctor,
   setProjectCover,
+  setProjectCoverPosition,
   updateProjectCard,
 } from "../lib/coreClient";
 import {
@@ -301,6 +302,10 @@ export function ProjectsPage({
         }}
         onCover={async (projectId, path) => {
           await setProjectCover(projectId, path);
+          await refresh();
+        }}
+        onCoverPosition={async (projectId, x, y) => {
+          await setProjectCoverPosition(projectId, x, y);
           await refresh();
         }}
       />

@@ -63,6 +63,17 @@ def test_project_lifecycle(tmp_path: Path, monkeypatch) -> None:
     assert served.status_code == 200
     assert served.content.startswith(b"\x89PNG")
 
+    positioned = client.patch(
+        f"/projects/{card['id']}/cover-position",
+        json={"x": 12, "y": 88},
+    )
+    assert positioned.status_code == 200
+    assert positioned.json()["cover_x"] == 12
+    assert positioned.json()["cover_y"] == 88
+    listed = {row["id"]: row for row in client.get("/projects").json()["projects"]}
+    assert listed[card["id"]]["cover_x"] == 12
+    assert listed[card["id"]]["cover_y"] == 88
+
     deleted = client.delete(f"/projects/{copy['id']}?delete_files=true")
     assert deleted.status_code == 204
     assert not Path(copy["path"]).exists()

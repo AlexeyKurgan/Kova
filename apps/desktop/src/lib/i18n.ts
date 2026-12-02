@@ -2031,6 +2031,17 @@ const EN: Record<string, string> = {
 
   "Страницы, модалки, настройки и чаты": "Pages, modals, settings and chats",
 
+  // Project cover editor
+  "У проекта пока нет обложки": "This project has no cover yet",
+  "Перетащи изображение, чтобы выбрать лучший кадр. Положение сохранится для карточки проекта.": "Drag the image to choose the best crop. The position is saved for the project card.",
+  "Заменить": "Replace",
+  "Загрузить обложку": "Upload cover",
+  "Центр": "Center",
+  "Сохранить положение": "Save position",
+  "Положение обложки сохранено": "Cover position saved",
+  "Не удалось сохранить положение обложки": "Could not save the cover position",
+  "Обложка обновлена": "Cover updated",
+
 };
 
 export function setLanguage(value: Language): void {

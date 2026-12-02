@@ -187,6 +187,8 @@ def summary(row: dict[str, object]) -> dict[str, object]:
             if cover is not None
             else ""
         ),
+        "cover_x": float(row.get("cover_x") or 50),
+        "cover_y": float(row.get("cover_y") or 50),
         "active": active is not None and hub is not None and active == hub,
         "exists": exists,
         "created_at": str(row.get("created_at") or ""),
@@ -294,6 +296,20 @@ def set_cover(project: str, source: Path) -> dict[str, object] | None:
         (hub / existing).unlink(missing_ok=True)
     target = hub / f"cover{suffix}"
     shutil.copy2(source, target)
+    return summary(row)
+
+
+def set_cover_position(project: str, x: float, y: float) -> dict[str, object] | None:
+    row = get_project(project)
+    if row is None:
+        return None
+    row["cover_x"] = round(max(0.0, min(100.0, float(x))), 2)
+    row["cover_y"] = round(max(0.0, min(100.0, float(y))), 2)
+    rows = _load()
+    for index, item in enumerate(rows):
+        if item.get("id") == project:
+            rows[index] = row
+    _save(rows)
     return summary(row)
 
 

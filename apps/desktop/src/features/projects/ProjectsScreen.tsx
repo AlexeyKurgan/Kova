@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import {
   Box,
   ClipboardList,
@@ -53,6 +54,7 @@ type Props = {
   onDuplicate: (projectId: string, input: DuplicateProjectInput) => Promise<void>;
   onDelete: (projectId: string, deleteFiles: boolean) => Promise<void>;
   onCover: (projectId: string, path: string) => Promise<void>;
+  onCoverPosition: (projectId: string, x: number, y: number) => Promise<void>;
 };
 
 type DialogState =
@@ -92,6 +94,7 @@ export default function ProjectsScreen({
   onDuplicate,
   onDelete,
   onCover,
+  onCoverPosition,
 }: Props) {
   const [dialog, setDialog] = useState<DialogState>(null);
   const [name, setName] = useState("");
@@ -113,6 +116,20 @@ export default function ProjectsScreen({
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashBusy, setTrashBusy] = useState<string | null>(null);
   const [trashError, setTrashError] = useState<string | null>(null);
+  const [coverEditor, setCoverEditor] = useState<{
+    project: ProjectCard;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const coverDrag = useRef<{
+    startX: number;
+    startY: number;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!menuFor) return;
@@ -250,6 +267,67 @@ export default function ProjectsScreen({
     }
   };
 
+  const openCoverEditor = (project: ProjectCard) => {
+    setMenuFor(null);
+    setError(null);
+    setCoverEditor({
+      project,
+      x: project.cover_x ?? 50,
+      y: project.cover_y ?? 50,
+    });
+  };
+
+  const saveCoverPosition = async () => {
+    if (!coverEditor) return;
+    setCoverBusy(true);
+    setError(null);
+    try {
+      await onCoverPosition(coverEditor.project.id, coverEditor.x, coverEditor.y);
+      setCoverEditor(null);
+      setNotice(t("Положение обложки сохранено"));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : t("Не удалось сохранить положение обложки"),
+      );
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  const startCoverDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!coverEditor) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    coverDrag.current = {
+      startX: event.clientX,
+      startY: event.clientY,
+      x: coverEditor.x,
+      y: coverEditor.y,
+      width: Math.max(1, rect.width),
+      height: Math.max(1, rect.height),
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const moveCoverDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = coverDrag.current;
+    if (!drag) return;
+    const dx = ((event.clientX - drag.startX) / drag.width) * 100;
+    const dy = ((event.clientY - drag.startY) / drag.height) * 100;
+    setCoverEditor((current) =>
+      current
+        ? {
+            ...current,
+            x: Math.max(0, Math.min(100, drag.x - dx)),
+            y: Math.max(0, Math.min(100, drag.y - dy)),
+          }
+        : current,
+    );
+  };
+
+  const endCoverDrag = () => {
+    coverDrag.current = null;
+  };
+
   const chooseCover = async (project: ProjectCard) => {
     setMenuFor(null);
     const selected = await pickImage(t("Обложка проекта"));
@@ -258,6 +336,8 @@ export default function ProjectsScreen({
     setError(null);
     try {
       await onCover(project.id, selected);
+      setCoverEditor(null);
+      setNotice(t("Обложка обновлена"));
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось обновить обложку"));
     } finally {
@@ -519,7 +599,14 @@ export default function ProjectsScreen({
                   title={project.path}
                 >
                   {project.cover_url ? (
-                    <img src={mediaUrl(project.cover_url)} alt="" loading="lazy" />
+                    <img
+                      src={mediaUrl(project.cover_url)}
+                      alt=""
+                      loading="lazy"
+                      style={{
+                        objectPosition: `${project.cover_x ?? 50}% ${project.cover_y ?? 50}%`,
+                      }}
+                    />
                   ) : brand ? (
                     <BrandIcon name={brand} size={50} />
                   ) : (
@@ -548,7 +635,7 @@ export default function ProjectsScreen({
                             <Pencil size={13} />
                             {t("Переименовать")}
                           </button>
-                          <button type="button" onClick={() => void chooseCover(project)}>
+                          <button type="button" onClick={() => openCoverEditor(project)}>
                             <ImagePlus size={13} />
                             {t("Обложка")}
                           </button>
@@ -859,6 +946,102 @@ export default function ProjectsScreen({
                 onClick={() => setTrashOpen(false)}
               >
                 {t("Закрыть")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {coverEditor ? (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !coverBusy) {
+              setCoverEditor(null);
+            }
+          }}
+        >
+          <div className="modal project-dialog cover-dialog">
+            <div className="modal-header">
+              <span className="modal-title">{t("Обложка проекта")}</span>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => !coverBusy && setCoverEditor(null)}
+                aria-label={t("Закрыть")}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="modal-body cover-editor">
+              {coverEditor.project.cover_url ? (
+                <div
+                  className="cover-editor-stage"
+                  onPointerDown={startCoverDrag}
+                  onPointerMove={moveCoverDrag}
+                  onPointerUp={endCoverDrag}
+                  onPointerCancel={endCoverDrag}
+                >
+                  <img
+                    src={mediaUrl(coverEditor.project.cover_url)}
+                    alt=""
+                    draggable={false}
+                    style={{
+                      objectPosition: `${coverEditor.x}% ${coverEditor.y}%`,
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="cover-editor-empty">
+                  <ImagePlus size={28} />
+                  <span>{t("У проекта пока нет обложки")}</span>
+                </div>
+              )}
+              <p className="project-hint">
+                {t("Перетащи изображение, чтобы выбрать лучший кадр. Положение сохранится для карточки проекта.")}
+              </p>
+              <div className="cover-editor-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={coverBusy}
+                  onClick={() => void chooseCover(coverEditor.project)}
+                >
+                  <ImagePlus size={13} />
+                  {coverEditor.project.cover_url ? t("Заменить") : t("Загрузить обложку")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={coverBusy || !coverEditor.project.cover_url}
+                  onClick={() =>
+                    setCoverEditor((current) =>
+                      current ? { ...current, x: 50, y: 50 } : current,
+                    )
+                  }
+                >
+                  {t("Центр")}
+                </button>
+              </div>
+              {error ? <p className="modal-error">{error}</p> : null}
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={coverBusy}
+                onClick={() => setCoverEditor(null)}
+              >
+                {t("Отмена")}
+              </button>
+              <span className="modal-footer-spacer" />
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={coverBusy || !coverEditor.project.cover_url}
+                onClick={() => void saveCoverPosition()}
+              >
+                {coverBusy ? "…" : t("Сохранить положение")}
               </button>
             </div>
           </div>

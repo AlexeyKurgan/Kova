@@ -25,6 +25,7 @@ from ...storage.registry import (
     open_project_by_id,
     register,
     set_cover,
+    set_cover_position,
     summary,
     update_project,
 )
@@ -38,6 +39,8 @@ class ProjectCard(BaseModel):
     engine: Engine
     path: str
     cover_url: str = ""
+    cover_x: float = 50
+    cover_y: float = 50
     active: bool = False
     exists: bool = True
     created_at: str = ""
@@ -67,6 +70,11 @@ class OpenProjectRequest(BaseModel):
 class UpdateProjectRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=120)
     engine: Engine | None = None
+
+
+class CoverPositionRequest(BaseModel):
+    x: float = Field(default=50, ge=0, le=100)
+    y: float = Field(default=50, ge=0, le=100)
 
 class TrashProject(BaseModel):
     id: str
@@ -275,6 +283,14 @@ def set_cover_route(project: str, payload: CoverRequest) -> ProjectCard:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if row is None:
         raise HTTPException(status_code=400, detail="проект недоступен")
+    return ProjectCard(**row)
+
+
+@router.patch("/{project}/cover-position", response_model=ProjectCard)
+def set_cover_position_route(project: str, payload: CoverPositionRequest) -> ProjectCard:
+    row = set_cover_position(project, payload.x, payload.y)
+    if row is None:
+        raise HTTPException(status_code=404, detail="project not found")
     return ProjectCard(**row)
 
 

@@ -219,6 +219,8 @@ export type ProjectCard = {
   engine: Engine;
   path: string;
   cover_url: string;
+  cover_x: number;
+  cover_y: number;
   active: boolean;
   exists: boolean;
   created_at: string;

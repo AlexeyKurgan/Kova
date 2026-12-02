@@ -108,9 +108,13 @@
 }
 
 .project-cover2 {
+  position: relative;
   display: grid;
   flex: none;
   width: 150px;
+  min-height: 150px;
+  max-height: 190px;
+  align-self: stretch;
   place-items: center;
   overflow: hidden;
   padding: 0;
@@ -123,6 +127,8 @@
 }
 
 .project-cover2 img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -339,4 +345,60 @@
   background: rgba(var(--accent-rgb), 0.06);
   color: var(--text-secondary);
   font-size: calc(10px * var(--kh-font-scale, 1));
+}
+
+/* Cover position editor */
+.cover-dialog {
+  width: min(430px, 100%);
+}
+
+.cover-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cover-editor-stage {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 150 / 171;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-inset);
+  cursor: grab;
+  touch-action: none;
+}
+
+.cover-editor-stage:active {
+  cursor: grabbing;
+}
+
+.cover-editor-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.cover-editor-empty {
+  display: flex;
+  min-height: 190px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  color: var(--text-muted);
+  font-size: calc(11px * var(--kh-font-scale, 1));
+}
+
+.cover-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
