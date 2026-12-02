@@ -1,536 +1,694 @@
-# Kova Hub — User Guide
+<p align="center">
+  <img src="media/kova-cat.svg" width="76" alt="Kova the cat"/>
+</p>
 
-Kova Hub is a local-first desktop workspace for building a game project with AI
-agents. Official installers are available for Windows 10/11 x64. macOS and Linux
-are a source-build preview. The interface is available in Russian and English.
+<h1 align="center">Kova Hub — User Guide</h1>
+
+<p align="center">
+  <b>Everything you need to go from an empty folder to a reviewed, working game project.</b>
+</p>
+
+<p align="center">
+  <a href="README.md">← Back to README</a>
+</p>
+
+<p align="center">
+  <img src="media/screenshots/overview.png" alt="Kova Hub home screen" width="100%"/>
+</p>
+
+> [!TIP]
+> This guide uses the **English UI labels**. The same actions are available in
+> Ukrainian and Russian from **Settings → Language**.
+
+## Contents
+
+1. [What you need](#1-what-you-need)
+2. [Install and update](#2-install-and-update)
+3. [First launch](#3-first-launch)
+4. [The interface](#4-the-interface)
+5. [Home](#5-home)
+6. [Projects and covers](#6-projects-and-covers)
+7. [Chat](#7-chat)
+8. [Tasks and acceptance criteria](#8-tasks-and-acceptance-criteria)
+9. [Task Canvas and runs](#9-task-canvas-and-runs)
+10. [Review](#10-review)
+11. [Assets and Blender](#11-assets-and-blender)
+12. [Skills](#12-skills)
+13. [Workflows](#13-workflows)
+14. [Packages and engines](#14-packages-and-engines)
+15. [Memory and Diary](#15-memory-and-diary)
+16. [Team spaces](#16-team-spaces)
+17. [Safety and snapshots](#17-safety-and-snapshots)
+18. [Night Shift](#18-night-shift)
+19. [Doctor and notifications](#19-doctor-and-notifications)
+20. [Agents and providers](#20-agents-and-providers)
+21. [Kova Editor chat](#21-kova-editor-chat)
+22. [Settings and languages](#22-settings-and-languages)
+23. [Documentation and videos](#23-documentation-and-videos)
+24. [Keyboard shortcuts](#24-keyboard-shortcuts)
+25. [Troubleshooting](#25-troubleshooting)
+26. [Data, backup and uninstall](#26-data-backup-and-uninstall)
+27. [Known limits and glossary](#27-known-limits-and-glossary)
 
 ---
 
-## 1. Installation
+## 1. What you need
 
-Open PowerShell and run one command:
+- Windows 10 or 11 x64 for the official installer.
+- A game project in a normal folder, or an empty folder for a new project.
+- At least one AI provider:
+  - a CLI such as Codex, Claude Code, Gemini CLI or OpenCode;
+  - an API key for an OpenAI-compatible, Anthropic or Gemini provider;
+  - a local endpoint such as Ollama or LM Studio;
+  - or Clipboard mode for a browser AI.
+- Optional: Blender 4.2+ for asset inspection, previews and conversion.
+- Optional: Git for worktrees, history and team spaces.
+
+Python, Node.js, Rust and Visual Studio are **not** required to run the
+installer.
+
+## 2. Install and update
+
+### One command
+
+Open PowerShell and run:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/AlexeyKurgan/Kova/main/install.ps1 | iex"
 ```
 
-What happens:
+The script:
 
-1. Kova finds the highest published GitHub Release.
-2. Downloads the installer.
-3. Verifies SHA256 against `manifest.json`.
-4. Installs the app.
-5. Launches Kova Hub.
+1. finds the latest published release;
+2. downloads the NSIS installer;
+3. verifies its SHA256 against `manifest.json`;
+4. removes Mark-of-the-Web;
+5. installs silently;
+6. launches Kova Hub.
 
-Python, Node.js, Visual Studio and certificates are not required.
+### Manual install
 
-Installers are also available manually:
-<https://github.com/AlexeyKurgan/Kova/releases/latest>
+Download the NSIS installer or MSI from
+[GitHub Releases](https://github.com/AlexeyKurgan/Kova/releases/latest). Compare
+the file hash with the release manifest before running it.
 
-The installer is not code-signed yet. Windows SmartScreen may ask you to confirm —
-this is normal for an unsigned build.
+> [!IMPORTANT]
+> The installer is unsigned. Windows SmartScreen may show a warning. The SHA256
+> manifest is the integrity check for this release.
 
----
+### Update
 
-## 2. First launch
+Install a newer release over the current version. Projects, `.hub` folders,
+settings and provider configuration are kept. Create a snapshot before a large
+upgrade if the project matters.
 
-1. Create a project or open an existing folder.
-2. Pick an engine: Roblox, Godot, Unity, Unreal, Blender, RPG Maker, Web or “No engine”.
-3. Open **Agents** and add an AI provider.
-4. Create your first task — manually or from a template.
-5. Import assets and link them to the task.
-6. Run checks or a Blender inspection.
-7. Prepare a capsule, run an agent, or paste a response from Clipboard mode.
-8. Review the result in **Review**.
-9. Accept it, rework it, or roll back to a snapshot.
+## 3. First launch
 
-A project is a regular folder. Kova creates `.hub/` inside it with tasks, assets,
-history and snapshots.
+1. **Create project** or **Open folder**.
+2. Choose an engine: Blender, Roblox, Godot, Unity, Unreal, RPG Maker, Web or
+   **No engine**.
+3. Open **Agents** and connect a provider.
+4. Create a task with a goal and criteria, or pick a template.
+5. Open the task in **Task Canvas** and run it.
+6. Review the diff and checks.
+7. Accept the result, rework it or restore a snapshot.
 
----
+Kova creates a `.hub/` folder inside the project. It stores tasks, assets,
+memory, snapshots and the ledger there. Your source files stay where they are.
 
-## 3. Interface
+## 4. The interface
 
-- **Left sidebar** — Overview, Projects, Tasks, Chat, Team, Assets, Skills,
-  Packages, Review, Snapshots, Memory, Diary, Agents, Night Shift, Doctor, Editor.
-- **Top bar** — breadcrumbs, global search, Core status and icons.
-- **Right side** — project inspector: connections, issues, memory and tips.
-- **Ctrl+K** — global project search.
+![Kova Hub home](media/screenshots/overview.png)
 
-Navigation counters show active tasks and items waiting in Review.
+| Area | What it does |
+| --- | --- |
+| **Left sidebar** | Home, Tasks, Assets, Files and your selected tools. The button at the top collapses it to icons only. |
+| **Top bar** | Project breadcrumb, search and commands (`Ctrl+K`), notifications, theme, settings and the right panel toggle. |
+| **Main area** | The current screen, chat, task or canvas. |
+| **Right panel** | Project pulse, readiness, tasks, assets, sessions and context. Hide it with the panel button in the top bar. |
+| **Bottom dock** | Quick project status and recent activity where enabled. |
 
----
+### Useful layout controls
 
-## 4. Tasks
+- **Collapse the left sidebar** → icons only; click again to expand.
+- **Hide the right panel** → more room for the current screen.
+- **Hide the chat header** → the conversation uses the full height; a small
+  floating button brings the header back.
+- **Search and commands** → `Ctrl+K`.
 
-A task contains:
+## 5. Home
 
-- a goal;
-- acceptance criteria;
-- constraints;
-- type and engine;
-- skills;
-- linked assets;
-- checks;
-- workflow steps.
+Home is the quick entry point:
 
-Task tabs:
+- **What are we building today?** — ask a question, describe a change or start a
+  task.
+- **Project readiness** — stack, tools, dependencies and missing pieces.
+- **Continue with Kova** — the current project recap and next suggestion.
+- **My tools** — the shortcuts you use most.
+- **Project context** — opens project memory and context.
+- **Quick actions** — create a task, import an asset or make a snapshot.
 
-- **Brief** — goal, criteria, context, “Why did this happen?”.
-- **Work** — agent run, queue, handoff, live output.
-- **Checks** — check commands and results.
-- **Result** — artefacts, assets and responses.
-- **History** — task events.
+The Home composer also supports:
 
-Templates: a Roblox model, sword, hit animation, UV fix, LOD, VFX, Roblox export
-and a code feature.
+- **Skills** — attach one or more skills before opening a full chat.
+- **`/` commands** — the same command menu used in Chat.
+- **Attachments and voice input**.
+- **Model and effort selection**.
 
----
+## 6. Projects and covers
 
-## 5. Capsule and Clipboard
+Open **Projects** from the workspace menu or the tool list.
 
-Clipboard mode is intended for free browser-based AI:
+- Cards show the engine, task counts, assets and whether the folder exists.
+- **Cover** — choose an image, then drag it inside the fixed cover frame to pick
+  the focal point. The position is saved per project.
+- **Rename**, **Duplicate**, **Export** and **Delete** are in the card menu.
+- A project is a folder. Moving or deleting the folder outside Kova is reflected
+  in the card state.
 
-1. Open a task.
-2. Press **Capsule**.
-3. Kova builds the prompt and copies it.
-4. Paste the prompt into any AI chat.
-5. Copy the response.
-6. Press **Paste response** → **From clipboard**.
-7. The response is saved as an artefact and goes to Review.
+## 7. Chat
 
-Nothing is applied to the project automatically.
+![Kova chat](media/screenshots/chat.png)
 
----
+Open **Chats** from the sidebar or start a chat from Home.
 
-## 6. Assets
+### Providers and models
 
-An asset is a passport:
+Use the model pill in the composer to choose:
 
-- file and current version;
-- hash and size;
+- provider;
+- model;
+- effort level.
+
+The chat list contains chat-capable models. Image, embedding, TTS and research
+models are filtered out.
+
+### Skills in chat
+
+1. Click **Skills** in the composer or type `/skill`.
+2. Search by name or category.
+3. Select one or several skills.
+4. Chips appear above the input with an approximate token cost.
+5. Choose the scope: **for the whole chat** or **only this message**.
+6. Remove a skill with `×`.
+
+Skills are instructions, not attachments. They change how Kova answers and are
+recorded with the message.
+
+### Slash commands
+
+Type `/` at the start of an empty composer:
+
+| Command | Action |
+| --- | --- |
+| `/skill` | Open the skill picker. |
+| `/skills` | Open the active skills and context panel. |
+| `/plan` | Insert a planning prompt. |
+| `/summary` | Insert a chat summary prompt. |
+| `/review` | Insert a criteria/quality-gate review prompt. |
+| `/model` | Open the model picker. |
+| `/task` | Turn the last answer into an editable task brief. |
+| `/help` | Show all commands. |
+
+Commands never change the project without confirmation.
+
+### Context
+
+The **Context** button shows what Kova is working with:
+
+- project brief and memory;
+- tasks in context;
+- selected skills;
+- attachments;
+- explicit `@` references;
+- an approximate token estimate.
+
+Use **`@`** in the composer to mention a task, asset or project file. The
+selected item appears as a chip and is added to the chat prompt.
+
+### Create a task from an answer
+
+- If Kova proposes a task, the card has **Edit brief**, **Confirm** and **Reject**.
+- **Edit brief** opens the title, goal, type, module and criteria editor.
+- Under any assistant answer, **Create task** opens the same form prefilled with
+  that answer.
+- **Repeat** reruns the previous request with the current model.
+
+### Remote provider consent
+
+The first request to a remote provider asks for permission. Consent is stored per
+project and provider. Local endpoints do not ask. In local-only mode, remote
+providers are blocked.
+
+## 8. Tasks and acceptance criteria
+
+Open **Tasks** to see all work grouped by module.
+
+### Create a task
+
+1. Click **New task**.
+2. Enter a title and goal.
+3. Choose type and module.
+4. Add acceptance criteria — one per line — or click **Use starter criteria**.
+5. Create the task.
+
+Criteria are concrete checks, not a wish list. Good criteria are:
+
+- specific;
+- verifiable;
+- independent of each other;
+- limited to what the agent can actually produce.
+
+### Edit criteria
+
+- **Draft / Ready** task → open Task Canvas → **Edit criteria**.
+- Chat task card → **Edit brief**.
+- After the first run, criteria are treated as the acceptance contract. Change
+  them only with a clear reason and a snapshot.
+
+### Starter criteria
+
+The starter set depends on the task type:
+
+- **Code** — build passes, no unnecessary dependencies, only relevant files,
+  launch instructions.
+- **Document** — structure, sourced facts, no invented claims, next steps.
+- **Model** — triangle budget, materials, scale, import readiness.
+- **Animation** — duration, frame rate, loops, bone names.
+- **Texture / effect / level / export / design** — format, budgets, checks and
+  review evidence.
+
+You can edit or delete any starter criterion.
+
+### Task states
+
+| State | Meaning |
+| --- | --- |
+| **Draft** | Being written; criteria are editable. |
+| **Ready** | Ready to run. |
+| **Working** | An agent is running. |
+| **Checking** | Checks or review preparation. |
+| **Review** | Waiting for your decision. |
+| **Done** | Accepted. |
+| **Blocked** | Needs a decision or a fix. |
+| **Archived** | Removed from the active list. |
+
+## 9. Task Canvas and runs
+
+![Task Canvas](media/screenshots/task-canvas.png)
+
+Task Canvas is the working surface for one task.
+
+- **Header** — Capsule, Snapshot, Review and the task menu.
+- **Plan** — steps and progress.
+- **Quality** — run, artefacts, files, code, criteria and pipeline checks.
+- **Criteria** — check them as you verify the result.
+- **Result** — previews, diffs and artefacts.
+- **Review** — accept, rework or archive.
+- **Next task** — continue the chain.
+
+### Run a task
+
+1. Choose provider, model, effort, timeout and token budget.
+2. Pick the isolation mode: **Direct**, **Git worktree** or **Sandbox**.
+3. Click **Run**.
+4. Watch the activity and live output.
+5. Stop the run if needed; already written changes stay in the isolated copy.
+6. Open **Review** when it finishes.
+
+### Isolation modes
+
+| Mode | Where the agent writes | Best for |
+| --- | --- | --- |
+| **Direct** | The project folder, with a snapshot first | Small, trusted changes. |
+| **Git worktree** | A separate Git worktree | Code work with a clean diff. |
+| **Sandbox** | A copy of the project | Risky or experimental runs. |
+
+## 10. Review
+
+Review is the gate between an agent result and your project.
+
+- **Queue** — new results; **Archive** — accepted or closed results.
+- **Diff** — added, modified and deleted files with unified patches.
+- **Checks** — quality gates, failures and stale-check detection.
+- **Comments and pins** — leave feedback on the result or an image.
+- **Second opinion** — ask another model to critique the result.
+- **Accept** — apply the result; with failed checks, confirmation is explicit.
+- **Rework** — send the task back with feedback.
+- **Rollback** — return to a snapshot if the result is not acceptable.
+
+Accepted changes are recorded in the ledger and can be traced later.
+
+## 11. Assets and Blender
+
+Open **Assets** to manage models, textures, audio, animations and references.
+
+### Asset passport
+
+Each asset stores:
+
+- current version and file hash;
 - preview and 3D viewer;
 - Blender metrics;
-- checks per version;
-- origin and licence;
+- per-version checks;
+- origin, licence and dependencies;
 - linked tasks;
-- dependencies;
 - engine contract;
 - export profiles.
 
-Versions can be compared:
+### Import and versions
 
-- **Metrics** — objects, triangles, materials, textures, size.
-- **Scene** — added/removed/modified objects, transforms, materials and triangles.
+1. Click **Import asset**.
+2. Choose the file.
+3. Set the type, engine and licence if needed.
+4. Link the asset to a task.
 
-Importing an asset copies the file into `<project>/assets`.
+A new version keeps the old one. Compare versions by metrics or by scene
+changes: objects, transforms, materials and triangle counts.
 
-### Engine contract
+### Engine import
 
-Kova checks format, axes, scale, pivot and budgets for the selected engine.
-Findings are shown in the asset passport.
+Install the engine package in **Packages**, open the asset and use **Import into
+engine**. Godot, Unity and Unreal can also run a headless/batch reimport.
 
-### Import into engine
-
-For Godot, Unity, Unreal, RPG Maker and Web:
-
-1. Install the engine package in **Packages**.
-2. Open an asset.
-3. Find the **Import into engine** card.
-4. Press **Import current version**.
-
-The file is placed in the engine folder. For Godot, Unity and Unreal there is also
-**Reimport in engine**, which runs a headless/batchmode import.
-
----
-
-## 7. Blender
+### Blender
 
 1. Install Blender 4.2+ and open it once.
 2. Kova installs the `kova_bridge` add-on.
-3. A **Kova** panel appears in Blender.
-4. In Kova, press **Inspect in Blender** in the asset passport.
+3. Open an asset and choose **Inspect in Blender**.
 
-Kova can:
+Kova can inspect geometry, calculate metrics, render previews, capture viewport
+screenshots, run QA and convert `.blend`, `.fbx` or `.obj` to GLB.
 
-- open and inspect an asset;
-- calculate metrics;
-- render previews;
-- capture viewport screenshots;
-- run QA;
-- convert `.blend`/`.fbx`/`.obj` to GLB for the 3D viewer.
+If Blender is not detected, set `KOVA_BLENDER` to the full path of the Blender
+binary.
 
-If Blender is not detected, set `KOVA_BLENDER` to the full path of `blender.exe`
-(or the Blender binary on macOS/Linux).
+## 12. Skills
 
----
+Open **Skills** to browse instruction sets for Blender, code, engines and general
+work.
 
-## 8. AI providers
+- **All / categories** — filter by Blender, Code, Roblox, Unity, Godot, Unreal,
+  General.
+- **Search** — find by name or description.
+- **List / grid** — switch the layout.
+- **New skill** — write your own instructions in Markdown.
+- **Protect from AI** — prevent the agent from editing a skill.
+- **Protected / System / Active** badges show the source and state.
 
-Section **Agents**. Modes:
+Skills can be attached to:
 
-- **CLI** — Codex, Claude Code, Gemini CLI, OpenCode or a custom command.
-- **API** — OpenAI-compatible, Anthropic, Gemini, local servers.
-- **Clipboard** — no API, using copied prompts and responses.
-- **Local connector** — Ollama/LM Studio on localhost.
+- a task — the instructions are included in the run prompt;
+- a chat message — the instructions are included in the chat context.
 
-API keys are stored in the OS keyring — DPAPI on Windows, Keychain on macOS,
-Secret Service on Linux — and are never returned by the local API.
+## 13. Workflows
 
-Tool policies:
+Open **Workflows** for repeatable task recipes.
 
-- **Read only**.
-- **Workspace** — read/write/delete inside the project.
-- **Auto** — also run commands.
+- **Built-in** — character, weapon, animation, code, release and other common
+  recipes.
+- **Custom** — your own steps, criteria, roles and skills.
+- **Run workflow** — creates a chain of tasks; it does not change the project
+  immediately.
+- Each step can require approval before the next task starts.
 
-Writes, deletions and commands require approval.
+Use workflows when the process matters as much as the result.
 
-### Limits and roles
+## 14. Packages and engines
 
-- The project token budget counts only real usage reported by the provider.
-- Each provider can have its own token limit; Kova warns at 80%.
-- If a provider does not report usage, the run is marked `unknown`, not “0”.
-- Routing rules map task tags to providers.
-- Roles add a name and instructions to the prompt.
+Open **Packages** to add engines, tools, checks, templates and asset packs.
 
----
+- **Installed**, **Available** and **Marketplace** tabs.
+- Package permissions are shown before install.
+- Marketplace downloads are pinned with SHA256.
+- Import a local `.zip` with `kova-package.json`.
+- Enable, disable or uninstall a package.
 
-## 8.1. Check replay
+Engine packages add:
 
-Every check has a **Replay** button. Kova records the environment
-(OS, Python, git commit), reruns the command and compares status and output.
+- project detection;
+- asset contracts;
+- import folders;
+- optional native reimport.
 
-## 8.2. Chat
+## 15. Memory and Diary
 
-Start a chat from **Home** or **Chat**. Kova keeps project context, task links,
-attachments and the selected provider/model in the chat.
+### Memory
 
-- **External provider consent.** The first request to a remote provider asks for
-  permission. Consent is stored per project and provider; local models do not ask.
-- **Model picker.** Choose provider, model and effort in the composer. The list
-  contains chat-capable models only; image, TTS, embedding and research models
-  are hidden.
-- **Live progress.** While Kova answers, the bubble shows a timer and streamed
-  text when the provider sends partial chunks. If the provider returns one final
-  chunk, the timer still shows how long the request took.
-- **Overloaded model.** `503` means the provider's model is busy, not a Kova
-  quota. The error includes **Сменить модель**; choose another model and retry.
-  `429` means a provider rate limit.
-- **Limits.** The **Лимиты** button in the chat header shows local Kova token
-  usage, project budget, and any limits the provider exposes. OpenAI/Anthropic
-  rate-limit headers are captured from real responses; OpenRouter and DeepSeek
-  balances are queried directly. Google AI Studio and CLI subscriptions do not
-  expose remaining quota through their APIs.
-- **Notifications.** When a chat finishes while you are on another page, Kova
-  shows an in-app toast, a bell badge and a notification-center entry. If the
-  window is unfocused or minimized, Windows also shows a system notification.
-- **Attachments and voice.** Use the paperclip, drag-and-drop or `Ctrl+V` for a
-  screenshot. The microphone starts voice input.
+Memory is the project's long-term context:
 
-## 9. Review
+- generated **Project Brief**;
+- module cards;
+- task summaries;
+- decisions and recent files;
+- full-text search across tasks, assets, chats and ledger events.
 
-Review shows:
+The brief is regenerated from real project data and can be localized in English
+or Ukrainian.
 
-- previews of linked assets;
-- pins and comments on a version;
-- a version comparison slider;
-- file changes and patches;
-- check results;
-- stale checks;
-- **Accept**, **Rework** and **Second opinion** buttons.
+### Diary
 
-Pins:
+Diary shows activity by day:
 
-1. Press **Add pin**.
-2. Click the problem area on the image.
-3. Write a comment.
-4. The pin is linked to the review, asset and version.
-
-For video, Review shows a player and a timeline. **Pin at 0:00** places a comment
-on the current frame; timeline markers jump the player to the right time. Older
-pins without a timestamp remain regular spatial pins.
-
-For Blender animations, after **Inspect in Blender** Kova renders up to 7 frames.
-Review shows a frame slider, a **Pin on frame N** button and per-frame pin markers.
-Pins are linked to the version and frame number.
-
-**Second opinion** builds a prompt for an independent critic and copies it.
-
-The Review archive is available through the **Inbox / Archive** switch.
-
----
-
-## 10. Memory and Diary
-
-**Memory** searches tasks, assets, chats, decisions and events, and understands
-Russian/English synonyms such as “pivot” and “material”. Search uses a SQLite FTS
-index in `.hub/.local/search.sqlite3`; the index is refreshed from file
-fingerprints. There is an activity chart by hour/day/month/year and a memory
-breakdown.
-
-**Diary** shows a summary for 7/14/30 days:
-
-- events;
-- created and closed tasks;
-- assets;
-- accepted results;
+- tasks created and completed;
+- assets imported;
+- reviews accepted;
 - snapshots;
-- a calendar of active days.
+- charts and a calendar;
+- 7/14/30-day range.
 
----
+Use it to see what actually happened, not just what is open.
 
-## 10.1. Project sharing
+## 16. Team spaces
 
-In **Projects** you can export a project as `.kovaproj` and import it on another
-machine.
+Team spaces let several machines work on one project without a Kova server.
 
-- In the project menu, choose **Export** and pick a file.
-- To import, press **Import**, choose the destination folder and the `.kovaproj`.
-- The archive contains project files and `.hub`; it excludes `.git`, `node_modules`,
-  virtual environments, caches, `build/release`, `.hub/.local`, `.env` and keys.
-- Limits: 20,000 files and 2 GB. Archives with unsafe paths or symlinks are rejected.
-- History and ledger paths may contain local paths — review the archive before
-  sharing it outside your team.
+Two transports:
 
----
+- **Shared folder** — OneDrive, Dropbox, iCloud Drive, Nextcloud, NAS.
+- **Git** — a dedicated branch on a remote.
 
-## 10.2. Team spaces
+Publishing creates an immutable `.kovaproj` bundle with author, message and
+SHA256. Incoming work is compared file by file. Conflicts are never overwritten
+silently: choose local or team version for each file. Every apply is backed up,
+recorded and reversible.
 
-The **Team** section lets several machines work on one project without a Kova
-server.
+## 17. Safety and snapshots
 
-1. Open the project and the **Team** section.
-2. Pick a transport:
-   - **Shared folder** — OneDrive, Dropbox, iCloud Drive, Nextcloud, a NAS or a
-     network folder;
-   - **GitHub / Git** — a dedicated branch (default `kova-team`); the token is
-     stored in the system keyring and is not saved in `.git/config`.
-3. Press **Connect**. An empty folder becomes a new space; a folder containing
-   `kova-team.json` becomes an existing one.
-4. **Publish** sends a project bundle: `.kovaproj` plus author, message and
-   SHA256. Secrets, caches, `.git` and `.hub/team` never enter the bundle.
-5. On another machine, import the first bundle via **Projects → Import**, open the
-   project and connect the same space.
-6. **Check for changes** lists other members' bundles. Open a bundle, inspect the
-   file list and press **Apply**.
-7. If a file changed both here and in the team, Kova reports a conflict. For each
-   file choose **Mine** or **From team** — nothing is overwritten silently.
-8. **Roll back apply** returns files to the state before the last apply.
-   Published bundles stay in the space.
+Open **Safety** for project protection.
 
-Limits: 20,000 files and 2 GB per bundle; the three most recent incoming bundles
-are cached. This is bundle-level collaboration with explicit review. Real-time
-pair programming and live co-editing are optional and outside the current scope.
-Let the cloud folder finish syncing before checking for changes.
+- **Isolation** — Direct, Git worktree or Sandbox.
+- **Network guard** — allowlist domains for CLI chat and tasks.
+- **Local-only mode** — block remote providers.
+- **Snapshots** — manual and automatic restore points.
+- **Backup** — create a copy before risky work.
+- **External paths** — explicitly allow read-only paths outside the project.
 
----
+A snapshot can be restored from the Snapshots screen or from Task Canvas.
+Restoring creates a new snapshot of the current state first.
 
-## 11. Packages
+## 18. Night Shift
 
-In **Packages** you can:
+Night Shift runs a queue of tasks while Kova is open.
 
-- install a package;
-- enable/disable it;
-- remove it;
-- inspect permissions, tools, checks and templates;
-- import a local `.zip` with `kova-package.json` via **Import package**;
-- open the **Marketplace** tab, set an HTTPS index URL and install a package.
+1. Add tasks to the queue.
+2. Set start time, provider and maximum runs.
+3. Enable **Stop on error** if you want a safe stop.
+4. Start the shift.
 
-A package can add declarative task templates to the task library. Package code is
-not executed; templates are only text briefs and criteria.
+Each run gets a snapshot; results go to Review and are never applied
+automatically. The morning report lists every task and its status.
 
-The marketplace verifies the archive SHA256 and does not execute package code: the
-manifest goes through the same checks as a local import. Built-in index:
-`https://raw.githubusercontent.com/AlexeyKurgan/Kova/main/packages/index.json`.
+The scheduler runs only while Kova Hub is open.
 
-Engine packages:
+## 19. Doctor and notifications
 
-- Blender Core;
-- Roblox Core;
-- Godot Core;
-- Unity Core;
-- Unreal Core;
-- RPG Maker Core;
-- Web Core.
-
-The package must be installed and enabled for engine import to work.
-
-### Language
-
-In **Settings → Language** you can switch to English. The whole interface is
-translated, along with package descriptions, package task templates and Doctor
-messages: the desktop client sends the language to the core with the
-`X-Kova-Language` header.
-
-### Sandbox
-
-Kova detects Docker, WSL2 and Windows Sandbox, but **does not run the provider CLI
-inside them**: the binary and its authorization would have to be installed in the
-container. Instead, Kova uses a sandbox copy of the project and a Job Object (on
-Windows) or a POSIX process group. This limitation is shown explicitly in Settings
-and Doctor — the app does not pretend to have a full OS sandbox.
-
----
-
-## 12. Style Guard
-
-**Style Bible** in Settings contains:
-
-- budgets for triangles, vertices, materials, textures and bones;
-- a required licence;
-- a regex name pattern;
-- a palette.
-
-Style checks appear in assets and Review.
-
-The palette is checked against the asset preview: Kova warns when too few pixels
-are close to the Style Bible colours.
-
----
-
-## 13. Night Shift
-
-1. Open **Night Shift**.
-2. Select tasks.
-3. Select a provider.
-4. Set the time and task limit.
-5. Enable the schedule or press **Run now**.
-
-Kova runs tasks one by one, creates a snapshot before each run and leaves the
-result in Review. Auto-apply is disabled.
-
-The scheduler runs while Kova is open.
-
----
-
-## 14. Snapshots
-
-- Manual creation.
-- Automatic snapshot before applying a worktree.
-- Timeline by day.
-- Compare two snapshots.
-- Diff against the current project before rollback.
-- One-click restore.
-
-Before a rollback, Kova creates an emergency snapshot.
-
----
-
-## 15. Doctor
+### Doctor
 
 Doctor checks:
 
-- `.hub`;
-- the engine;
-- Git;
-- Blender;
-- the project trash;
-- snapshots;
-- project packages and the package for the selected engine;
-- write permissions for the project and `.hub`;
-- ports 8765 / 47832 / 48620;
-- agent isolation;
-- local mode;
-- the egress guard;
-- process containment;
-- the OS sandbox;
-- the Core token;
-- the secrets backend;
-- free disk space.
+- `.hub` structure;
+- Git, Blender, Roblox, editor;
+- packages and project engine;
+- write permissions and disk space;
+- Kova ports;
+- isolation, network guard, secrets and core token;
+- snapshots and trash.
 
-**Repair** safely restores `.hub` folders and journals. `project.json` is never
-created automatically.
+Use **Repair** for safe structural fixes and **Export diagnostics** for a JSON
+report.
 
-Diagnostics export is a JSON file.
+### Notifications
 
----
+The bell opens the notification center:
 
-## 16. Settings
+- task, asset, package, AI and system events;
+- 24 hours / 7 days / 30 days / all;
+- category filters;
+- mute a category.
 
-- Beginner / Pro mode.
-- Comfortable / Compact density.
-- Text size and chat width.
-- Reduced motion.
-- Language: Russian / English.
-- Style Bible.
-- Sandbox: Docker/WSL/Windows Sandbox status and the documented fallback.
-- Backups: snapshots.
-- About: version and update check.
+## 20. Agents and providers
 
----
+Open **Agents** to manage providers and routing.
 
-## 17. Updates
+### Provider types
 
-In **Settings → About**:
+- **CLI** — Codex, Claude Code, Gemini CLI, OpenCode, custom command.
+- **API** — OpenAI-compatible, Anthropic, Gemini, Azure, Vertex, Bedrock.
+- **Local** — Ollama, LM Studio, custom endpoint.
+- **Clipboard** — no provider connection; use a browser AI.
 
-1. Press **Check for updates**.
-2. If a new version exists, download the installer.
-3. Press **Install and close Kova**, or run the installer manually.
+### Provider safety
 
-You can also repeat the one-line install command from section 1 — it always picks
-the highest published release.
+- API keys are stored in the OS keyring, not in project files.
+- CLI logins stay with the CLI; Kova does not receive them.
+- Remote providers require consent.
+- Local-only mode blocks external requests.
+- A failed provider can be replaced without changing the task.
 
-Self-update is available in the Windows build. On macOS/Linux, update the sources
-and rebuild the app.
+### Limits and roles
 
----
+- Project token budget.
+- Per-provider budget and 80% warning.
+- Real usage only; unknown usage is marked as `unknown`.
+- Routing rules by task tag.
+- Reusable roles that add prompt instructions.
 
-## 18. Where data lives
+## 21. Kova Editor chat
 
-| Path | Contents |
+Kova Hub can launch **Kova Editor**. Its **Kova Chat** panel includes:
+
+- project-aware chat;
+- `/skill`, `/skills`, `/plan`, `/summary`, `/review`, `/model`, `/task`,
+  `/help`;
+- skill picker and removable chips;
+- **Settings → Language**: Russian, English, Ukrainian.
+
+The editor extension is updated by Kova Hub when the editor starts. If the panel
+does not show the new commands, reload the editor window.
+
+## 22. Settings and languages
+
+Open **Settings** from the top bar or the tool list.
+
+- **Appearance** — dark/light, density, font scale.
+- **Language** — English, Ukrainian, Russian.
+- **Behavior** — Enter to send, confirmations, auto snapshots.
+- **Providers** — defaults and limits.
+- **About** — version, update check, release channel.
+
+The language applies to the UI, documentation topics, video player labels and
+localized core content. Kova Chat in Kova Editor has its own language selector.
+
+## 23. Documentation and videos
+
+Open **Documentation** in the sidebar.
+
+- 30 topics from install to advanced workflows.
+- Search by section, action or tool.
+- 22 silent walkthrough videos.
+- Subtitles: **RU / EN / UK**.
+- Start onboarding from the documentation hero.
+
+The videos are silent by design; switch subtitles in the player bar.
+
+## 24. Keyboard shortcuts
+
+| Shortcut | Action |
 | --- | --- |
-| `<project>/` | Source files and `assets/` |
-| `<project>/.hub/` | Tasks, assets, checks, Review, snapshots, ledger, style, packages |
-| `<project>/.hub/team/` | Device-local team space config, sync state, cache and backups |
-| `%APPDATA%\KovaHub\` / `~/Library/Application Support/KovaHub/` / `$XDG_DATA_HOME/KovaHub/` | Registry, providers, identity, secrets and owner token |
-| `<app data>/secrets.json` | Secrets (DPAPI / Keychain / Secret Service; 0600 file fallback) |
-| `<app data>/core-token.json` | Local owner token |
-| `<app data>/worktrees/` | Temporary git worktrees |
-| `%LOCALAPPDATA%\KovaHub\editor\` / `~/Library/Application Support/KovaHub/editor/` / `$XDG_DATA_HOME/KovaHub/editor/` | code-server and extensions |
-| `%LOCALAPPDATA%\KovaHub\blender\bridge.json` / `~/Library/Caches/KovaHub/blender/` / `$XDG_CACHE_HOME/KovaHub/blender/` | Blender bridge discovery |
+| `Ctrl+K` | Search and commands |
+| `Enter` | Send message (configurable) |
+| `Shift+Enter` | New line |
+| `Ctrl+Enter` | Send when Enter is set to new line |
+| `Ctrl+V` | Paste a screenshot/file into chat |
+| `Esc` | Close menu, picker or modal |
+| `↑ / ↓` | Move through a menu |
+| `Tab` | Accept the highlighted command |
 
-To move a project, copy `.hub/` and `assets/` together.
+## 25. Troubleshooting
 
----
+### Kova Core is offline
 
-## 19. Security
+1. Open **Doctor**.
+2. Check the Kova Core port.
+3. Restart Kova Hub.
+4. If the problem persists, export diagnostics.
 
-- Core listens only on `127.0.0.1:8765`.
-- The API requires an owner token.
-- The Roblox bridge uses a separate bridge token.
-- Secrets are encrypted by DPAPI on Windows, Keychain on macOS and Secret Service
-  on Linux; the explicit fallback is a 0600 file.
-- No telemetry is sent.
-- The OS sandbox is detected in Settings; when unavailable, Kova uses a sandbox
-  copy of the project plus a Job Object or a POSIX process group.
-- Kova does not intercept commands that a CLI runs inside itself.
+### CLI provider is not found
 
----
+- Install the CLI and sign in.
+- Open a new terminal and check the command.
+- Fully restart Kova Hub — PATH is read at startup.
+- Or set the full path in the provider settings.
 
-## 20. Troubleshooting
+### Blender is not detected
 
-**Core: unavailable**
-Check port 8765 and start the core:
+- Install Blender 4.2+.
+- Open Blender once.
+- Set `KOVA_BLENDER` to the full path.
+- Restart Kova Hub.
 
-```powershell
-Get-NetTCPConnection -LocalPort 8765
-powershell -ExecutionPolicy Bypass -File scripts/run-core.ps1
-```
+### A task produced no files
 
-**Blank window**
-Install or repair the WebView2 Runtime.
+- Check **Quality → Files**.
+- The agent may have worked in a sandbox or worktree. Apply the result from
+  Review first.
+- Check the run log and provider error.
 
-**Blender is not detected**
-Open Blender once and refresh the Blender panel. If needed, set
-`KOVA_BLENDER`.
+### A check is stale
 
-**The 3D preview of `.blend`/`.fbx`/`.obj` does not load**
-Blender is required. `.glb`/`.gltf` work without it.
+The result changed after the check ran. Replay the check before accepting.
 
-**SmartScreen during installation**
-The installer is not signed. Use the one-line installer (it verifies SHA256) or
-build from source.
+### The UI language did not change
 
-**The editor does not download**
-Check the internet connection and antivirus rules for
-`%LOCALAPPDATA%\KovaHub\editor`.
+- Apply the language in **Settings**.
+- Reload the window if a screen was already open.
+- Kova Editor chat has a separate language setting.
+
+## 26. Data, backup and uninstall
+
+| Data | Location |
+| --- | --- |
+| Project files | Your project folder |
+| Kova metadata | `<project>/.hub/` |
+| Settings and providers | `%APPDATA%\KovaHub` |
+| Secrets | OS keyring; DPAPI on Windows |
+| Snapshots | `<project>/.hub/snapshots` |
+| Logs and diagnostics | Export from Doctor |
+
+Back up a project by copying the folder or exporting `.kovaproj`. A snapshot is
+for rollback inside Kova, not a replacement for an external backup.
+
+Uninstalling Kova does **not** delete project folders. Remove `.hub` manually only
+if you are sure you no longer need task history, snapshots or memory.
+
+## 27. Known limits and glossary
+
+### Known limits
+
+- Official installers: Windows 10/11 x64.
+- Installer is unsigned; verify SHA256.
+- MCP transport: stdio only.
+- Real paid-provider tests require your own keys.
+- Clean-machine install/update is a release gate, not an automated guarantee.
+- Early preview: data model and UI can change.
+
+### Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Agent** | An AI provider plus model, effort and tool policy. |
+| **Brief** | The task title, goal, criteria, constraints and context. |
+| **Capsule** | A prompt package for an external AI. |
+| **Criteria** | The checks that define acceptance. |
+| **Isolation** | Where an agent writes: project, worktree or sandbox. |
+| **Ledger** | The append-only record of important actions. |
+| **Review** | The acceptance gate for an agent result. |
+| **Run** | One execution of a task by an agent. |
+| **Skill** | Reusable instructions for an agent. |
+| **Snapshot** | A restore point for project and Kova state. |
+| **Workflow** | A repeatable recipe that creates linked tasks. |
+
+<p align="center">
+  <sub>Kova is watching the diff. You are still the one who ships it.</sub>
+</p>
