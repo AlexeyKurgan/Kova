@@ -39,13 +39,21 @@ class ChatAttachmentInput(BaseModel):
     data: str = ""
 
 
+class ChatContextRef(BaseModel):
+    kind: str = Field(pattern="^(task|asset|file)$")
+    id: str = Field(min_length=1, max_length=500)
+
+
 class ChatMessageRequest(BaseModel):
     text: str = Field(default="", max_length=20_000)
     attachments: list[ChatAttachmentInput] = Field(default_factory=list, max_length=20)
+    skills: list[str] = Field(default_factory=list, max_length=20)
+    context_refs: list[ChatContextRef] = Field(default_factory=list, max_length=20)
 
 
 class ChatActionDecision(BaseModel):
     decision: str = Field(pattern="^(approve|reject)$")
+    payload: dict | None = None
 
 
 @router.get("")
@@ -162,6 +170,8 @@ def send_message(chat_id: str, payload: ChatMessageRequest, hub: Path = Depends(
             chat_id,
             payload.text,
             [item.model_dump() for item in payload.attachments],
+            payload.skills,
+            [item.model_dump() for item in payload.context_refs],
         )
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -186,7 +196,7 @@ def apply_chat_action(
     hub: Path = Depends(require_hub),
 ) -> dict:
     try:
-        chat = chat_store.decide_action(hub, chat_id, action_id, payload.decision)
+        chat = chat_store.decide_action(hub, chat_id, action_id, payload.decision, payload.payload)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="action not found") from exc
     except RuntimeError as exc:

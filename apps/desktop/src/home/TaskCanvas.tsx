@@ -32,6 +32,7 @@ import {
   Loader2,
   MessageSquare,
   MoreHorizontal,
+  Pencil,
   Play,
   RotateCcw,
   Send,
@@ -49,6 +50,8 @@ import { useConfirm } from "../components/ConfirmProvider";
 import { renderMarkdown } from "../lib/markdown";
 import { formatRunLog, friendlyRunError } from "./runLog";
 import FollowUpModal from "./FollowUpModal";
+import CriteriaEditor from "../components/CriteriaEditor";
+import { STARTER_CRITERIA } from "../lib/taskCriteria";
 import TaskTypeIcon from "./TaskTypeIcon";
 import RunFlow from "./RunFlow";
 import {
@@ -339,6 +342,9 @@ export default function TaskCanvas({
   const [flowExpanded, setFlowExpanded] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [capsuleOpen, setCapsuleOpen] = useState(false);
+  const [criteriaOpen, setCriteriaOpen] = useState(false);
+  const [criteriaDraft, setCriteriaDraft] = useState<string[]>([]);
+  const [criteriaSaving, setCriteriaSaving] = useState(false);
   const [capsuleText, setCapsuleText] = useState("");
   const [capsuleBusy, setCapsuleBusy] = useState(false);
   const [capsuleCopied, setCapsuleCopied] = useState(false);
@@ -2041,6 +2047,19 @@ export default function TaskCanvas({
               <span className="kh-canvas-count">
                 {criteriaDone}/{task.criteria.length}
               </span>
+              {task.status === "draft" || task.status === "ready" ? (
+                <button
+                  type="button"
+                  className="icon-btn kh-criteria-edit"
+                  title={t("Редактировать критерии")}
+                  onClick={() => {
+                    setCriteriaDraft(task.criteria.map((criterion) => criterion.text));
+                    setCriteriaOpen(true);
+                  }}
+                >
+                  <Pencil size={13} />
+                </button>
+              ) : null}
             </div>
             {task.criteria.length === 0 ? (
               <small className="kh-canvas-muted">{t("Критерии не заданы.")}</small>
@@ -2298,6 +2317,63 @@ export default function TaskCanvas({
         ) : (
           <div className="kh-memory-loading">{t("Загружаю пайплайн…")}</div>
         )}
+      </Modal>
+
+      <Modal
+        opened={criteriaOpen}
+        onClose={() => setCriteriaOpen(false)}
+        title={t("Критерии приёмки")}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-criteria-modal">
+          <p className="kh-canvas-muted">
+            {t("Критерии можно менять, пока задача не запущена. После запуска это контракт приёмки.")}
+          </p>
+          <CriteriaEditor
+            value={criteriaDraft}
+            onChange={setCriteriaDraft}
+            onAddStarter={() => {
+              if (!task) return;
+              const starter = STARTER_CRITERIA[task.type].map((item) => t(item));
+              setCriteriaDraft((current) => {
+                const next = [...current];
+                for (const item of starter) {
+                  if (!next.some((row) => row.trim().toLowerCase() === item.toLowerCase())) {
+                    next.push(item);
+                  }
+                }
+                return next;
+              });
+            }}
+          />
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setCriteriaOpen(false)}>
+              {t("Отмена")}
+            </Button>
+            <Button
+              color="kova"
+              loading={criteriaSaving}
+              onClick={async () => {
+                if (!task) return;
+                setCriteriaSaving(true);
+                try {
+                  const updated = await updateTask(task.id, {
+                    criteria: criteriaDraft.map((item) => item.trim()).filter(Boolean),
+                  });
+                  setTask(updated);
+                  setCriteriaOpen(false);
+                  onChanged();
+                } finally {
+                  setCriteriaSaving(false);
+                }
+              }}
+            >
+              {t("Сохранить критерии")}
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       <FollowUpModal

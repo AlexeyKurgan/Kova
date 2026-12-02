@@ -504,6 +504,8 @@ export type ChatMessage = {
   activity?: ChatActivity[];
   egress?: ChatEgress;
   attachments?: ChatAttachment[];
+  skills?: string[];
+  context_refs?: Array<{ kind: "task" | "asset" | "file"; id: string }>;
   duration_ms?: number;
   created_at: string;
 };

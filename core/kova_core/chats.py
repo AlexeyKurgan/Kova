@@ -453,6 +453,78 @@ def _task_context(hub: Path, chat: dict[str, Any]) -> str:
         pass
     return "\n".join(lines)
 
+def _context_refs_text(hub: Path, chat: dict[str, Any]) -> str:
+    from .storage.assets import list_assets
+    from .storage.tasks import get_task
+
+    refs: list[dict[str, Any]] = []
+    for message in reversed(chat.get("messages") or []):
+        if message.get("role") == "user":
+            refs = list(message.get("context_refs") or [])
+            break
+    if not refs:
+        return ""
+    root = hub.parent.resolve()
+    lines: list[str] = ["## Явно добавленный контекст"]
+    used = 0
+    for ref in refs[:20]:
+        kind = str(ref.get("kind") or "")
+        ref_id = str(ref.get("id") or "")
+        if not ref_id:
+            continue
+        block = ""
+        if kind == "task":
+            task = get_task(hub, ref_id)
+            if task is None:
+                block = f"### Задача {ref_id}\nне найдена"
+            else:
+                block = (
+                    f"### Задача: {task.title}\n"
+                    f"Статус: {task.status.value} · тип: {task.type.value} · движок: {task.engine.value}\n"
+                    f"Цель: {task.goal}\n"
+                )
+                if task.criteria:
+                    block += "Критерии:\n" + "\n".join(
+                        f"- [{'x' if item.done else ' '}] {item.text}" for item in task.criteria
+                    ) + "\n"
+                if task.next_step:
+                    block += f"Следующий шаг: {task.next_step}\n"
+        elif kind == "asset":
+            asset = next((item for item in list_assets(hub) if item.id == ref_id), None)
+            if asset is None:
+                block = f"### Ассет {ref_id}\nне найден"
+            else:
+                block = (
+                    f"### Ассет: {asset.name}\n"
+                    f"Тип: {asset.type.value} · движок: {asset.engine.value}\n"
+                    f"Путь: {asset.path}\n"
+                )
+                if asset.license:
+                    block += f"Лицензия: {asset.license}\n"
+        elif kind == "file":
+            try:
+                path = (root / ref_id).resolve()
+                path.relative_to(root)
+            except (OSError, ValueError):
+                block = f"### Файл {ref_id}\nвне проекта или недоступен"
+            else:
+                if not path.is_file():
+                    block = f"### Файл {ref_id}\nне найден"
+                else:
+                    try:
+                        content = path.read_text(encoding="utf-8", errors="replace")[:12_000]
+                    except OSError:
+                        content = ""
+                    block = f"### Файл: {ref_id}\n```\n{content}\n```"
+        if not block:
+            continue
+        if used + len(block) > 30_000:
+            break
+        lines.append(block)
+        used += len(block)
+    return "\n\n".join(lines) if len(lines) > 1 else ""
+
+
 def _history(chat: dict[str, Any], budget: int) -> str:
     blocks: list[str] = []
     used = 0
@@ -710,11 +782,23 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
             request_text = str(message.get("content") or "")
             break
     materials = prompt_context(hub, request_text)
+    chat_skills: list[str] = []
+    for message in reversed(chat.get("messages") or []):
+        if message.get("role") == "user":
+            chat_skills = [str(item) for item in (message.get("skills") or [])]
+            break
+    skill_text = ""
+    if chat_skills:
+        from . import skills as skill_store
+
+        skill_text = skill_store.skill_prompt(chat_skills)
     context = (
         _task_context(hub, chat)
         + nl * 2
         + _settings_context(hub, chat)
         + (nl * 2 + materials if materials else "")
+        + (nl * 2 + skill_text if skill_text else "")
+        + (nl * 2 + _context_refs_text(hub, chat))
     )
     budget = max(4_000, MAX_PROMPT_CHARS - len(context) - len(system) - 400)
     history = _history(chat, budget)
@@ -1063,6 +1147,8 @@ def send_message(
     chat_id: str,
     text: str,
     attachments: list[dict[str, Any]] | None = None,
+    skills: list[str] | None = None,
+    context_refs: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     with LOCK:
         chat = get_chat(hub, chat_id)
@@ -1108,7 +1194,14 @@ def send_message(
                 chat["updated_at"] = _now()
                 _save(hub, chat)
                 return chat
-        _append(chat, "user", content, attachments=saved)
+        _append(
+            chat,
+            "user",
+            content,
+            attachments=saved,
+            skills=list(dict.fromkeys(skills or [])),
+            context_refs=list(context_refs or [])[:20],
+        )
         chat["status"] = "running"
         chat["run_started_at"] = _now()
         chat["activity"] = []
@@ -1371,6 +1464,7 @@ def decide_action(
     chat_id: str,
     action_id: str,
     decision: str,
+    payload: dict[str, Any] | None = None,
 ) -> dict[str, Any] | None:
     with LOCK:
         chat = get_chat(hub, chat_id)
@@ -1394,6 +1488,14 @@ def decide_action(
             chat["updated_at"] = _now()
             _save(hub, chat)
             return chat
+        if isinstance(payload, dict) and isinstance(target.get("payload"), dict):
+            allowed = {
+                "create_task": {"title", "goal", "criteria", "type", "module"},
+                "update_task": {"task_id", "status", "next_step", "goal"},
+            }.get(str(target.get("type") or ""), set())
+            for key in allowed:
+                if key in payload:
+                    target["payload"][key] = payload[key]
         target["status"] = "approved"
         target["result"] = {}
         target["error"] = ""

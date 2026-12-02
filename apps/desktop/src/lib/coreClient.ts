@@ -805,14 +805,21 @@ export type ChatAttachmentInput = {
   data: string;
 };
 
+export type ChatContextRefInput = {
+  kind: "task" | "asset" | "file";
+  id: string;
+};
+
 export async function sendChatMessage(
   chatId: string,
   text: string,
   attachments: ChatAttachmentInput[] = [],
+  skills: string[] = [],
+  contextRefs: ChatContextRefInput[] = [],
 ): Promise<ChatSession> {
   return request<ChatSession>(`/chats/${encodeURIComponent(chatId)}/messages`, {
     method: "POST",
-    body: JSON.stringify({ text, attachments }),
+    body: JSON.stringify({ text, attachments, skills, context_refs: contextRefs }),
   });
 }
 
@@ -845,12 +852,13 @@ export async function decideChatAction(
   chatId: string,
   actionId: string,
   decision: "approve" | "reject",
+  payload?: Record<string, unknown>,
 ): Promise<ChatSession> {
   return request<ChatSession>(
     `/chats/${encodeURIComponent(chatId)}/actions/${encodeURIComponent(actionId)}`,
     {
       method: "POST",
-      body: JSON.stringify({ decision }),
+      body: JSON.stringify({ decision, payload }),
     },
   );
 }

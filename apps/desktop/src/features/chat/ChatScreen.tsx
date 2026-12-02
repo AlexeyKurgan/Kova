@@ -8,6 +8,7 @@ import {
   Copy,
   ClipboardPaste,
   ClipboardPlus,
+  Command,
   Download,
   FileText,
   FolderLock,
@@ -17,14 +18,18 @@ import {
   LayoutGrid,
   MessageSquare,
   Mic,
+  PanelTop,
   Paperclip,
+  Pencil,
   Play,
   Plus,
+  RotateCcw,
   Search,
   ArrowUp,
   ShieldCheck,
   Sparkles,
   Trash2,
+  Wand2,
   Upload,
   User,
   Video,
@@ -33,12 +38,13 @@ import {
 import BrandIcon from "../../components/BrandIcon";
 import ChatActivityPanel from "../../components/ChatActivityPanel";
 import ChatLimitsModal from "./ChatLimitsModal";
+import TaskBriefModal, { type TaskBriefDraft } from "../../components/TaskBriefModal";
 import KovaAvatar from "../../components/KovaAvatar";
 import AttachmentPreviewModal, { type PreviewAttachment } from "../../components/AttachmentPreviewModal";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { renderMarkdown } from "../../lib/markdown";
 import { engineBrand } from "../../lib/brands";
-import type { ChatAttachmentInput } from "../../lib/coreClient";
+import type { ChatAttachmentInput, ChatContextRefInput } from "../../lib/coreClient";
 import {
   cancelChat,
   chatAttachmentUrl,
@@ -50,7 +56,11 @@ import {
   getChat,
   getModelCatalog,
   getProject,
+  getProjectMemory,
+  listAssets,
   listChats,
+  listProjectFiles,
+  listSkills,
   sendChatMessage,
   updateChat,
 } from "../../lib/coreClient";
@@ -65,18 +75,60 @@ import { useSpeechRecognition } from "../../lib/useSpeechRecognition";
 import { formatBytes, formatDate, uiLocale } from "../../lib/format";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
+import { STARTER_CRITERIA } from "../../lib/taskCriteria";
 import { t, tp } from "../../lib/i18n";
 import type { KovaAvatarState } from "../../components/KovaAvatar";
 import type { ChatPreferences } from "../../lib/chatPreferences";
 import type {
   ChatAction,
   ChatSession,
+  AssetPassport,
   ChatSummary,
   Engine,
+  ProjectFileEntry,
   ModelCatalogGroup,
   ProviderInfo,
+  Skill,
   Task,
+  TaskType,
 } from "../../lib/types";
+
+type SkillScope = "chat" | "message";
+
+const SLASH_COMMANDS = [
+  { id: "skill", label: "/skill", hint: "Подключить скилл" },
+  { id: "skills", label: "/skills", hint: "Активные скиллы" },
+  { id: "plan", label: "/plan", hint: "Составить план" },
+  { id: "summary", label: "/summary", hint: "Краткое резюме чата" },
+  { id: "review", label: "/review", hint: "Разобрать результат" },
+  { id: "model", label: "/model", hint: "Сменить модель" },
+  { id: "task", label: "/task", hint: "Создать задачу из ответа" },
+  { id: "help", label: "/help", hint: "Все команды" },
+] as const;
+
+const QUICK_PROMPTS = [
+  { id: "plan", label: "План", prompt: "Составь план: шаги, риски и критерии проверки." },
+  {
+    id: "summary",
+    label: "Резюме",
+    prompt: "Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.",
+  },
+  {
+    id: "review",
+    label: "Review",
+    prompt: "Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.",
+  },
+  {
+    id: "next",
+    label: "Дальше",
+    prompt: "Предложи следующий шаг для проекта с критериями.",
+  },
+] as const;
+
+function skillTokens(skill: Skill): number {
+  const raw = `${skill.name} ${skill.description}`.length;
+  return Math.max(160, Math.round(raw / 4) + 220);
+}
 
 function actionLabel(action: ChatAction): string {
   if (action.type === "create_task") return t("Создать задачу");
@@ -333,6 +385,45 @@ export default function ChatScreen({
   const [pathsDraft, setPathsDraft] = useState("");
   const [consentRequest, setConsentRequest] = useState<ConsentRequest | null>(null);
   const [runningSeconds, setRunningSeconds] = useState(0);
+  const [skillList, setSkillList] = useState<Skill[]>([]);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
+  const [skillScope, setSkillScope] = useState<SkillScope>("chat");
+  const [skillPickerOpen, setSkillPickerOpen] = useState(false);
+  const [skillQuery, setSkillQuery] = useState("");
+  const [slashOpen, setSlashOpen] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [contextOpen, setContextOpen] = useState(false);
+  const [memoryBrief, setMemoryBrief] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [contextRefs, setContextRefs] = useState<
+    Array<{ kind: "task" | "asset" | "file"; id: string; label: string }>
+  >([]);
+  const [mentionOpen, setMentionOpen] = useState(false);
+  const [mentionQuery, setMentionQuery] = useState("");
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [assets, setAssets] = useState<AssetPassport[]>([]);
+  const [projectFiles, setProjectFiles] = useState<ProjectFileEntry[]>([]);
+  const [customPrompts, setCustomPrompts] = useState<
+    Array<{ id: string; label: string; prompt: string }>
+  >(() => {
+    try {
+      const raw = window.localStorage.getItem("kova.chat.prompts");
+      return raw ? (JSON.parse(raw) as Array<{ id: string; label: string; prompt: string }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [briefOpen, setBriefOpen] = useState(false);
+  const [briefAction, setBriefAction] = useState<ChatAction | null>(null);
+  const [briefInitial, setBriefInitial] = useState<TaskBriefDraft>({
+    title: "",
+    goal: "",
+    type: "code",
+    module: "",
+    criteria: [],
+  });
+  const [briefBusy, setBriefBusy] = useState(false);
+  const [briefError, setBriefError] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const speech = useSpeechRecognition();
@@ -358,6 +449,58 @@ ${seed.text}` : seed.text));
     composerRef.current?.focus();
   }, [seed?.key]);
 
+
+  useEffect(() => {
+    let alive = true;
+    listSkills()
+      .then((rows) => {
+        if (alive) setSkillList(rows);
+      })
+      .catch(() => {
+        // skills are optional for chat; the picker shows an empty state
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!mentionOpen) return;
+    let alive = true;
+    Promise.all([listAssets(), listProjectFiles("")])
+      .then(([assetRows, tree]) => {
+        if (!alive) return;
+        setAssets(assetRows);
+        setProjectFiles(
+          (tree.entries || []).filter((entry) => entry.kind === "file").slice(0, 500),
+        );
+      })
+      .catch(() => {
+        // mentions are optional; an empty result is fine
+      });
+    return () => {
+      alive = false;
+    };
+  }, [mentionOpen]);
+
+  useEffect(() => {
+    window.localStorage.setItem("kova.chat.prompts", JSON.stringify(customPrompts));
+  }, [customPrompts]);
+
+  useEffect(() => {
+    if (!contextOpen) return;
+    let alive = true;
+    getProjectMemory()
+      .then((memory) => {
+        if (alive) setMemoryBrief(memory.brief || "");
+      })
+      .catch(() => {
+        if (alive) setMemoryBrief("");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [contextOpen]);
 
   const task = tasks.find((item) => item.id === chat?.task_id) ?? null;
 
@@ -552,6 +695,68 @@ ${seed.text}` : seed.text));
       : shownTasks.length === 1
         ? shownTasks[0].title
         : `${shownTasks.length} ${tp(shownTasks.length, ["задача", "задачи", "задач"], "task", "tasks")}`;
+
+  const skillHaystack = `${text} ${shownTasks.map((item) => `${item.title} ${item.goal}`).join(" ")}`.toLowerCase();
+  const skillHints: Record<string, string[]> = {
+    blender: ["blender", "риг", "rig", "анимац", "animation", "модел", "model", "mesh", "меш", "текстур", "texture"],
+    code: ["код", "code", "typescript", "python", "react", "api", "тест", "test", "сборк", "build", "ошибк", "error"],
+    roblox: ["roblox", "rojo", "studio", "rbxlx", "meshpart"],
+    unity: ["unity", "prefab", "fbx"],
+    godot: ["godot", "gdscript", "tscn"],
+    unreal: ["unreal", "uproject", "blueprint"],
+  };
+  const recommendedSkills = skillList
+    .filter((skill) =>
+      (skillHints[skill.category] || []).some((word) => skillHaystack.includes(word)),
+    )
+    .slice(0, 3);
+  const skillSearch = skillQuery.trim().toLowerCase();
+  const filteredSkills = skillList
+    .filter((skill) =>
+      `${skill.name} ${skill.description} ${skill.category_label}`
+        .toLowerCase()
+        .includes(skillSearch),
+    )
+    .sort((left, right) => {
+      const leftRecommended = recommendedSkills.some((item) => item.id === left.id) ? 0 : 1;
+      const rightRecommended = recommendedSkills.some((item) => item.id === right.id) ? 0 : 1;
+      if (leftRecommended !== rightRecommended) return leftRecommended - rightRecommended;
+      return `${left.category}${left.name}`.localeCompare(`${right.category}${right.name}`);
+    });
+  const mentionSearch = mentionQuery.trim().toLowerCase();
+  const mentionItems = [
+    ...tasks.map((item) => ({
+      kind: "task" as const,
+      id: item.id,
+      label: item.title,
+      detail: item.goal || item.module || t("Задача"),
+    })),
+    ...assets.map((item) => ({
+      kind: "asset" as const,
+      id: item.id,
+      label: item.name,
+      detail: `${item.type} · ${item.engine}`,
+    })),
+    ...projectFiles.map((item) => ({
+      kind: "file" as const,
+      id: item.path,
+      label: item.path,
+      detail: formatBytes(item.size),
+    })),
+  ]
+    .filter((item) =>
+      `${item.label} ${item.detail}`.toLowerCase().includes(mentionSearch),
+    )
+    .slice(0, 24);
+
+  const selectedSkillRows = skillList.filter((skill) => selectedSkills.includes(skill.name));
+  const skillTokenTotal = selectedSkillRows.reduce((sum, skill) => sum + skillTokens(skill), 0);
+  const contextTokenEstimate = Math.round(
+    (memoryBrief.length + shownTasks.reduce((sum, item) => sum + item.goal.length, 0)) / 4 +
+      pending.reduce((sum, item) => sum + (item.text?.length || 0), 0) / 4 +
+      contextRefs.reduce((sum, item) => sum + item.label.length, 0) / 4 +
+      skillTokenTotal,
+  );
 
   const filtered = chats.filter((item) =>
     `${item.title} ${item.last_message}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -797,6 +1002,8 @@ ${seed.text}` : seed.text));
   const dispatchMessage = async (
     message: string,
     attachments: ChatAttachmentInput[],
+    skills: string[] = selectedSkills,
+    refs: ChatContextRefInput[] = contextRefs.map((item) => ({ kind: item.kind, id: item.id })),
   ) => {
     if (!chat) return;
     setText("");
@@ -804,9 +1011,11 @@ ${seed.text}` : seed.text));
     setError(null);
     setCreatedTask(null);
     try {
-      const next = await sendChatMessage(chat.id, message, attachments);
+      const next = await sendChatMessage(chat.id, message, attachments, skills, refs);
       setChat(next);
       setPending([]);
+      setContextRefs([]);
+      if (skillScope === "message") setSelectedSkills([]);
       await syncChats();
     } catch (err) {
       setError(err instanceof Error ? err.message : t("Не удалось отправить сообщение"));
@@ -841,7 +1050,7 @@ ${seed.text}` : seed.text));
         setText(launch.text);
         return;
       }
-      await dispatchMessage(launch.text, attachments);
+      await dispatchMessage(launch.text, attachments, selectedSkills);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [launch?.key, chat?.id, chat?.status, chat?.messages.length]);
@@ -884,7 +1093,7 @@ ${seed.text}` : seed.text));
     ) {
       return;
     }
-    await dispatchMessage(message, attachments);
+    await dispatchMessage(message, attachments, selectedSkills);
   };
 
   const confirmConsent = async () => {
@@ -901,7 +1110,7 @@ ${seed.text}` : seed.text));
     }
     setConsentRequest(null);
     if (request.message || request.attachments.length) {
-      await dispatchMessage(request.message, request.attachments);
+      await dispatchMessage(request.message, request.attachments, selectedSkills);
     } else {
       setBusy(false);
       window.setTimeout(() => composerRef.current?.focus(), 50);
@@ -1007,12 +1216,16 @@ ${seed.text}` : seed.text));
     return () => window.removeEventListener("paste", onPaste);
   }, [pending, visible]);
 
-  const handleAction = async (action: ChatAction, decision: "approve" | "reject") => {
+  const handleAction = async (
+    action: ChatAction,
+    decision: "approve" | "reject",
+    payload?: Record<string, unknown>,
+  ) => {
     if (!chat) return;
     setDeciding(action.id);
     setError(null);
     try {
-      const next = await decideChatAction(chat.id, action.id, decision);
+      const next = await decideChatAction(chat.id, action.id, decision, payload);
       setChat(next);
       if (decision === "approve") {
         onTasksChanged();
@@ -1026,6 +1239,26 @@ ${seed.text}` : seed.text));
     }
   };
 
+  const rerun = async (messageId: string) => {
+    if (!chat) return;
+    const index = chat.messages.findIndex((message) => message.id === messageId);
+    if (index < 0) return;
+    const previous = [...chat.messages.slice(0, index)]
+      .reverse()
+      .find((message) => message.role === "user");
+    if (!previous) return;
+    if (previous.attachments?.length) {
+      setError(t("Повтор с вложениями пока недоступен."));
+      return;
+    }
+    await dispatchMessage(
+      previous.content,
+      [],
+      previous.skills ?? selectedSkills,
+      previous.context_refs ?? [],
+    );
+  };
+
   const stop = async () => {
     if (!chat) return;
     try {
@@ -1035,31 +1268,194 @@ ${seed.text}` : seed.text));
     }
   };
 
-  const makeTask = async (content: string) => {
+  const openSkillPicker = () => {
+    setSkillPickerOpen(true);
+    setAttachOpen(false);
+    setPickerOpen(false);
+    setTaskPickerOpen(false);
+    setSlashOpen(false);
+  };
+
+  const toggleSkill = (name: string) => {
+    setSelectedSkills((current) =>
+      current.includes(name)
+        ? current.filter((item) => item !== name)
+        : [...current, name],
+    );
+  };
+
+  const handleComposerChange = (value: string) => {
+    setText(value);
+    const commandMode = /^\/[a-z-]*$/i.test(value);
+    setSlashOpen(commandMode);
+    if (commandMode) setSlashIndex(0);
+    const mention = value.match(/(?:^|\s)@([^\s@]*)$/);
+    if (mention) {
+      setMentionOpen(true);
+      setMentionQuery(mention[1]);
+      setMentionIndex(0);
+    } else {
+      setMentionOpen(false);
+    }
+  };
+
+  const selectMention = (item: {
+    kind: "task" | "asset" | "file";
+    id: string;
+    label: string;
+  }) => {
+    setText((current) =>
+      current.replace(/(?:^|\s)@([^\s@]*)$/, (match) =>
+        match.startsWith(" ") ? " " : "",
+      ),
+    );
+    setContextRefs((current) =>
+      current.some((row) => row.kind === item.kind && row.id === item.id)
+        ? current
+        : [...current, item],
+    );
+    setMentionOpen(false);
+    window.setTimeout(() => composerRef.current?.focus(), 30);
+  };
+
+  const saveCurrentPrompt = () => {
+    const value = text.trim();
+    if (!value) return;
+    const label =
+      value
+        .split("\n")
+        .map((line) => line.replace(/^#+\s*/, "").trim())
+        .find(Boolean)
+        ?.slice(0, 42) || t("Мой промпт");
+    setCustomPrompts((current) =>
+      [
+        { id: `prompt-${Date.now()}`, label, prompt: value },
+        ...current.filter((item) => item.prompt !== value),
+      ].slice(0, 8),
+    );
+  };
+
+  const insertPrompt = (prompt: string) => {
+    setText((current) => (current.trim() ? `${current}
+
+${t(prompt)}` : t(prompt)));
+    setSlashOpen(false);
+    window.setTimeout(() => composerRef.current?.focus(), 30);
+  };
+
+  const openBriefForAction = (action: ChatAction) => {
+    const payload = action.payload ?? {};
+    setBriefAction(action);
+    setBriefError(null);
+    setBriefInitial({
+      title: String(payload.title ?? t("Задача из чата")),
+      goal: String(payload.goal ?? ""),
+      type: String(payload.type ?? "code") as TaskType,
+      module: String(payload.module ?? ""),
+      criteria: Array.isArray(payload.criteria)
+        ? payload.criteria.map((item) => String(item))
+        : [],
+    });
+    setBriefOpen(true);
+  };
+
+  const openBriefFromContent = (content: string) => {
     const title =
       content
         .split("\n")
         .map((line) => line.replace(/^#+\s*/, "").trim())
         .find(Boolean)
         ?.slice(0, 80) || t("Задача из чата");
-    setBusy(true);
+    setBriefAction(null);
+    setBriefError(null);
+    setBriefInitial({
+      title,
+      goal: content,
+      type: "code",
+      module: "",
+      criteria: STARTER_CRITERIA.code.map((item) => t(item)),
+    });
+    setBriefOpen(true);
+  };
+
+  const submitBrief = async (draft: TaskBriefDraft) => {
+    setBriefError(null);
+    if (briefAction) {
+      const payload = {
+        title: draft.title.trim(),
+        goal: draft.goal.trim(),
+        type: draft.type,
+        module: draft.module.trim(),
+        criteria: draft.criteria.map((item) => item.trim()).filter(Boolean),
+      };
+      setBriefOpen(false);
+      await handleAction(briefAction, "approve", payload);
+      return;
+    }
+    setBriefBusy(true);
     try {
-      const task = await createTask({
-        title,
-        type: "code",
+      const created = await createTask({
+        title: draft.title.trim(),
+        type: draft.type,
         engine,
-        goal: content,
-        criteria: [],
+        goal: draft.goal.trim(),
+        criteria: draft.criteria.map((item) => item.trim()).filter(Boolean),
+        module: draft.module.trim() || undefined,
       });
-      setCreatedTask(task.id);
+      setCreatedTask(created.id);
       onTasksChanged();
-      onTaskCreated?.(task.id);
+      onTaskCreated?.(created.id);
+      setBriefOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
+      setBriefError(err instanceof Error ? err.message : t("Не удалось создать задачу"));
     } finally {
-      setBusy(false);
+      setBriefBusy(false);
     }
   };
+
+  const executeSlash = (id: string) => {
+    setSlashOpen(false);
+    setText("");
+    if (id === "skill") {
+      openSkillPicker();
+      return;
+    }
+    if (id === "skills") {
+      setContextOpen(true);
+      return;
+    }
+    if (id === "model") {
+      setPickerOpen(true);
+      return;
+    }
+    if (id === "help") {
+      setHelpOpen(true);
+      return;
+    }
+    if (id === "task") {
+      const lastAssistant = [...(chat?.messages ?? [])]
+        .reverse()
+        .find((message) => message.role === "assistant");
+      if (lastAssistant) openBriefFromContent(lastAssistant.content);
+      return;
+    }
+    if (id === "plan") {
+      insertPrompt("Составь план: шаги, риски и критерии проверки.");
+      return;
+    }
+    if (id === "summary") {
+      insertPrompt("Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг.");
+      return;
+    }
+    if (id === "review") {
+      insertPrompt("Разбери результат по критериям и quality gates: что прошло, что нет и что исправить.");
+    }
+  };
+
+  const filteredCommands = SLASH_COMMANDS.filter((command) =>
+    `${command.label} ${t(command.hint)}`.toLowerCase().includes(text.trim().toLowerCase()),
+  );
+
 
   return (
     <section className="chat-page">
@@ -1416,8 +1812,30 @@ ${seed.text}` : seed.text));
                                   <small>{actionDetail(action)}</small>
                                 </span>
                               </div>
+                              {action.type === "create_task" &&
+                              Array.isArray(action.payload.criteria) &&
+                              action.payload.criteria.length > 0 ? (
+                                <ul className="chat-action-criteria">
+                                  {(action.payload.criteria as unknown[])
+                                    .slice(0, 8)
+                                    .map((criterion, index) => (
+                                      <li key={index}>{String(criterion)}</li>
+                                    ))}
+                                </ul>
+                              ) : null}
                               {action.status === "pending" || action.status === "failed" ? (
                                 <div className="chat-action-buttons">
+                                  {action.type === "create_task" ? (
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary btn-small"
+                                      disabled={deciding === action.id}
+                                      onClick={() => openBriefForAction(action)}
+                                    >
+                                      <Pencil size={11} />
+                                      {t("Изменить бриф")}
+                                    </button>
+                                  ) : null}
                                   <button
                                     type="button"
                                     className="btn btn-primary btn-small"
@@ -1503,11 +1921,21 @@ ${seed.text}` : seed.text));
                             <Copy size={11} />
                             {copiedMessage === message.id ? t("Скопировано") : t("Копировать")}
                           </button>
+                          {!message.attachments?.length ? (
+                            <button
+                              type="button"
+                              className="agent-link"
+                              onClick={() => void rerun(message.id)}
+                            >
+                              <RotateCcw size={11} />
+                              {t("Повторить")}
+                            </button>
+                          ) : null}
                           {!message.actions?.length ? (
                             <button
                               type="button"
                               className="agent-link"
-                              onClick={() => void makeTask(message.content)}
+                              onClick={() => openBriefFromContent(message.content)}
                             >
                               <ClipboardPlus size={11} />
                               {t("Создать задачу")}
@@ -1882,14 +2310,313 @@ ${seed.text}` : seed.text));
                 </>
               ) : null}
 
+              {mentionOpen ? (
+                <div className="chat-mention-menu">
+                  <div className="chat-slash-head">
+                    <span>@</span>
+                    <b>{t("Добавить контекст")}</b>
+                    <small>{t("Задачи, ассеты и файлы проекта")}</small>
+                  </div>
+                  {mentionItems.length === 0 ? (
+                    <div className="chat-slash-empty">{t("Ничего не найдено")}</div>
+                  ) : (
+                    mentionItems.map((item, index) => (
+                      <button
+                        type="button"
+                        key={`${item.kind}-${item.id}`}
+                        className={`chat-mention-item${index === mentionIndex ? " is-active" : ""}`}
+                        onMouseEnter={() => setMentionIndex(index)}
+                        onClick={() => selectMention(item)}
+                      >
+                        <span className={`chat-mention-icon is-${item.kind}`}>
+                          {item.kind === "task" ? (
+                            <ClipboardPlus size={12} />
+                          ) : item.kind === "asset" ? (
+                            <Box size={12} />
+                          ) : (
+                            <FileText size={12} />
+                          )}
+                        </span>
+                        <span className="chat-mention-copy">
+                          <b>{item.label}</b>
+                          <small>{item.detail}</small>
+                        </span>
+                        <span className="chat-mention-kind">
+                          {item.kind === "task"
+                            ? t("задача")
+                            : item.kind === "asset"
+                              ? t("ассет")
+                              : t("файл")}
+                        </span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : null}
+
+              {slashOpen ? (
+                <div className="chat-slash-menu">
+                  <div className="chat-slash-head">
+                    <Command size={13} />
+                    <b>{t("Команды")}</b>
+                    <small>{t("Enter — выбрать · Esc — закрыть")}</small>
+                  </div>
+                  {filteredCommands.length === 0 ? (
+                    <div className="chat-slash-empty">{t("Команда не найдена")}</div>
+                  ) : (
+                    filteredCommands.map((command, index) => (
+                      <button
+                        type="button"
+                        key={command.id}
+                        className={`chat-slash-item${index === slashIndex ? " is-active" : ""}`}
+                        onMouseEnter={() => setSlashIndex(index)}
+                        onClick={() => executeSlash(command.id)}
+                      >
+                        <code>{command.label}</code>
+                        <span>{t(command.hint)}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              ) : null}
+
+              {selectedSkillRows.length > 0 || contextRefs.length > 0 ? (
+                <div className="chat-skill-chips">
+                  {contextRefs.map((item) => (
+                    <span className="chat-context-chip" key={`${item.kind}-${item.id}`}>
+                      {item.kind === "task" ? (
+                        <ClipboardPlus size={11} />
+                      ) : item.kind === "asset" ? (
+                        <Box size={11} />
+                      ) : (
+                        <FileText size={11} />
+                      )}
+                      <span>{item.label}</span>
+                      <button
+                        type="button"
+                        title={t("Убрать из контекста")}
+                        onClick={() =>
+                          setContextRefs((current) =>
+                            current.filter(
+                              (row) => !(row.kind === item.kind && row.id === item.id),
+                            ),
+                          )
+                        }
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                  {selectedSkillRows.map((skill) => (
+                    <span className="chat-skill-chip" key={skill.id}>
+                      <Wand2 size={11} />
+                      <span>{skill.name}</span>
+                      <button
+                        type="button"
+                        title={t("Убрать скилл")}
+                        onClick={() => toggleSkill(skill.name)}
+                      >
+                        <X size={11} />
+                      </button>
+                    </span>
+                  ))}
+                  <button
+                    type="button"
+                    className="chat-skill-scope"
+                    onClick={() =>
+                      setSkillScope((value) => (value === "chat" ? "message" : "chat"))
+                    }
+                    title={t("Область действия скиллов")}
+                  >
+                    {skillScope === "chat" ? t("на весь чат") : t("только это сообщение")}
+                  </button>
+                  <span className="chat-skill-tokens">
+                    ~{Math.round(skillTokenTotal / 100) / 10}k {t("токенов")}
+                  </span>
+                </div>
+              ) : null}
+
+              <div className="chat-quick-actions">
+                {customPrompts.map((item) => (
+                  <span className="chat-quick-custom" key={item.id}>
+                    <button type="button" onClick={() => insertPrompt(item.prompt)}>
+                      {item.label}
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-quick-remove"
+                      title={t("Удалить промпт")}
+                      onClick={() =>
+                        setCustomPrompts((current) =>
+                          current.filter((row) => row.id !== item.id),
+                        )
+                      }
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                {QUICK_PROMPTS.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    onClick={() => insertPrompt(item.prompt)}
+                  >
+                    {t(item.label)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="chat-quick-skills"
+                  onClick={openSkillPicker}
+                >
+                  <Wand2 size={11} />
+                  {t("Скиллы")}
+                </button>
+                <button
+                  type="button"
+                  className="chat-quick-add"
+                  title={t("Сохранить текущий текст как промпт")}
+                  onClick={saveCurrentPrompt}
+                  disabled={!text.trim()}
+                >
+                  <Plus size={11} />
+                </button>
+              </div>
+
+              {skillPickerOpen ? (
+                <div className="chat-skill-picker">
+                  <div className="chat-picker-head">
+                    <b>{t("Скиллы для чата")}</b>
+                    <button
+                      type="button"
+                      onClick={() => setSkillPickerOpen(false)}
+                      title={t("Закрыть")}
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
+                  <input
+                    type="search"
+                    className="chat-skill-search"
+                    value={skillQuery}
+                    placeholder={t("Найти скилл…")}
+                    onChange={(event) => setSkillQuery(event.currentTarget.value)}
+                  />
+                  <div className="chat-skill-list">
+                    {filteredSkills.length === 0 ? (
+                      <small className="chat-skill-empty">{t("Скиллы не найдены")}</small>
+                    ) : (
+                      filteredSkills.map((skill) => {
+                        const active = selectedSkills.includes(skill.name);
+                        const recommended = recommendedSkills.some(
+                          (item) => item.id === skill.id,
+                        );
+                        return (
+                          <button
+                            type="button"
+                            key={skill.id}
+                            className={`chat-skill-option${active ? " is-active" : ""}`}
+                            onClick={() => toggleSkill(skill.name)}
+                          >
+                            <span className="chat-task-check">{active ? "✓" : ""}</span>
+                            <span className="chat-skill-copy">
+                              <b>
+                                {skill.name}
+                                {recommended ? <em>{t("рекомендуем")}</em> : null}
+                              </b>
+                              <small>{skill.description || t("Без описания")}</small>
+                            </span>
+                            <span className="chat-skill-meta">
+                              {t(skill.category_label)}
+                              {skill.locked ? ` · ${t("защищён")}` : ""}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                  <div className="chat-skill-footer">
+                    <span>
+                      {t("Выбрано: {count}", { count: selectedSkills.length })} · ~
+                      {Math.round(skillTokenTotal / 100) / 10}k {t("токенов")}
+                    </span>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-small"
+                      onClick={() => setSelectedSkills([])}
+                    >
+                      {t("Очистить")}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-small"
+                      onClick={() => setSkillPickerOpen(false)}
+                    >
+                      {t("Готово")}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
               <div className="chat-composer-box">
                 <textarea
                   ref={composerRef}
                   rows={1}
                   value={text}
                   placeholder={t("Спроси про проект, задачу или следующий шаг…")}
-                  onChange={(event) => setText(event.target.value)}
+                  onChange={(event) => handleComposerChange(event.target.value)}
                   onKeyDown={(event) => {
+                    if (mentionOpen && mentionItems.length > 0) {
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        setMentionIndex((value) => (value + 1) % mentionItems.length);
+                        return;
+                      }
+                      if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        setMentionIndex(
+                          (value) =>
+                            (value - 1 + mentionItems.length) % mentionItems.length,
+                        );
+                        return;
+                      }
+                      if (event.key === "Enter" || event.key === "Tab") {
+                        event.preventDefault();
+                        selectMention(mentionItems[mentionIndex]);
+                        return;
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setMentionOpen(false);
+                        return;
+                      }
+                    }
+                    if (slashOpen && filteredCommands.length > 0) {
+                      if (event.key === "ArrowDown") {
+                        event.preventDefault();
+                        setSlashIndex((value) => (value + 1) % filteredCommands.length);
+                        return;
+                      }
+                      if (event.key === "ArrowUp") {
+                        event.preventDefault();
+                        setSlashIndex(
+                          (value) =>
+                            (value - 1 + filteredCommands.length) % filteredCommands.length,
+                        );
+                        return;
+                      }
+                      if (event.key === "Enter" || event.key === "Tab") {
+                        event.preventDefault();
+                        executeSlash(filteredCommands[slashIndex]?.id ?? "help");
+                        return;
+                      }
+                      if (event.key === "Escape") {
+                        event.preventDefault();
+                        setSlashOpen(false);
+                        return;
+                      }
+                    }
                     const sendKey =
                       event.key === "Enter" &&
                       ((chatPreferences.enterToSend && !event.shiftKey) ||
@@ -1928,6 +2655,16 @@ ${seed.text}` : seed.text));
                       onClick={toggleVoice}
                     >
                       <Mic size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      className="chat-context-trigger chat-context-info"
+                      title={t("Что видит Kova")}
+                      onClick={() => setContextOpen(true)}
+                    >
+                      <PanelTop size={14} />
+                      <span>{t("Контекст")}</span>
+                      <i>{selectedSkillRows.length + pending.length + shownTasks.length + contextRefs.length}</i>
                     </button>
                     <button
                       type="button"
@@ -1994,6 +2731,249 @@ ${seed.text}` : seed.text));
           </>
         )}
       </div>
+      {contextOpen ? (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setContextOpen(false);
+          }}
+        >
+          <div className="modal chat-context-modal">
+            <div className="modal-header">
+              <div className="task-brief-title">
+                <span className="task-brief-icon">
+                  <PanelTop size={16} />
+                </span>
+                <span className="modal-title">{t("Что видит Kova")}</span>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setContextOpen(false)}
+                aria-label={t("Закрыть")}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="chat-context-summary">
+                <div>
+                  <span>{t("Оценка контекста")}</span>
+                  <b>~{contextTokenEstimate.toLocaleString(uiLocale())} {t("токенов")}</b>
+                </div>
+                <div>
+                  <span>{t("Задач в контексте")}</span>
+                  <b>{shownTasks.length}</b>
+                </div>
+                <div>
+                  <span>{t("Скиллов")}</span>
+                  <b>{selectedSkillRows.length}</b>
+                </div>
+                <div>
+                  <span>{t("Вложений")}</span>
+                  <b>{pending.length}</b>
+                </div>
+                <div>
+                  <span>{t("Из проекта")}</span>
+                  <b>{contextRefs.length}</b>
+                </div>
+              </div>
+              <section className="chat-context-section">
+                <h4>{t("Проект и память")}</h4>
+                <p>
+                  {t("Движок: {engine}", { engine })}
+                  {memoryBrief
+                    ? ` · ${memoryBrief.replace(/^#.*$/gm, "").replace(/\s+/g, " ").trim().slice(0, 260)}`
+                    : ` · ${t("Project Brief ещё не собран.")}`}
+                </p>
+              </section>
+              <section className="chat-context-section">
+                <h4>{t("Задачи")}</h4>
+                {shownTasks.length ? (
+                  <ul>
+                    {shownTasks.map((item) => (
+                      <li key={item.id}>
+                        <b>{item.title}</b>
+                        <span>{item.goal || t("Цель не задана")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{t("Выбран весь проект, без отдельной задачи.")}</p>
+                )}
+              </section>
+              <section className="chat-context-section">
+                <h4>{t("Скиллы")}</h4>
+                {selectedSkillRows.length ? (
+                  <div className="chat-context-tags">
+                    {selectedSkillRows.map((skill) => (
+                      <span key={skill.id}>
+                        <Wand2 size={11} />
+                        {skill.name}
+                        <button type="button" onClick={() => toggleSkill(skill.name)}>
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p>{t("Скиллы не подключены.")}</p>
+                )}
+              </section>
+              <section className="chat-context-section">
+                <h4>{t("Из проекта")}</h4>
+                {contextRefs.length ? (
+                  <div className="chat-context-tags">
+                    {contextRefs.map((item) => (
+                      <span key={`${item.kind}-${item.id}`}>
+                        {item.kind === "task" ? (
+                          <ClipboardPlus size={11} />
+                        ) : item.kind === "asset" ? (
+                          <Box size={11} />
+                        ) : (
+                          <FileText size={11} />
+                        )}
+                        {item.label}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setContextRefs((current) =>
+                              current.filter(
+                                (row) => !(row.kind === item.kind && row.id === item.id),
+                              ),
+                            )
+                          }
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p>{t("Ничего не добавлено через @.")}</p>
+                )}
+              </section>
+
+              <section className="chat-context-section">
+                <h4>{t("Вложения")}</h4>
+                {pending.length ? (
+                  <div className="chat-context-tags">
+                    {pending.map((item, index) => (
+                      <span key={`${item.name}-${index}`}>
+                        <FileText size={11} />
+                        {item.name}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPending((rows) =>
+                              rows.filter((_, itemIndex) => itemIndex !== index),
+                            )
+                          }
+                        >
+                          <X size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p>{t("Файлы не прикреплены.")}</p>
+                )}
+              </section>
+              <p className="chat-context-note">
+                {t("Точный размер зависит от памяти проекта, истории и выбранной модели. В чате Kova только читает проект.")}
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setSelectedSkills([])}
+              >
+                {t("Очистить скиллы")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setPending([])}
+              >
+                {t("Очистить вложения")}
+              </button>
+              <span className="modal-footer-spacer" />
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setContextOpen(false)}
+              >
+                {t("Готово")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {helpOpen ? (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setHelpOpen(false);
+          }}
+        >
+          <div className="modal chat-help-modal">
+            <div className="modal-header">
+              <div className="task-brief-title">
+                <span className="task-brief-icon">
+                  <Command size={16} />
+                </span>
+                <span className="modal-title">{t("Команды чата")}</span>
+              </div>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setHelpOpen(false)}
+                aria-label={t("Закрыть")}
+              >
+                <X size={14} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p className="chat-help-lead">
+                {t("Начни сообщение с / — откроется меню. Команды не меняют проект без подтверждения.")}
+              </p>
+              {SLASH_COMMANDS.map((command) => (
+                <button
+                  type="button"
+                  className="chat-help-row"
+                  key={command.id}
+                  onClick={() => {
+                    setHelpOpen(false);
+                    executeSlash(command.id);
+                  }}
+                >
+                  <code>{command.label}</code>
+                  <span>{t(command.hint)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <TaskBriefModal
+        opened={briefOpen}
+        title={briefAction ? t("Изменить бриф задачи") : t("Новая задача из чата")}
+        initial={briefInitial}
+        submitLabel={t("Создать задачу")}
+        busy={briefBusy}
+        error={briefError}
+        onClose={() => {
+          if (briefBusy) return;
+          setBriefOpen(false);
+          setBriefAction(null);
+          setBriefError(null);
+        }}
+        onSubmit={(draft) => void submitBrief(draft)}
+      />
+
       <ChatLimitsModal
         opened={limitsOpen}
         provider={currentProvider}

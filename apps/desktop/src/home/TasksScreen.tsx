@@ -40,6 +40,7 @@ import type {
   TaskType,
 } from "../lib/types";
 import { uiLocale } from "../lib/format";
+import { STARTER_CRITERIA } from "../lib/taskCriteria";
 
 type Props = {
   project: ProjectResponse;
@@ -634,6 +635,27 @@ export default function TasksScreen({
             }
             placeholder={t("≤ 8 000 треугольников\nОдин материал\nГотово к импорту")}
           />
+          <Button
+            variant="subtle"
+            size="compact-xs"
+            onClick={() => {
+              const starter = STARTER_CRITERIA[draft.type].map((item) => t(item));
+              setDraft((value) => {
+                const rows = value.criteria
+                  .split("\n")
+                  .map((item) => item.trim())
+                  .filter(Boolean);
+                for (const item of starter) {
+                  if (!rows.some((row) => row.toLowerCase() === item.toLowerCase())) {
+                    rows.push(item);
+                  }
+                }
+                return { ...value, criteria: rows.join("\n") };
+              });
+            }}
+          >
+            {t("Подставить стартовые критерии")}
+          </Button>
           {error ? <div className="kh-task-form-error">{error}</div> : null}
           <div className="kh-modal-actions">
             <Button variant="default" onClick={() => setModalOpen(false)}>

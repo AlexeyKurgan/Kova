@@ -527,3 +527,105 @@ def test_chat_prompt_includes_project_materials_and_links(tmp_path: Path, monkey
     assert "README.md" in prompt_text
     assert "npm install" in prompt_text
     assert "kova://docs/readiness" in _system
+
+
+def test_chat_action_payload_can_be_edited(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game), "name": "Edit Game"})
+    script = tmp_path / "emit_edit.py"
+    script.write_text(
+        "print('Предлагаю задачу.')\n"
+        "print('```kova-action')\n"
+        "print('{\"action\":\"create_task\",\"title\":\"Черновик\",\"goal\":\"Старая цель\",\"criteria\":[\"Старый критерий\"]}')\n"
+        "print('```')\n",
+        encoding="utf-8",
+    )
+    provider = client.post(
+        "/providers",
+        json={
+            "name": "Edit CLI",
+            "command": sys.executable,
+            "args": [str(script)],
+            "read_only_args": [str(script)],
+        },
+    ).json()
+    grant_consent(client, provider["id"])
+    chat = client.post("/chats", json={"title": "Edit", "provider_id": provider["id"]}).json()
+    client.post(f"/chats/{chat['id']}/messages", json={"text": "создай задачу"})
+    final = None
+    for _ in range(300):
+        time.sleep(0.2)
+        final = client.get(f"/chats/{chat['id']}").json()
+        if final["status"] != "running":
+            break
+    action = final["messages"][-1]["actions"][0]
+    approved = client.post(
+        f"/chats/{chat['id']}/actions/{action['id']}",
+        json={
+            "decision": "approve",
+            "payload": {
+                "title": "Новая задача",
+                "goal": "Новая цель",
+                "criteria": ["Первый критерий", "Второй критерий"],
+                "module": "QA",
+            },
+        },
+    )
+    assert approved.status_code == 200, approved.text
+    tasks = client.get("/tasks").json()
+    assert tasks[0]["title"] == "Новая задача"
+    assert tasks[0]["goal"] == "Новая цель"
+    assert [item["text"] for item in tasks[0]["criteria"]] == [
+        "Первый критерий",
+        "Второй критерий",
+    ]
+    assert tasks[0]["module"] == "QA"
+
+
+def test_chat_skill_and_context_refs_reach_prompt(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game), "name": "Prompt Game"})
+    task = client.post(
+        "/tasks",
+        json={"title": "Контекстная задача", "goal": "Уникальная цель контекста"},
+    ).json()
+    skills = client.get("/skills").json()
+    skill_name = skills[0]["name"]
+    prompt_file = tmp_path / "chat_prompt.txt"
+    code = (
+        "import sys, pathlib; "
+        f"pathlib.Path({str(prompt_file)!r}).write_text(sys.argv[1], encoding='utf-8'); "
+        "print('Ответ')"
+    )
+    provider = client.post(
+        "/providers",
+        json={
+            "name": "Prompt CLI",
+            "command": sys.executable,
+            "args": ["-c", code],
+            "read_only_args": ["-c", code],
+        },
+    ).json()
+    grant_consent(client, provider["id"])
+    chat = client.post("/chats", json={"title": "Prompt", "provider_id": provider["id"]}).json()
+    client.post(
+        f"/chats/{chat['id']}/messages",
+        json={
+            "text": "проверь контекст",
+            "skills": [skill_name],
+            "context_refs": [{"kind": "task", "id": task["id"]}],
+        },
+    )
+    for _ in range(300):
+        time.sleep(0.2)
+        if client.get(f"/chats/{chat['id']}").json()["status"] != "running":
+            break
+    prompt = prompt_file.read_text(encoding="utf-8")
+    assert "## Скиллы задачи" in prompt
+    assert "## Явно добавленный контекст" in prompt
+    assert "Контекстная задача" in prompt
+    assert "Уникальная цель контекста" in prompt
