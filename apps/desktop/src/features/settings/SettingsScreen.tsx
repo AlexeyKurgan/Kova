@@ -379,6 +379,7 @@ export default function SettingsScreen({
               >
                 <option value="ru">{t("Русский")}</option>
                 <option value="en">English (beta)</option>
+                <option value="uk">{t("Украинский")}</option>
               </select>
             </label>
           </div>

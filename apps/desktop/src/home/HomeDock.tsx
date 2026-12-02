@@ -494,8 +494,8 @@ export function ChatSessions({
               <button
                 type="button"
                 className="kh-session-delete"
-                title="Удалить чат"
-                aria-label={`Удалить чат «${chat.title}»`}
+                title={t("Удалить чат")}
+                aria-label={t("Удалить чат «{title}»", { title: chat.title })}
                 disabled={deleting === chat.id}
                 onClick={() => void remove(chat)}
               >

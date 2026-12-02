@@ -156,7 +156,7 @@ const GATE_LABEL_EN: Record<string, string> = {
 };
 
 function gateLabel(value: string): string {
-  return getLanguage() === "en" ? GATE_LABEL_EN[value] ?? value : value;
+  return getLanguage() === "ru" ? value : GATE_LABEL_EN[value] ?? value;
 }
 
 const QUALITY_STATUS_LABELS: Record<string, string> = {

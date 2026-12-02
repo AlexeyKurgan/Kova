@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, Modal, Textarea } from "@mantine/core";
 import { useConfirm } from "../components/ConfirmProvider";
+import { t } from "../lib/i18n";
 import {
   acceptReview,
   addReviewComment,
@@ -357,12 +358,11 @@ export default function ReviewScreen({
         <div>
           <span className="kh-eyebrow">
             <Star size={13} />
-            КОНТРОЛЬ
+            {t("КОНТРОЛЬ")}
           </span>
           <h1>Review</h1>
           <p>
-            Очередь результатов на приёмку. Сначала проверь артефакты и quality
-            gates, затем прими или отправь на доработку.
+            {t("Очередь результатов на приёмку. Сначала проверь артефакты и quality gates, затем прими или отправь на доработку.")}
           </p>
         </div>
         <div className="kh-review-tabs">
@@ -371,7 +371,7 @@ export default function ReviewScreen({
             className={tab === "queue" ? "is-active" : ""}
             onClick={() => setTab("queue")}
           >
-            Очередь
+            {t("Очередь")}
             {items.length ? <i>{items.length}</i> : null}
           </button>
           <button
@@ -379,7 +379,7 @@ export default function ReviewScreen({
             className={tab === "archive" ? "is-active" : ""}
             onClick={() => setTab("archive")}
           >
-            Архив
+            {t("Архив")}
             {archive.length ? <i>{archive.length}</i> : null}
           </button>
         </div>
@@ -392,16 +392,16 @@ export default function ReviewScreen({
       {loading ? (
         <div className="kh-assets-empty">
           <RotateCcw size={20} className="kh-spin" />
-          <span>Загружаю Review…</span>
+          <span>{t("Загружаю Review…")}</span>
         </div>
       ) : visible.length === 0 ? (
         <div className="kh-assets-empty">
           <CheckCircle2 size={42} strokeWidth={1.1} />
-          <b>{tab === "queue" ? "Очередь пуста" : "Архив пуст"}</b>
+          <b>{tab === "queue" ? t("Очередь пуста") : t("Архив пуст")}</b>
           <span>
             {tab === "queue"
-              ? "Новые результаты появятся здесь после завершения задач."
-              : "Принятые Review будут храниться здесь."}
+              ? t("Новые результаты появятся здесь после завершения задач.")
+              : t("Принятые Review будут храниться здесь.")}
           </span>
         </div>
       ) : (
@@ -477,7 +477,7 @@ export default function ReviewScreen({
                   </span>
                   <span className="kh-review-item-copy">
                     <b>{task?.title ?? item.task_id}</b>
-                    <span>{item.summary || "Без описания"}</span>
+                    <span>{item.summary || t("Без описания")}</span>
                   </span>
                   {report ? (
                     <span className={`kh-quality-status is-${report.status}`}>
@@ -506,10 +506,10 @@ export default function ReviewScreen({
                     {reviewAsset ? (
                       <div className="kh-review-preview">
                         <div className="kh-review-section-head">
-                          <h3>Превью ассета</h3>
+                          <h3>{t("Превью ассета")}</h3>
                           <div className="kh-review-preview-actions">
                             <span>
-                              {reviewVersion?.label ?? "текущая версия"}
+                              {reviewVersion?.label ?? t("текущая версия")}
                               {allPins.length ? ` · ${allPins.length} пинов` : ""}
                             </span>
                             {!isArchive ? (
@@ -538,7 +538,7 @@ export default function ReviewScreen({
                                 }}
                               >
                                 <Pin size={12} />
-                                {pinMode[item.id] ? "Готово" : "Пин"}
+                                {pinMode[item.id] ? t("Готово") : t("Пин")}
                               </button>
                             ) : null}
                           </div>
@@ -596,7 +596,7 @@ export default function ReviewScreen({
                               ) : (
                                 <Pin size={18} />
                               )}
-                              Превью ещё нет
+                              {t("Превью ещё нет")}
                             </span>
                           )}
                           {imagePins.map((comment) => (
@@ -741,16 +741,16 @@ export default function ReviewScreen({
 
                     <div className="kh-review-result">
                       <div className="kh-review-section-head">
-                        <h3>Результат</h3>
-                        <span>{item.artifact_path || "без артефакта"}</span>
+                        <h3>{t("Результат")}</h3>
+                        <span>{item.artifact_path || t("без артефакта")}</span>
                       </div>
                       {previewBusy === item.id ? (
                         <div className="kh-assets-empty">
                           <RotateCcw size={16} className="kh-spin" />
-                          <span>Читаю результат…</span>
+                          <span>{t("Читаю результат…")}</span>
                         </div>
                       ) : (
-                        <pre>{previews[item.id] ?? "Результат не найден."}</pre>
+                        <pre>{previews[item.id] ?? t("Результат не найден.")}</pre>
                       )}
                     </div>
 
@@ -758,7 +758,7 @@ export default function ReviewScreen({
                       <div className="kh-review-section-head">
                         <h3>
                           <ShieldCheck size={14} />
-                          Качество
+                          {t("Качество")}
                         </h3>
                         {qualityBusy === item.task_id ? (
                           <RotateCcw size={13} className="kh-spin" />
@@ -786,13 +786,13 @@ export default function ReviewScreen({
                             ))}
                         </div>
                       ) : (
-                        <small>Проверки ещё не собраны.</small>
+                        <small>{t("Проверки ещё не собраны.")}</small>
                       )}
                     </div>
 
                     <div className="kh-review-comments">
                       <div className="kh-review-section-head">
-                        <h3>Комментарии</h3>
+                        <h3>{t("Комментарии")}</h3>
                         <span>{(comments[item.id] ?? []).length}</span>
                       </div>
                       {(comments[item.id] ?? []).map((comment) => (
@@ -833,7 +833,7 @@ export default function ReviewScreen({
                                   type="button"
                                   onClick={() => seekPin(item.id, comment)}
                                 >
-                                  Перейти
+                                  {t("Перейти")}
                                 </button>
                               ) : null}
                               {!isArchive ? (
@@ -868,7 +868,7 @@ export default function ReviewScreen({
                             autosize
                             minRows={2}
                             maxRows={5}
-                            placeholder="Комментарий к Review…"
+                            placeholder={t("Комментарий к Review…")}
                             classNames={{ input: "kh-canvas-textarea" }}
                           />
                           <Button
@@ -879,7 +879,7 @@ export default function ReviewScreen({
                             disabled={!commentText.trim()}
                             onClick={() => void addComment(item)}
                           >
-                            Отправить
+                            {t("Отправить")}
                           </Button>
                         </div>
                       ) : null}
@@ -911,7 +911,7 @@ export default function ReviewScreen({
                             loading={busy === `rework-${item.id}`}
                             onClick={() => void rework(item)}
                           >
-                            На доработку
+                            {t("На доработку")}
                           </Button>
                           <Button
                             color="kova"
@@ -920,7 +920,7 @@ export default function ReviewScreen({
                             loading={busy === `accept-${item.id}`}
                             onClick={() => void accept(item)}
                           >
-                            Принять
+                            {t("Принять")}
                           </Button>
                           {report?.status === "failed" ? (
                             <Button
@@ -929,7 +929,7 @@ export default function ReviewScreen({
                               disabled={Boolean(busy)}
                               onClick={() => void accept(item, true)}
                             >
-                              Принять всё равно
+                              {t("Принять")} всё равно
                             </Button>
                           ) : null}
                         </>

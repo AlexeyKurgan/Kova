@@ -208,4 +208,138 @@ export const DOCS_EN: Record<string, DocsTranslation> = {
       "Style Bible defines the palette and asset budgets.",
     ],
   },
+
+  tasks: {
+    title: "Tasks",
+    summary: "Task list with modules, chains, filters and Task Canvas.",
+    steps: [
+      "Create a task with a goal, criteria and constraints.",
+      "Group tasks by module or direction.",
+      "Open a task in Canvas to run and accept it.",
+      "Related tasks are shown as an indented tree.",
+    ],
+  },
+  canvas: {
+    title: "Task Canvas",
+    summary: "The task workspace: run profile, live progress, result, Review and the next task.",
+    steps: [
+      "Choose an agent, model, effort, time limit and token budget.",
+      "Start the task and follow the agent steps.",
+      "After completion, read the result first; technical steps are behind a button.",
+      "Accept Review or create the next task in the chain.",
+    ],
+  },
+  review: {
+    title: "Review",
+    summary: "Result queue: quality gates, comments, acceptance and rework.",
+    steps: [
+      "Open the Review queue or archive.",
+      "Check the result and quality gates.",
+      "Leave a comment or send the task back for rework.",
+      "Accept the result; if gates fail, an explicit override is available.",
+    ],
+  },
+  workflows: {
+    title: "Workflows",
+    summary: "Repeatable task scenarios: steps, roles, skills and engine templates.",
+    steps: [
+      "Choose a ready workflow or create your own.",
+      "Configure steps, agent and criteria.",
+      "Run the workflow and get a chain of related tasks.",
+      "Results go through the usual Review.",
+    ],
+  },
+  night: {
+    title: "Night Shift",
+    summary: "Autonomous overnight task queue with a run limit and stop-on-error.",
+    steps: [
+      "Add tasks to the queue.",
+      "Choose provider, start time and maximum tasks.",
+      "Enable the shift and leave Kova open.",
+      "In the morning, check the report and Review.",
+    ],
+  },
+  files: {
+    title: "Files",
+    summary: "Project tree, code, Markdown, images and quick search.",
+    steps: [
+      "Open a file in the project tree.",
+      "Markdown is rendered as a document; code is highlighted.",
+      "Open files in an external editor when needed.",
+      "The “Open in files” button is available in tasks and assets.",
+    ],
+  },
+  memory: {
+    title: "Project memory",
+    summary: "Project Brief, modules, tasks, file index and Context Pack for agents.",
+    steps: [
+      "Review the brief and project directions.",
+      "Check which files will be included in task context.",
+      "Open related tasks and source artifacts.",
+      "Recap builds a short project summary.",
+    ],
+  },
+  assets: {
+    title: "Assets",
+    summary: "Models, textures, animations and audio with versions, previews and checks.",
+    steps: [
+      "Import files or drag them into the window.",
+      "Open an asset: 3D preview, metrics, checks and versions.",
+      "Link the asset to tasks.",
+      "Run checks and activate the required version.",
+    ],
+  },
+  snapshots: {
+    title: "Snapshots",
+    summary: "Project rollback points: create, compare, restore and clean up.",
+    steps: [
+      "Create a snapshot before a large edit.",
+      "Open a snapshot and compare it with the current project.",
+      "Restore the state with one click.",
+      "Clean old snapshots while keeping the latest.",
+    ],
+  },
+  safety: {
+    title: "Safety",
+    summary: "Run isolation, network restrictions and project backups.",
+    steps: [
+      "Choose direct, worktree or sandbox isolation.",
+      "Enable local-only mode or egress guard when needed.",
+      "Create snapshots and .kovaproj backups.",
+      "A backup can be opened via Projects → Import.",
+    ],
+  },
+  projects: {
+    title: "Projects",
+    summary: "All Kova projects: create, open, duplicate, covers and trash.",
+    steps: [
+      "Create a project or open an existing folder.",
+      "Switch between projects in the list.",
+      "Import and export .kovaproj.",
+      "Deleted projects can be restored from trash.",
+    ],
+  },
+  team: {
+    title: "Team",
+    summary: "Project bundles via a shared folder or Git, conflicts and apply rollback.",
+    steps: [
+      "Connect a space and enter your name.",
+      "Publish bundles with a message.",
+      "Review incoming changes and resolve conflicts.",
+      "Apply a bundle or roll back the last apply.",
+    ],
+  },
+  engines: {
+    title: "Engines",
+    summary: "Godot, Unity, Unreal, Roblox, Blender and Web: what to install and how Kova detects the stack.",
+    steps: [
+      "Godot: the project contains project.godot. Download Godot 4 and add godot.exe to PATH.",
+      "Unity: the project contains ProjectSettings/ProjectVersion.txt. Install Unity Hub and the editor.",
+      "Unreal: the project contains a .uproject. Install Epic Games Launcher and Unreal Engine.",
+      "Roblox: the project contains default.project.json or .rbxlx. Install Roblox Studio, Rojo and the Rojo plugin.",
+      "Blender: the project contains a .blend. Download Blender and set the path in Kova.",
+      "Web: the project contains package.json. Install Node.js LTS and run npm install.",
+      "Kova does not install engines or run installers — the user does that.",
+    ],
+  },
 };

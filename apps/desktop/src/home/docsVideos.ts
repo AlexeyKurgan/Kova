@@ -12,6 +12,7 @@
 export type DocsVideo = {
   title: string;
   titleEn?: string;
+  titleUk?: string;
   url: string;
   captions: {
     ru: string;
@@ -37,24 +38,34 @@ function video(id: string, title: string, duration: string): DocsVideo {
 
 const HOME = video("home", "Главная и готовность проекта", "0:31");
 HOME.titleEn = "Home and project readiness";
+HOME.titleUk = "Головна й готовність проєкту";
 const ONBOARDING = video("onboarding", "Онбординг и первый проект", "0:35");
 ONBOARDING.titleEn = "Onboarding and the first project";
+ONBOARDING.titleUk = "Онбординг і перший проєкт";
 const AGENTS = video("agents", "Агенты, модели и CLI", "0:34");
 AGENTS.titleEn = "Agents, models and CLI";
+AGENTS.titleUk = "Агенти, моделі й CLI";
 const CHAT = video("chat", "Чат, контекст и внутренние ссылки", "0:45");
 CHAT.titleEn = "Chat, context and internal links";
+CHAT.titleUk = "Чат, контекст і внутрішні посилання";
 const TASKS = video("tasks", "Задачи и Task Canvas", "0:34");
 TASKS.titleEn = "Tasks and Task Canvas";
+TASKS.titleUk = "Завдання й Task Canvas";
 const ASSETS = video("assets", "Ассеты и паспорт", "0:30");
 ASSETS.titleEn = "Assets and the passport";
+ASSETS.titleUk = "Асети й паспорт";
 const SNAPSHOTS = video("snapshots", "Снапшоты и Review", "0:31");
 SNAPSHOTS.titleEn = "Snapshots and Review";
+SNAPSHOTS.titleUk = "Снапшоти й Review";
 const NIGHT = video("night", "Ночная смена и DAG", "0:31");
 NIGHT.titleEn = "Night Shift and DAG";
+NIGHT.titleUk = "Нічна зміна й DAG";
 const DOCS = video("docs", "Документация и поиск", "0:31");
 DOCS.titleEn = "Documentation and search";
+DOCS.titleUk = "Документація й пошук";
 const SETTINGS = video("settings", "Настройки и Doctor", "0:31");
 SETTINGS.titleEn = "Settings and Doctor";
+SETTINGS.titleUk = "Налаштування й Doctor";
 
 export const DOCS_VIDEOS: Record<string, DocsVideo> = {
   home: HOME,

@@ -2045,14 +2045,14 @@ export default function HomePreview() {
                     className={closedGroups.tools ? "is-closed" : ""}
                   />
                 </button>
-                <Tooltip label="Добавить инструмент">
+                <Tooltip label={t("Добавить инструмент")}>
                   <ActionIcon
                     variant="subtle"
                     color="gray"
                     size="sm"
                     className="kh-nav-add"
                     onClick={() => setCustomizeModal(true)}
-                    aria-label="Добавить инструмент"
+                    aria-label={t("Добавить инструмент")}
                   >
                     <Plus size={13} />
                   </ActionIcon>
@@ -2089,13 +2089,13 @@ export default function HomePreview() {
                     onClick={() => setCustomizeModal(true)}
                   >
                     <Plus size={15} />
-                    <span>Добавить инструмент</span>
+                    <span>{t("Добавить инструмент")}</span>
                   </button>
                 ) : null}
                 <button
                   type="button"
                   className="kh-nav-item kh-nav-all"
-                  title="Добавить или убрать инструменты"
+                  title={t("Добавить или убрать инструменты")}
                   onClick={() => setCustomizeModal(true)}
                 >
                   <Boxes size={15} />
@@ -2224,7 +2224,7 @@ export default function HomePreview() {
                 color="gray"
                 className="kh-icon"
                 onClick={() => setTheme((value) => (value === "dark" ? "light" : "dark"))}
-                aria-label={theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
+                aria-label={theme === "dark" ? t("Включить светлую тему") : t("Включить тёмную тему")}
               >
                 {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               </ActionIcon>
@@ -2441,7 +2441,7 @@ export default function HomePreview() {
                           <button
                             type="button"
                             className="kh-home-attachment-main"
-                            title="Открыть и прочитать"
+                            title={t("Открыть и прочитать")}
                             onClick={() =>
                               setHomePreview({
                                 name: item.name,
@@ -2466,7 +2466,7 @@ export default function HomePreview() {
                               <b>{item.name}</b>
                               <small>
                                 {item.lines
-                                  ? `${item.lines} строк`
+                                  ? `${item.lines} ${t("строк")}`
                                   : `${Math.max(1, Math.round(item.size / 1024))} КБ`}
                               </small>
                             </span>
@@ -2494,7 +2494,7 @@ export default function HomePreview() {
                           variant="subtle"
                           color="gray"
                           size="sm"
-                          aria-label="Вложения"
+                          aria-label={t("Вложения")}
                           onClick={() => void attachHomeFiles()}
                         >
                           <Paperclip size={15} />
@@ -2504,14 +2504,14 @@ export default function HomePreview() {
                         label={
                           homeSpeech.listening
                             ? "Остановить голосовой ввод"
-                            : "Голосовой ввод"
+                            : t("Голосовой ввод")
                         }
                       >
                         <ActionIcon
                           variant="subtle"
                           color={homeSpeech.listening ? "kova" : "gray"}
                           size="sm"
-                          aria-label="Голосовой ввод"
+                          aria-label={t("Голосовой ввод")}
                           disabled={!homeSpeech.supported || chatComposerBusy}
                           onClick={toggleHomeVoice}
                           className={homeSpeech.listening ? "kh-mic-active" : ""}
@@ -2521,7 +2521,7 @@ export default function HomePreview() {
                       </Tooltip>
                       <span className="kh-context-chip">
                         <span />
-                        Контекст проекта
+                        {t("Контекст проекта")}
                       </span>
                     </div>
                     <div className="kh-composer-end">
@@ -2540,13 +2540,13 @@ export default function HomePreview() {
                             className="kh-home-model-pill"
                             disabled={!homeProvider}
                             onClick={() => setHomeModelOpen((value) => !value)}
-                            title="Провайдер, модель и effort для нового чата"
+                            title={t("Провайдер, модель и effort для нового чата")}
                           >
-                            <b>{homeProvider?.name ?? "Модель"}</b>
+                            <b>{homeProvider?.name ?? t("Модель")}</b>
                             <small>
                               {homeCatalogModel?.name ||
                                 shortModelName(homeModel) ||
-                                "По умолчанию"}{" "}
+                                t("По умолчанию")}{" "}
                               · {homeEffort === "auto" ? "Auto" : homeEffort}
                             </small>
                             <ChevronDown size={12} />
@@ -2555,7 +2555,7 @@ export default function HomePreview() {
                         <Popover.Dropdown className="kh-home-model-popover">
                           <div className="chat-picker kh-home-model-picker">
                             <div className="chat-picker-head">
-                              <b>Модель и рассуждение</b>
+                              <b>{t("Модель и рассуждение")}</b>
                               <button
                                 type="button"
                                 onClick={() => setHomeModelOpen(false)}
@@ -2580,7 +2580,7 @@ export default function HomePreview() {
                               </select>
                             </label>
                             <label className="chat-picker-label">
-                              Модель
+                              {t("Модель")}
                               <input
                                 type="search"
                                 value={homeModelQuery}
@@ -2663,14 +2663,14 @@ export default function HomePreview() {
                           </div>
                         </Popover.Dropdown>
                       </Popover>
-                      <Tooltip label="Спросить Kova">
+                      <Tooltip label={t("Спросить Kova")}>
                         <ActionIcon
                           type="button"
                           color="kova"
                           variant="filled"
                           size="lg"
                           className="kh-composer-send"
-                          aria-label="Спросить Kova"
+                          aria-label={t("Спросить Kova")}
                           onClick={() => ask()}
                           disabled={
                             (!composer.trim() && homePending.length === 0) ||
@@ -2704,7 +2704,7 @@ export default function HomePreview() {
                 </div>
               </section>
 
-              <section className="kh-quick-actions" aria-label="Быстрые действия">
+              <section className="kh-quick-actions" aria-label={t("Быстрые действия")}>
                 <span>{t("Быстро")}</span>
                 <div>
                   <button
@@ -2831,7 +2831,7 @@ export default function HomePreview() {
                           onClick={() => setCustomizeModal(true)}
                         >
                           <Plus size={17} />
-                          <span>Добавить инструмент</span>
+                          <span>{t("Добавить инструмент")}</span>
                         </button>
                       ) : null}
                       {customizing ? (
@@ -2841,7 +2841,7 @@ export default function HomePreview() {
                           onClick={() => setCustomizeModal(true)}
                         >
                           <Plus size={17} />
-                          <span>Добавить инструмент</span>
+                          <span>{t("Добавить инструмент")}</span>
                         </button>
                       ) : null}
                     </div>
@@ -2850,23 +2850,23 @@ export default function HomePreview() {
 
                 <div className="kh-pulse">
                   <div>
-                    <span>В работе</span>
+                    <span>{t("В работе")}</span>
                     <b>{activeTasks.length}</b>
                   </div>
                   <div>
-                    <span>На ревью</span>
+                    <span>{t("На ревью")}</span>
                     <b>{reviewTasks.length}</b>
                   </div>
                   <div>
-                    <span>Готово</span>
+                    <span>{t("Готово")}</span>
                     <b>{completedTasks.length}</b>
                   </div>
                   <div>
-                    <span>Ассеты</span>
+                    <span>{t("Ассеты")}</span>
                     <b>{assets.length}</b>
                   </div>
                   <button type="button" onClick={openReview}>
-                    Открыть Review
+                    {t("Открыть Review")}
                     <ArrowUp size={13} className="kh-rotate-45" />
                   </button>
                 </div>
@@ -2912,7 +2912,7 @@ export default function HomePreview() {
             className="kh-dock-resizer"
             onPointerDown={startResize}
             onDoubleClick={() => setDockWidth(Math.min(320, dockMaxWidth()))}
-            title="Потяни, чтобы изменить ширину панели. Двойной клик — сброс."
+            title={t("Потяни, чтобы изменить ширину панели. Двойной клик — сброс.")}
           />
           {canvasTaskId ? (
             <div className="kh-task-chat">{renderChat(project, true)}</div>

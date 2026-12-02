@@ -37,6 +37,7 @@ import { Button } from "@mantine/core";
 import type { LucideIcon } from "lucide-react";
 import { getLanguage, t } from "../lib/i18n";
 import { DOCS_EN } from "./docsEn";
+import { DOCS_UK } from "./docsUk";
 import { DOCS_VIDEOS } from "./docsVideos";
 import DocsVideoPlayer from "./DocsVideoPlayer";
 
@@ -521,13 +522,20 @@ const TOPICS: Topic[] = [
 ];
 
 function localizedTopic(topic: Topic): Topic {
-  if (getLanguage() !== "en") return topic;
-  const translated = DOCS_EN[topic.id];
+  const language = getLanguage();
+  if (language === "ru") return topic;
+  const translated =
+    language === "uk"
+      ? DOCS_UK[topic.id] ?? DOCS_EN[topic.id]
+      : DOCS_EN[topic.id];
   return translated ? { ...topic, ...translated } : topic;
 }
 
 function groupLabel(value: string): string {
-  if (getLanguage() === "en" && value === "Старт") return "Start";
+  if (value === "Старт") {
+    if (getLanguage() === "en") return "Start";
+    if (getLanguage() === "uk") return "Початок";
+  }
   return t(value);
 }
 
@@ -674,7 +682,11 @@ export default function DocsScreen({ onStartOnboarding, focusTopic, focusVideo }
                             <Play size={12} />
                           </span>
                           <div>
-                            <b>{getLanguage() === "en" ? video.titleEn ?? video.title : video.title}</b>
+                            <b>{getLanguage() === "ru"
+                              ? video.title
+                              : getLanguage() === "uk"
+                                ? video.titleUk ?? video.titleEn ?? video.title
+                                : video.titleEn ?? video.title}</b>
                             <small>
                               {video.duration ? `${video.duration} · ` : ""}
                               RU / EN / UK

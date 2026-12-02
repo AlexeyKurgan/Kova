@@ -76,7 +76,8 @@ export function useSpeechRecognition() {
       return false;
     }
     const recognition = new Constructor();
-    recognition.lang = getLanguage() === "en" ? "en-US" : "ru-RU";
+    const current = getLanguage();
+    recognition.lang = current === "en" ? "en-US" : current === "uk" ? "uk-UA" : "ru-RU";
     recognition.continuous = true;
     recognition.interimResults = true;
     let finalText = "";

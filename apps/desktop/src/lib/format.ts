@@ -11,7 +11,9 @@ export function formatBytes(size: number): string {
 export function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString(getLanguage() === "en" ? "en-US" : "ru-RU", {
+  const lang = getLanguage();
+  const locale = lang === "en" ? "en-US" : lang === "uk" ? "uk-UA" : "ru-RU";
+  return date.toLocaleString(locale, {
     day: "numeric",
     month: "short",
     hour: "2-digit",

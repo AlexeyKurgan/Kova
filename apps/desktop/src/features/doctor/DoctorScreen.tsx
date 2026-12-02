@@ -246,8 +246,8 @@ export default function DoctorScreen({ checks, onRefresh, onExport, onRepair }: 
                       {t(STATUS_LABELS[check.status])}
                     </span>
                   </div>
-                  <b>{check.display_name || t(check.name)}</b>
-                  <p>{check.display_message || t(check.message)}</p>
+                  <b>{t(check.display_name || check.name)}</b>
+                  <p>{t(check.display_message || check.message)}</p>
                   {hint ? <small>{t(hint)}</small> : null}
                 </article>
               );

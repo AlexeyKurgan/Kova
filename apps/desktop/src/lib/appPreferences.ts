@@ -34,7 +34,12 @@ export function loadAppPreferences(): AppPreferences {
     const resolved: AppPreferences = {
       mode: value.mode === "pro" ? "pro" : "beginner",
       density: value.density === "compact" ? "compact" : "comfortable",
-      language: value.language === "en" ? "en" : "ru",
+      language:
+        value.language === "en"
+          ? "en"
+          : value.language === "uk"
+            ? "uk"
+            : "ru",
       autoSnapshots: value.autoSnapshots !== false,
       confirmWrites: value.confirmWrites !== false,
       telemetryOptIn: value.telemetryOptIn === true,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { t } from "../lib/i18n";
 import { Button } from "@mantine/core";
 import {
   ChevronRight,
@@ -192,12 +193,11 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
         <div>
           <span className="kh-eyebrow">
             <FolderOpen size={13} />
-            ПРОЕКТ
+            {t("ПРОЕКТ")}
           </span>
-          <h1>Файлы проекта</h1>
+          <h1>{t("Файлы проекта")}</h1>
           <p>
-            Документы, сцены и всё, что Kova создаёт в папке проекта. Ассеты и
-            скиллы остаются в своих разделах.
+            {t("Документы, сцены и всё, что Kova создаёт в папке проекта. Ассеты и скиллы остаются в своих разделах.")}
           </p>
         </div>
         <div className="kh-files-head-actions">
@@ -207,7 +207,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
             loading={loading}
             onClick={refresh}
           >
-            Обновить
+            {t("Обновить")}
           </Button>
           {selected ? (
             <>
@@ -216,14 +216,14 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
                 leftSection={<Clipboard size={14} />}
                 onClick={() => void copyPath()}
               >
-                Путь
+                {t("Путь")}
               </Button>
               <Button
                 variant="default"
                 leftSection={<ExternalLink size={14} />}
                 onClick={() => void openExternal()}
               >
-                В системе
+                {t("В системе")}
               </Button>
             </>
           ) : null}
@@ -258,7 +258,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
           <input
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
-            placeholder="Поиск в папке…"
+            placeholder={t("Поиск в папке…")}
           />
         </label>
       </div>
@@ -271,12 +271,12 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
           {loading ? (
             <div className="kh-files-state">
               <Loader2 size={16} className="kh-spin" />
-              Загружаю…
+              {t("Загружаю…")}
             </div>
           ) : filtered.length === 0 ? (
             <div className="kh-files-state">
               <FolderOpen size={18} />
-              {tree?.entries.length ? "Ничего не найдено" : "Папка пуста"}
+              {tree?.entries.length ? t("Ничего не найдено") : t("Папка пуста")}
             </div>
           ) : (
             filtered.map((entry) => (
@@ -295,7 +295,7 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
                   <b>{entry.name}</b>
                   <small>
                     {entry.kind === "dir"
-                      ? "Папка"
+                      ? t("Папка")
                       : `${formatBytes(entry.size)}${entry.modified_at ? ` · ${formatDate(entry.modified_at)}` : ""}`}
                   </small>
                 </span>
@@ -312,12 +312,12 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
             <div className="kh-files-state is-large">
               <FolderOpen size={28} />
               <b>{title}</b>
-              <span>Выбери файл слева, чтобы открыть его здесь.</span>
+              <span>{t("Выбери файл слева, чтобы открыть его здесь.")}</span>
             </div>
           ) : fileLoading ? (
             <div className="kh-files-state is-large">
               <Loader2 size={22} className="kh-spin" />
-              Читаю файл…
+              {t("Читаю файл…")}
             </div>
           ) : content ? (
             <>
@@ -354,8 +354,8 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
               ) : (
                 <div className="kh-files-state is-large">
                   <FileIcon size={24} />
-                  <b>Бинарный файл</b>
-                  <span>Его нельзя показать как текст. Открой в системе.</span>
+                  <b>{t("Бинарный файл")}</b>
+                  <span>{t("Его нельзя показать как текст. Открой в системе.")}</span>
                 </div>
               )}
             </>

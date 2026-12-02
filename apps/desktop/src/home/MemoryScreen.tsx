@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { t } from "../lib/i18n";
 import { Button, Modal, Select } from "@mantine/core";
 import {
   Bot,
@@ -133,12 +134,11 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
         <div>
           <span className="kh-eyebrow">
             <Brain size={13} />
-            ПРОЕКТ
+            {t("ПРОЕКТ")}
           </span>
-          <h1>Память проекта</h1>
+          <h1>{t("Память проекта")}</h1>
           <p>
-            Краткое состояние, направления и итоги задач. Эту память Kova
-            подмешивает в контекст новых запусков.
+            {t("Краткое состояние, направления и итоги задач. Эту память Kova подмешивает в контекст новых запусков.")}
           </p>
         </div>
         <div className="kh-memory-head-actions">
@@ -151,7 +151,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
             loading={loading}
             onClick={() => void load()}
           >
-            Обновить
+            {t("Обновить")}
           </Button>
         </div>
       </header>
@@ -161,7 +161,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
       {loading && !memory ? (
         <div className="kh-memory-loading">
           <Loader2 size={18} className="kh-spin" />
-          Собираю память проекта…
+          {t("Собираю память проекта…")}
         </div>
       ) : (
         <div className="kh-memory-grid">
@@ -184,13 +184,13 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
               <div className="kh-memory-card-head">
                 <h2>
                   <Folder size={15} />
-                  Направления
+                  {t("Направления")}
                 </h2>
                 <span>{modules.length}</span>
               </div>
               <div className="kh-memory-modules">
                 {modules.length === 0 ? (
-                  <small className="kh-memory-muted">Пока нет модулей.</small>
+                  <small className="kh-memory-muted">{t("Пока нет модулей.")}</small>
                 ) : (
                   modules.map((module) => (
                     <div className="kh-memory-module" key={module.name}>
@@ -199,7 +199,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                         <span>{module.tasks.length}</span>
                       </div>
                       <small>
-                        {module.tasks.filter((task) => task.status === "done").length} готово
+                        {module.tasks.filter((task) => task.status === "done").length} {t("готово")}
                         {module.agents.length ? ` · ${module.agents.join(", ")}` : ""}
                       </small>
                       {module.files.length ? (
@@ -226,9 +226,9 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
               <div className="kh-memory-card-head">
                 <h2>
                   <FileText size={15} />
-                  Индекс проекта
+                  {t("Индекс проекта")}
                 </h2>
-                <span>{index?.total ?? 0} файлов</span>
+                <span>{index?.total ?? 0} {t("файлов")}</span>
               </div>
               <div className="kh-memory-kinds">
                 {Object.entries(index?.counts ?? {}).map(([kind, count]) => (
@@ -249,7 +249,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                   </button>
                 ))}
                 {!index?.total ? (
-                  <small className="kh-memory-muted">Индекс пока пуст.</small>
+                  <small className="kh-memory-muted">{t("Индекс пока пуст.")}</small>
                 ) : null}
               </div>
             </section>
@@ -258,11 +258,11 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
               <div className="kh-memory-card-head">
                 <h2>
                   <GitBranch size={15} />
-                  Влияние изменений
+                  {t("Влияние изменений")}
                 </h2>
               </div>
               <Select
-                placeholder="Выбери задачу"
+                placeholder={t("Выбери задачу")}
                 data={tasks.map((task) => ({
                   value: task.id,
                   label: task.title,
@@ -275,10 +275,10 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
               />
               <div className="kh-memory-impact">
                 {impactBusy ? (
-                  <small className="kh-memory-muted">Считаю связи…</small>
+                  <small className="kh-memory-muted">{t("Считаю связи…")}</small>
                 ) : impact.length === 0 ? (
                   <small className="kh-memory-muted">
-                    Связанных задач не найдено. Это корень или изолированная задача.
+                    {t("Связанных задач не найдено. Это корень или изолированная задача.")}
                   </small>
                 ) : (
                   impact.map((item) => (
@@ -314,7 +314,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                 </span>
               </div>
               {packBusy ? (
-                <small className="kh-memory-muted">Собираю контекст…</small>
+                <small className="kh-memory-muted">{t("Собираю контекст…")}</small>
               ) : pack?.files.length ? (
                 <div className="kh-memory-pack">
                   {pack.files.slice(0, 8).map((file) => (
@@ -330,7 +330,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                 </div>
               ) : (
                 <small className="kh-memory-muted">
-                  Для выбранной задачи релевантных файлов не найдено.
+                  {t("Для выбранной задачи релевантных файлов не найдено.")}
                 </small>
               )}
             </section>
@@ -339,7 +339,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
               <div className="kh-memory-card-head">
                 <h2>
                   <Bot size={15} />
-                  Агенты
+                  {t("Агенты")}
                 </h2>
               </div>
               <div className="kh-memory-agents">
@@ -352,7 +352,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                   </span>
                 ))}
                 {tasks.every((task) => !task.agent) ? (
-                  <small className="kh-memory-muted">Агенты появятся после запусков.</small>
+                  <small className="kh-memory-muted">{t("Агенты появятся после запусков.")}</small>
                 ) : null}
               </div>
             </section>
@@ -363,7 +363,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
       <Modal
         opened={recapOpen}
         onClose={() => setRecapOpen(false)}
-        title="Recap проекта"
+        title={t("Recap проекта")}
         centered
         size="90%"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
@@ -376,7 +376,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
             disabled={!recap}
             onClick={() => void navigator.clipboard.writeText(recap)}
           >
-            Скопировать
+            {t("Скопировать")}
           </Button>
         </div>
         {recap ? (
@@ -387,7 +387,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
         ) : (
           <div className="kh-memory-loading">
             <Loader2 size={18} className="kh-spin" />
-            Собираю recap…
+            {t("Собираю recap…")}
           </div>
         )}
       </Modal>

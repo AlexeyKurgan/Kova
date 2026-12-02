@@ -676,7 +676,7 @@ export default function AgentsPreview({
                       title={t("Скопировать команду установки")}
                     >
                       <span>{t("Установка")}</span>
-                      <code>{provider.install_command}</code>
+                      <code>{t(provider.install_command)}</code>
                       {copied === provider.install_command ? (
                         <Check size={12} />
                       ) : (
@@ -692,7 +692,7 @@ export default function AgentsPreview({
                       title={t("Скопировать команду авторизации")}
                     >
                       <span>{t("Вход")}</span>
-                      <code>{provider.auth_command}</code>
+                      <code>{t(provider.auth_command)}</code>
                       {copied === provider.auth_command ? (
                         <Check size={12} />
                       ) : (

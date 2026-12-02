@@ -17,9 +17,10 @@ const LANGS: Lang[] = ["ru", "en", "uk"];
 const LABELS: Record<Lang, string> = { ru: "RU", en: "EN", uk: "UK" };
 
 export default function DocsVideoPlayer({ opened, video, title, onClose }: Props) {
-  const [lang, setLang] = useState<Lang>(() =>
-    getLanguage() === "en" ? "en" : "ru",
-  );
+  const [lang, setLang] = useState<Lang>(() => {
+    const current = getLanguage();
+    return current === "en" ? "en" : current === "uk" ? "uk" : "ru";
+  });
   const ref = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {

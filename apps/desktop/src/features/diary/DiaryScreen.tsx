@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { DayPicker } from "react-day-picker";
-import { enUS, ru } from "date-fns/locale";
+import { enUS, ru, uk } from "date-fns/locale";
 import { format, parseISO } from "date-fns";
 import {
   Bar,
@@ -55,7 +55,8 @@ export default function DiaryScreen() {
   const [data, setData] = useState<DiaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const locale = getLanguage() === "en" ? enUS : ru;
+  const current = getLanguage();
+  const locale = current === "en" ? enUS : current === "uk" ? uk : ru;
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
 
   const load = (next: number) => {
@@ -110,7 +111,7 @@ export default function DiaryScreen() {
     { label: "Задач создано", value: totals.tasks_created ?? 0, icon: FilePlus2 },
     { label: "Задач закрыто", value: totals.tasks_done ?? 0, icon: CheckCircle2 },
     { label: "Ассетов", value: totals.assets ?? 0, icon: Package },
-    { label: "Принято", value: totals.reviews ?? 0, icon: ShieldCheck },
+    { label: t("Принято"), value: totals.reviews ?? 0, icon: ShieldCheck },
   ];
 
   return (
@@ -176,7 +177,7 @@ export default function DiaryScreen() {
         {summary.map((item) => {
           const Icon = item.icon;
           return (
-            <article className="diary-kpi" key={item.label}>
+            <article className="diary-kpi" key={t(item.label)}>
               <span className="diary-kpi-icon">
                 <Icon size={14} />
               </span>
@@ -200,7 +201,7 @@ export default function DiaryScreen() {
               {SERIES.map((item) => (
                 <span key={item.key}>
                   <i style={{ background: item.color }} />
-                  {item.label}
+                  {t(item.label)}
                 </span>
               ))}
             </div>
