@@ -19,5 +19,9 @@
     "saleor",
     "custom"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    "src/",
+    "app/"
+  ]
 }

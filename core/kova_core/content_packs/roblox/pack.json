@@ -16,5 +16,8 @@
     "rojo",
     "studio"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    "src/"
+  ]
 }

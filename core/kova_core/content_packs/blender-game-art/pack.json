@@ -18,5 +18,8 @@
   "stacks": [
     "blender5"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    "assets/"
+  ]
 }

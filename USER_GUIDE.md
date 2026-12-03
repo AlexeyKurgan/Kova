@@ -978,7 +978,7 @@ Skills from enabled packs appear in **Skills** and in the chat skill picker. The
 read-only: enable or disable the pack to add or remove them.
 
 **Tasks → From packs** creates one or several tasks from pack templates with criteria
-already filled in. **Workflows → From packs** imports a pack recipe as a structured
+and default boundaries already filled in. **Workflows → From packs** imports a pack recipe as a structured
 workflow with steps. There are 22 recipes: auth, catalog, cart, checkout, payments,
 orders, admin, security audit, deploy, migration, bugfix, refactor, Godot scene,
 character, environment, UI/HUD, save, level, performance, export, Unity/Unreal/Roblox

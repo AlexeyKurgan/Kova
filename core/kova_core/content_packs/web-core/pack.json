@@ -20,5 +20,9 @@
     "svelte",
     "vite"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    "src/",
+    "app/"
+  ]
 }

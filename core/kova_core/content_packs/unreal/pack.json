@@ -17,5 +17,10 @@
     "blueprints"
   ],
   "beta": true,
-  "official": true
+  "official": true,
+  "boundaries": [
+    "Source/",
+    "Content/",
+    "Config/"
+  ]
 }

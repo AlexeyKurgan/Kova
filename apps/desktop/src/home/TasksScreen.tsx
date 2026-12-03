@@ -116,6 +116,7 @@ function parsePackTemplate(template: PackTaskTemplate): {
   title: string;
   goal: string;
   criteria: string[];
+  boundaries: string[];
 } {
   const lines = template.text.split(/\r?\n/);
   const title =
@@ -137,7 +138,12 @@ function parsePackTemplate(template: PackTaskTemplate): {
     if (value.startsWith("#")) break;
     goal = goal ? `${goal} ${value}` : value;
   }
-  return { title, goal, criteria };
+  return {
+    title,
+    goal,
+    criteria,
+    boundaries: template.boundaries || [],
+  };
 }
 
 function packTemplateType(template: PackTaskTemplate): TaskType {
@@ -368,6 +374,7 @@ export default function TasksScreen({
           goal: parsed.goal,
           module: template.pack_name,
           criteria: parsed.criteria,
+          allowed_paths: parsed.boundaries,
         });
         if (!first) first = task.id;
       }
@@ -831,7 +838,11 @@ export default function TasksScreen({
                         <span>
                           <b>{parsed.title}</b>
                           <small>
-                            {parsed.criteria.length} {t("критериев")} · {template.path}
+                            {parsed.criteria.length} {t("критериев")} ·{" "}
+                            {parsed.boundaries.length
+                              ? `${t("границы")}: ${parsed.boundaries.join(", ")}`
+                              : t("без границ")}{" "}
+                            · {template.path}
                           </small>
                         </span>
                       </label>

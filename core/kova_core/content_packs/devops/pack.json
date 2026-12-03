@@ -20,5 +20,10 @@
   "stacks": [
     "any"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    ".github/",
+    "deploy/",
+    "docs/"
+  ]
 }

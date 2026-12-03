@@ -15,5 +15,11 @@
     "godot4",
     "gdscript"
   ],
-  "official": true
+  "official": true,
+  "boundaries": [
+    "scenes/",
+    "scripts/",
+    "addons/",
+    "assets/"
+  ]
 }

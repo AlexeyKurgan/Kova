@@ -16,5 +16,8 @@
     "csharp"
   ],
   "beta": true,
-  "official": true
+  "official": true,
+  "boundaries": [
+    "Assets/"
+  ]
 }

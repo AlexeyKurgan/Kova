@@ -1049,6 +1049,7 @@ export type PackWorkflowTemplate = {
   pack_id: string;
   pack_name: string;
   engines: string[];
+  boundaries: string[];
   path: string;
   title: string;
   text: string;
@@ -1058,6 +1059,7 @@ export type PackTaskTemplate = {
   pack_id: string;
   pack_name: string;
   engines: string[];
+  boundaries: string[];
   path: string;
   title: string;
   text: string;

@@ -3426,6 +3426,8 @@ export const EN: Record<string, string> = {
   "Нет шаблонов. Включи контент-пак в настройках.":
     "No templates. Enable a content pack in Settings.",
   "Создать выбранные": "Create selected",
+  "границы": "boundaries",
+  "без границ": "no boundaries",
   "Не удалось загрузить workflow-паки": "Could not load workflow packs",
   "Workflow из паков добавлены.": "Workflows from packs were added.",
   "Не удалось добавить workflow": "Could not add the workflow",
