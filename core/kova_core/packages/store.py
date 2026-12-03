@@ -100,9 +100,15 @@ def _all_items(hub: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def list_packages(hub: Path) -> list[dict[str, Any]]:
+def list_packages(
+    hub: Path,
+    include_hidden: bool = False,
+) -> list[dict[str, Any]]:
     state = _read(hub)
-    return [_row(hub, dict(item), state) for item in _all_items(hub)]
+    items = _all_items(hub)
+    if not include_hidden:
+        items = [item for item in items if not item.get("hidden")]
+    return [_row(hub, dict(item), state) for item in items]
 
 
 def get_package(hub: Path, package_id: str) -> dict[str, Any] | None:

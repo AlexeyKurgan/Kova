@@ -243,7 +243,8 @@ inside the app.
 - Unity and Unreal bridges are **beta** and read-only. Unity exposes project info, scene
   trees and prefab trees; Unreal exposes project info, level actors and the asset
   registry. They may behave incorrectly. File import and batch commands remain the
-  fallback.
+  fallback. Unreal is hidden from the default package catalog; it remains available for
+  projects that need it.
 
 ### Assets and Blender
 

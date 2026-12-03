@@ -31,6 +31,8 @@ def test_packages_catalog_and_install(client: TestClient) -> None:
     assert "engine_info" in ids["godot-core"]
     assert ids["unity-core"]["available"] is True
     assert ids["web-core"]["available"] is True
+    assert "unreal-core" not in ids
+    assert client.get("/packages/unreal-core").status_code == 200
     english = {
         row["id"]: row
         for row in client.get(

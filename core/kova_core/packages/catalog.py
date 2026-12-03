@@ -116,6 +116,7 @@ CATALOG: list[dict[str, Any]] = [
         "description_en": "Unreal Editor discovery, .uproject checks and FBX import into Content/Kova/Source.",
         "installed_by_default": False,
         "available": True,
+        "hidden": True,
     },
     {
         "id": "rpgmaker-core",
