@@ -24,6 +24,38 @@ MODULE_BY_TYPE = {
     "document": "Документация",
 }
 
+MODULE_LABELS = {
+    "en": {
+        "Модели": "Models",
+        "Анимации": "Animations",
+        "Эффекты": "Effects",
+        "Текстуры": "Textures",
+        "Код": "Code",
+        "Уровни": "Levels",
+        "Экспорт": "Export",
+        "Дизайн": "Design",
+        "Документация": "Documentation",
+        "Без направления": "No direction",
+    },
+    "uk": {
+        "Модели": "Моделі",
+        "Анимации": "Анімації",
+        "Эффекты": "Ефекти",
+        "Текстуры": "Текстури",
+        "Код": "Код",
+        "Уровни": "Рівні",
+        "Экспорт": "Експорт",
+        "Дизайн": "Дизайн",
+        "Документация": "Документація",
+        "Без направления": "Без напряму",
+    },
+}
+
+
+def _module_label(value: Any, lang: str = "ru") -> str:
+    text = str(value or "")
+    return MODULE_LABELS.get(lang, {}).get(text, text)
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc).astimezone()
@@ -175,7 +207,8 @@ def _brief(
         last = recent[0]
         lines.append(
             f"- {pick('Last task', 'Останнє завдання', 'Последняя задача')}: "
-            f"«{last.get('title')}» — {last.get('status')} ({last.get('module')})."
+            f"«{last.get('title')}» — {last.get('status')} "
+            f"({_module_label(last.get('module'), lang)})."
         )
     lines.extend(["", f"## {pick('Modules', 'Модулі', 'Модули')}"])
     if modules:
@@ -185,9 +218,12 @@ def _brief(
             latest = _short((rows[-1] if rows else {}).get("title", "—"), 80)
             lines.append(
                 pick(
-                    f"- {module}: {len(rows)} tasks, {finished} done; latest: {latest}.",
-                    f"- {module}: {len(rows)} завдань, виконано {finished}; останнє: {latest}.",
-                    f"- {module}: {len(rows)} задач, готово {finished}; последняя: {latest}.",
+                    f"- {_module_label(module, lang)}: {len(rows)} tasks, "
+                    f"{finished} done; latest: {latest}.",
+                    f"- {_module_label(module, lang)}: {len(rows)} завдань, "
+                    f"виконано {finished}; останнє: {latest}.",
+                    f"- {_module_label(module, lang)}: {len(rows)} задач, "
+                    f"готово {finished}; последняя: {latest}.",
                 )
             )
     else:

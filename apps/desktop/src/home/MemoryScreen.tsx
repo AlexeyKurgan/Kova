@@ -195,7 +195,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                   modules.map((module) => (
                     <div className="kh-memory-module" key={module.name}>
                       <div className="kh-memory-module-head">
-                        <b>{module.name}</b>
+                        <b>{t(module.name)}</b>
                         <span>{module.tasks.length}</span>
                       </div>
                       <small>
@@ -291,7 +291,7 @@ export default function MemoryScreen({ project, onOpenTask, onOpenFile }: Props)
                       <span>
                         <b>{item.title}</b>
                         <small>
-                          {item.module} · {item.status} · {item.reason}
+                          {t(item.module)} · {t(item.status)} · {t(item.reason)}
                         </small>
                       </span>
                       <ChevronRight size={12} />

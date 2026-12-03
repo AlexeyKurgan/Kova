@@ -3517,4 +3517,6 @@ export const EN: Record<string, string> = {
   "npm audit": "npm audit",
   "Production": "Production",
   "Dev": "Dev",
+  "дочерняя задача": "child task",
+  "тот же модуль": "same module",
 };

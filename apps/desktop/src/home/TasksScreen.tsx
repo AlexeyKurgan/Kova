@@ -681,7 +681,7 @@ export default function TasksScreen({
                       }
                     >
                       <Folder size={14} />
-                      <b>{module}</b>
+                      <b>{t(module)}</b>
                       <span>{rows.length}</span>
                       <small>
                         {finished}/{rows.length} {t("готово")}

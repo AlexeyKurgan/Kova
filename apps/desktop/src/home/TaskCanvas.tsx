@@ -1560,7 +1560,7 @@ export default function TaskCanvas({
             {task.module ? (
               <span className="kh-canvas-module">
                 <Folder size={11} />
-                {task.module}
+                {t(task.module)}
               </span>
             ) : null}
             {agentName ? (
