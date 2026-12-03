@@ -58,7 +58,6 @@ const CATEGORY_ORDER: SkillCategory[] = [
   "roblox",
   "unity",
   "godot",
-  "unreal",
   "general",
 ];
 
