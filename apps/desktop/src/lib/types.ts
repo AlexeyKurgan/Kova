@@ -950,6 +950,24 @@ export type ProjectHealth = {
   score: number;
 };
 
+export type PackWorkflowTemplate = {
+  pack_id: string;
+  pack_name: string;
+  engines: string[];
+  path: string;
+  title: string;
+  text: string;
+};
+
+export type PackTaskTemplate = {
+  pack_id: string;
+  pack_name: string;
+  engines: string[];
+  path: string;
+  title: string;
+  text: string;
+};
+
 export type PackInfo = {
   id: string;
   name: string;

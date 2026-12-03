@@ -938,6 +938,10 @@ Open **Settings → Content packs** and enable what the project needs:
 Skills from enabled packs appear in **Skills** and in the chat skill picker. They are
 read-only: enable or disable the pack to add or remove them.
 
+**Tasks → From packs** creates one or several tasks from pack templates with criteria
+already filled in. **Workflows → From packs** imports a pack recipe as a structured
+workflow with steps.
+
 Payload is one optional recipe inside the Storefront pack. It is a content and admin
 layer, not a complete commerce backend. Cart, checkout, orders, payments, inventory
 and discounts remain project code.

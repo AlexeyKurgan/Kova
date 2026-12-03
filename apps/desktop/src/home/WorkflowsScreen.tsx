@@ -14,6 +14,7 @@ import {
   Copy,
   ListChecks,
   MoreHorizontal,
+  Package,
   Pencil,
   Play,
   Plus,
@@ -29,12 +30,14 @@ import {
   createWorkflow,
   deleteWorkflow,
   duplicateWorkflow,
+  listPackWorkflowTemplates,
   listWorkflows,
   updateWorkflow,
 } from "../lib/coreClient";
 import { ENGINE_LABELS, TASK_TYPE_LABELS } from "../lib/labels";
 import type {
   Engine,
+  PackWorkflowTemplate,
   ProjectResponse,
   TaskType,
   Workflow,
@@ -112,6 +115,52 @@ function parseSteps(value: string): WorkflowRecipeStep[] {
     .filter((step) => step.title);
 }
 
+function parsePackWorkflow(template: PackWorkflowTemplate): {
+  title: string;
+  description: string;
+  steps: WorkflowRecipeStep[];
+} {
+  const lines = template.text.split(/\r?\n/);
+  const title =
+    lines.find((line) => line.startsWith("# "))?.slice(2).trim() || template.title;
+  const steps = lines
+    .map((line) => line.trim())
+    .filter((line) => /^\d+\.\s+/.test(line))
+    .map((line) => ({ title: line.replace(/^\d+\.\s+/, "").slice(0, 160), prompt: "" }));
+  let description = "";
+  let started = false;
+  for (const line of lines) {
+    const value = line.trim();
+    if (value.startsWith("# ")) {
+      started = true;
+      continue;
+    }
+    if (!started || !value) continue;
+    if (value.startsWith("#") || /^\d+\.\s+/.test(value)) break;
+    description = description ? `${description} ${value}` : value;
+  }
+  return { title, description, steps };
+}
+
+function packWorkflowType(template: PackWorkflowTemplate): TaskType {
+  if (template.pack_id === "blender-game-art") return "model";
+  if (template.pack_id === "definition-of-done" || template.pack_id === "module-planning") {
+    return "document";
+  }
+  return "code";
+}
+
+function packWorkflowEngine(template: PackWorkflowTemplate): Engine {
+  const value = template.engines[0] || "generic";
+  return (
+    ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"].includes(
+      value,
+    )
+      ? value
+      : "generic"
+  ) as Engine;
+}
+
 function stepsText(workflow: Workflow): string {
   return workflow.steps
     .map((step) => (step.prompt ? `${step.title} | ${step.prompt}` : step.title))
@@ -153,6 +202,10 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [busy, setBusy] = useState(false);
   const [starting, setStarting] = useState("");
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [templates, setTemplates] = useState<PackWorkflowTemplate[]>([]);
+  const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
+  const [templateBusy, setTemplateBusy] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -187,6 +240,60 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
   const openNew = () => {
     setDraft(draftFrom(null, project));
     setModalOpen(true);
+  };
+
+  const openTemplates = async () => {
+    setTemplatesOpen(true);
+    setError("");
+    setTemplateBusy("load");
+    try {
+      setTemplates(await listPackWorkflowTemplates());
+      setSelectedTemplates(new Set());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить workflow-паки"));
+    } finally {
+      setTemplateBusy("");
+    }
+  };
+
+  const toggleTemplate = (key: string) => {
+    setSelectedTemplates((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const importTemplates = async () => {
+    if (!selectedTemplates.size || templateBusy) return;
+    setTemplateBusy("create");
+    setError("");
+    try {
+      for (const template of templates) {
+        const key = `${template.pack_id}:${template.path}`;
+        if (!selectedTemplates.has(key)) continue;
+        const parsed = parsePackWorkflow(template);
+        await createWorkflow({
+          name: parsed.title,
+          description: parsed.description,
+          engine: packWorkflowEngine(template),
+          type: packWorkflowType(template),
+          goal: parsed.description,
+          criteria: [],
+          constraints: [],
+          steps: parsed.steps,
+          tags: [template.pack_id],
+        });
+      }
+      setTemplatesOpen(false);
+      setNotice(t("Workflow из паков добавлены."));
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось добавить workflow"));
+    } finally {
+      setTemplateBusy("");
+    }
   };
 
   const openEdit = (workflow: Workflow) => {
@@ -297,9 +404,18 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
             {t("Рецепты работы: шаги, критерии и проверки. Запуск создаёт задачу, а не меняет проект сам по себе.")}
           </p>
         </div>
-        <Button color="kova" leftSection={<Plus size={16} />} onClick={openNew}>
-          {t("Новый workflow")}
-        </Button>
+        <div className="kh-wf-head-actions">
+          <Button
+            variant="default"
+            leftSection={<Package size={16} />}
+            onClick={() => void openTemplates()}
+          >
+            {t("Из паков")}
+          </Button>
+          <Button color="kova" leftSection={<Plus size={16} />} onClick={openNew}>
+            {t("Новый workflow")}
+          </Button>
+        </div>
       </header>
 
       {error ? (
@@ -474,6 +590,64 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
           ))}
         </div>
       )}
+
+      <Modal
+        opened={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        title={t("Workflow из паков")}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-task-form">
+          <small className="kh-task-form-note">
+            {t("Выбери рецепты включённых паков. Kova создаст workflow с шагами.")}
+          </small>
+          {templateBusy === "load" ? (
+            <div className="kh-tasks-empty">{t("Загружаю шаблоны…")}</div>
+          ) : templates.length === 0 ? (
+            <div className="kh-tasks-empty">
+              {t("Нет шаблонов. Включи контент-пак в настройках.")}
+            </div>
+          ) : (
+            <div className="pack-template-groups">
+              {templates.map((template) => {
+                const key = `${template.pack_id}:${template.path}`;
+                const parsed = parsePackWorkflow(template);
+                return (
+                  <label className="pack-template-row" key={key}>
+                    <input
+                      type="checkbox"
+                      checked={selectedTemplates.has(key)}
+                      onChange={() => toggleTemplate(key)}
+                    />
+                    <span>
+                      <b>{parsed.title}</b>
+                      <small>
+                        {template.pack_name} · {parsed.steps.length} {t("шагов")}
+                      </small>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          )}
+          {error ? <div className="kh-task-form-error">{error}</div> : null}
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setTemplatesOpen(false)}>
+              {t("Отмена")}
+            </Button>
+            <Button
+              color="kova"
+              loading={templateBusy === "create"}
+              disabled={!selectedTemplates.size}
+              onClick={() => void importTemplates()}
+            >
+              {t("Создать выбранные")} ({selectedTemplates.size})
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal
         opened={modalOpen}

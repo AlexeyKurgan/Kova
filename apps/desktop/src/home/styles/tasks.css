@@ -2254,3 +2254,66 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Pack task templates */
+.pack-template-groups {
+  display: flex;
+  max-height: 50vh;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+}
+
+.pack-template-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pack-template-group > b {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.6875);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pack-template-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 6px 7px;
+  border: 1px solid var(--kh-border);
+  border-radius: 7px;
+  background: var(--kh-bg-inset);
+  cursor: pointer;
+}
+
+.pack-template-row:hover {
+  border-color: var(--kh-border-strong);
+}
+
+.pack-template-row > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.pack-template-row b {
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.75);
+}
+
+.pack-template-row small {
+  overflow: hidden;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.625);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-wf-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}

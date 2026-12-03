@@ -228,7 +228,8 @@ inside the app.
   assume Next.js, Payload, Godot or any other stack.
 - Optional content packs add skills, task templates, workflows and checklists without
   changing the core. Enable or disable them in Settings. Skills from enabled packs
-  appear in the Skills screen and chat picker as read-only pack skills.
+  appear in the Skills screen and chat picker as read-only pack skills. Tasks can be
+  created from pack templates, and workflows can be imported from pack recipes.
 - Built-in packs: Web Core, Storefront, Security, Godot, Unity (BETA), Unreal (BETA),
   Roblox, Blender Game Art, Definition of Done and Module Planning.
 - `.hub/decisions.md` is an append-only decision log. The latest decisions are injected

@@ -21,6 +21,11 @@ def list_task_templates(hub: Path = Depends(require_hub)) -> list[dict[str, Any]
     return pack_library.task_templates(hub)
 
 
+@router.get("/templates/workflows")
+def list_workflow_templates(hub: Path = Depends(require_hub)) -> list[dict[str, Any]]:
+    return pack_library.workflow_templates(hub)
+
+
 @router.get("/{pack_id}")
 def get_pack(
     pack_id: str,

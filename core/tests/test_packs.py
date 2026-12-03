@@ -87,6 +87,11 @@ def test_packs_api_and_file_reader(tmp_path: Path, monkeypatch) -> None:
     client.post("/packs/godot/enable")
     templates = client.get("/packs/templates/tasks").json()
     assert any(row["pack_id"] == "godot" for row in templates)
+    workflows = client.get("/packs/templates/workflows").json()
+    assert any(
+        row["pack_id"] == "godot" and row["path"].endswith("game-feature.md")
+        for row in workflows
+    )
 
     skills = client.get("/skills").json()
     godot = next(row for row in skills if row["name"] == "Godot architecture")

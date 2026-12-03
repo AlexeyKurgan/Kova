@@ -1474,6 +1474,20 @@ export async function listPacks(): Promise<import("./types").PackInfo[]> {
   return request<import("./types").PackInfo[]>("/packs");
 }
 
+export async function listPackTaskTemplates(): Promise<
+  import("./types").PackTaskTemplate[]
+> {
+  return request<import("./types").PackTaskTemplate[]>("/packs/templates/tasks");
+}
+
+export async function listPackWorkflowTemplates(): Promise<
+  import("./types").PackWorkflowTemplate[]
+> {
+  return request<import("./types").PackWorkflowTemplate[]>(
+    "/packs/templates/workflows",
+  );
+}
+
 export async function getPack(packId: string): Promise<import("./types").PackInfo> {
   return request<import("./types").PackInfo>(`/packs/${encodeURIComponent(packId)}`);
 }

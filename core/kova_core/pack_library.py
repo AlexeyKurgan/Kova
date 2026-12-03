@@ -183,6 +183,28 @@ def context_text(hub: Path, max_chars: int = MAX_CONTEXT_CHARS) -> str:
     return "\n\n".join(lines) if len(lines) > 1 else ""
 
 
+def workflow_templates(hub: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for pack in enabled_packs(hub):
+        for relative in pack.get("files", {}).get("workflows") or []:
+            path = Path(pack["path"]) / relative
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            rows.append(
+                {
+                    "pack_id": pack["id"],
+                    "pack_name": pack["name"],
+                    "engines": pack.get("engines") or ["generic"],
+                    "path": relative,
+                    "title": path.stem.replace("-", " ").replace("_", " ").title(),
+                    "text": text[:MAX_FILE_CHARS],
+                }
+            )
+    return rows
+
+
 def task_templates(hub: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for pack in enabled_packs(hub):
@@ -197,6 +219,7 @@ def task_templates(hub: Path) -> list[dict[str, Any]]:
                 {
                     "pack_id": pack["id"],
                     "pack_name": pack["name"],
+                    "engines": pack.get("engines") or ["generic"],
                     "path": relative,
                     "title": title,
                     "text": text[:MAX_FILE_CHARS],

@@ -8,6 +8,7 @@ import {
   Folder,
   GitBranch,
   List,
+  Package,
   Plus,
   RotateCcw,
   Search,
@@ -22,6 +23,7 @@ import { taskModule } from "../lib/taskMeta";
 import {
   createTask,
   deleteTask,
+  listPackTaskTemplates,
   listRecentAiRuns,
   listTrashTasks,
   purgeTask,
@@ -35,6 +37,7 @@ import {
 import { t, tp } from "../lib/i18n";
 import type {
   Engine,
+  PackTaskTemplate,
   ProjectResponse,
   Task,
   TaskType,
@@ -109,6 +112,53 @@ function taskDepths(tasks: Task[]): Record<string, number> {
   return depths;
 }
 
+function parsePackTemplate(template: PackTaskTemplate): {
+  title: string;
+  goal: string;
+  criteria: string[];
+} {
+  const lines = template.text.split(/\r?\n/);
+  const title =
+    lines.find((line) => line.startsWith("# "))?.slice(2).trim() || template.title;
+  const criteria = lines
+    .map((line) => line.trim())
+    .filter((line) => /^- \[[ xX]\]/.test(line))
+    .map((line) => line.replace(/^- \[[ xX]\]\s*/, "").trim())
+    .filter(Boolean);
+  let goal = "";
+  let started = false;
+  for (const line of lines) {
+    const value = line.trim();
+    if (value.startsWith("# ")) {
+      started = true;
+      continue;
+    }
+    if (!started || !value) continue;
+    if (value.startsWith("#")) break;
+    goal = goal ? `${goal} ${value}` : value;
+  }
+  return { title, goal, criteria };
+}
+
+function packTemplateType(template: PackTaskTemplate): TaskType {
+  if (template.pack_id === "blender-game-art") return "model";
+  if (template.pack_id === "definition-of-done" || template.pack_id === "module-planning") {
+    return "document";
+  }
+  return "code";
+}
+
+function packTemplateEngine(template: PackTaskTemplate): Engine {
+  const value = template.engines[0] || "generic";
+  return (
+    ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"].includes(
+      value,
+    )
+      ? value
+      : "generic"
+  ) as Engine;
+}
+
 function criteriaProgress(task: Task) {
   const total = task.criteria.length;
   const done = task.criteria.filter((criterion) => criterion.done).length;
@@ -147,6 +197,10 @@ export default function TasksScreen({
   const [view, setView] = useState<"list" | "flow">("list");
   const [runAgents, setRunAgents] = useState<Record<string, string>>({});
   const [closedModules, setClosedModules] = useState<Record<string, boolean>>({});
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [templates, setTemplates] = useState<PackTaskTemplate[]>([]);
+  const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
+  const [templateBusy, setTemplateBusy] = useState("");
 
   useEffect(() => {
     if (!autoCreate) return;
@@ -270,6 +324,60 @@ export default function TasksScreen({
       setError(err instanceof Error ? err.message : t("Не удалось удалить задачу навсегда"));
     } finally {
       setTrashBusy("");
+    }
+  };
+
+  const openTemplates = async () => {
+    setTemplatesOpen(true);
+    setError("");
+    setTemplateBusy("load");
+    try {
+      const rows = await listPackTaskTemplates();
+      setTemplates(rows);
+      setSelectedTemplates(new Set());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось загрузить шаблоны паков"));
+    } finally {
+      setTemplateBusy("");
+    }
+  };
+
+  const toggleTemplate = (key: string) => {
+    setSelectedTemplates((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const createFromTemplates = async () => {
+    if (!selectedTemplates.size || templateBusy) return;
+    setTemplateBusy("create");
+    setError("");
+    try {
+      let first = "";
+      for (const template of templates) {
+        const key = `${template.pack_id}:${template.path}`;
+        if (!selectedTemplates.has(key)) continue;
+        const parsed = parsePackTemplate(template);
+        const task = await createTask({
+          title: parsed.title,
+          type: packTemplateType(template),
+          engine: packTemplateEngine(template),
+          goal: parsed.goal,
+          module: template.pack_name,
+          criteria: parsed.criteria,
+        });
+        if (!first) first = task.id;
+      }
+      setTemplatesOpen(false);
+      onChanged();
+      if (first) onOpenTask(first);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось создать задачи из шаблонов"));
+    } finally {
+      setTemplateBusy("");
     }
   };
 
@@ -438,6 +546,13 @@ export default function TasksScreen({
             }}
           >
             {t("Корзина")}
+          </Button>
+          <Button
+            variant="default"
+            leftSection={<Package size={15} />}
+            onClick={() => void openTemplates()}
+          >
+            {t("Из паков")}
           </Button>
           <Button
             color="kova"
@@ -668,6 +783,76 @@ export default function TasksScreen({
               disabled={!draft.title.trim()}
             >
               {t("Создать и открыть")}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        opened={templatesOpen}
+        onClose={() => setTemplatesOpen(false)}
+        title={t("Задачи из паков")}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-task-form">
+          <small className="kh-task-form-note">
+            {t(
+              "Выбери шаблоны включённых паков. Kova создаст задачи с критериями и Definition of Done.",
+            )}
+          </small>
+          {templateBusy === "load" ? (
+            <div className="kh-tasks-empty">{t("Загружаю шаблоны…")}</div>
+          ) : templates.length === 0 ? (
+            <div className="kh-tasks-empty">
+              {t("Нет шаблонов. Включи контент-пак в настройках.")}
+            </div>
+          ) : (
+            <div className="pack-template-groups">
+              {Object.entries(
+                templates.reduce<Record<string, PackTaskTemplate[]>>((groups, template) => {
+                  (groups[template.pack_name] ||= []).push(template);
+                  return groups;
+                }, {}),
+              ).map(([packName, rows]) => (
+                <div className="pack-template-group" key={packName}>
+                  <b>{packName}</b>
+                  {rows.map((template) => {
+                    const key = `${template.pack_id}:${template.path}`;
+                    const parsed = parsePackTemplate(template);
+                    return (
+                      <label className="pack-template-row" key={key}>
+                        <input
+                          type="checkbox"
+                          checked={selectedTemplates.has(key)}
+                          onChange={() => toggleTemplate(key)}
+                        />
+                        <span>
+                          <b>{parsed.title}</b>
+                          <small>
+                            {parsed.criteria.length} {t("критериев")} · {template.path}
+                          </small>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
+          {error ? <div className="kh-task-form-error">{error}</div> : null}
+          <div className="kh-modal-actions">
+            <Button variant="default" onClick={() => setTemplatesOpen(false)}>
+              {t("Отмена")}
+            </Button>
+            <Button
+              color="kova"
+              loading={templateBusy === "create"}
+              disabled={!selectedTemplates.size}
+              onClick={() => void createFromTemplates()}
+            >
+              {t("Создать выбранные")} ({selectedTemplates.size})
             </Button>
           </div>
         </div>

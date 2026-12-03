@@ -3409,4 +3409,22 @@ export const EN: Record<string, string> = {
   "Пак": "Pack",
   "Скилл из контент-пака. Включи или выключи пак в настройках, чтобы управлять им.":
     "A skill from a content pack. Enable or disable the pack in Settings to manage it.",
+
+  // Pack task templates
+  "Не удалось загрузить шаблоны паков": "Could not load pack templates",
+  "Не удалось создать задачи из шаблонов": "Could not create tasks from the templates",
+  "Из паков": "From packs",
+  "Задачи из паков": "Tasks from packs",
+  "Выбери шаблоны включённых паков. Kova создаст задачи с критериями и Definition of Done.":
+    "Pick templates from enabled packs. Kova creates tasks with criteria and a Definition of Done.",
+  "Загружаю шаблоны…": "Loading templates…",
+  "Нет шаблонов. Включи контент-пак в настройках.":
+    "No templates. Enable a content pack in Settings.",
+  "Создать выбранные": "Create selected",
+  "Не удалось загрузить workflow-паки": "Could not load workflow packs",
+  "Workflow из паков добавлены.": "Workflows from packs were added.",
+  "Не удалось добавить workflow": "Could not add the workflow",
+  "Workflow из паков": "Workflows from packs",
+  "Выбери рецепты включённых паков. Kova создаст workflow с шагами.":
+    "Pick recipes from enabled packs. Kova creates a workflow with steps.",
 };
