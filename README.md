@@ -232,6 +232,9 @@ inside the app.
   created from pack templates, and workflows can be imported from pack recipes.
 - Built-in packs: Web Core, Storefront, Security, Godot, Unity (BETA), Unreal (BETA),
   Roblox, Blender Game Art, Definition of Done and Module Planning.
+- 22 workflow recipes: auth, catalog, cart, checkout, payments, orders, admin, security
+  audit, deploy, migration, bugfix, refactor, Godot scene/character/environment/UI/save/
+  level/performance/export, Unity/Unreal/Roblox features and module planning.
 - `.hub/decisions.md` is an append-only decision log. The latest decisions are injected
   into agent and chat prompts.
 - Unity and Unreal bridges are **beta**: they are present, visibly marked and may behave
