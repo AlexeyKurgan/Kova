@@ -1042,8 +1042,9 @@ Review.
 ### Unity and Unreal beta
 
 Unity and Unreal bridges are marked **BETA** in Packages and in the engine status.
-Unreal is hidden from the default package catalog; it can still be installed by a
-project that needs it. They are **read-only**:
+Unreal is hidden from the default package catalog, content packs, skills, engine
+pickers, filters, editor extensions and MCP presets; the code remains for a future
+release. Unity stays visible as BETA. They are **read-only**:
 
 - **Unity:** installs `Assets/Kova/Editor/KovaBridge.cs` and can return project info,
   a scene tree and a prefab tree through Unity batchmode. Quality Gate also flags an

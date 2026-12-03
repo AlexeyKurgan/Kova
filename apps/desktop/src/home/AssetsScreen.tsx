@@ -1145,11 +1145,13 @@ export default function AssetsScreen({
                       setExportEngine(event.currentTarget.value as Engine)
                     }
                   >
-                    {Object.entries(ENGINE_LABELS).map(([value, label]) => (
-                      <option value={value} key={value}>
-                        {label}
-                      </option>
-                    ))}
+                    {Object.entries(ENGINE_LABELS)
+                      .filter(([value]) => value !== "unreal")
+                      .map(([value, label]) => (
+                        <option value={value} key={value}>
+                          {label}
+                        </option>
+                      ))}
                   </select>
                   <select
                     value={exportFormat}

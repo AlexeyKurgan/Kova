@@ -79,6 +79,7 @@ def load_pack(root: Path) -> dict[str, Any] | None:
         "stacks": [str(item).strip() for item in (manifest.get("stacks") or []) if str(item).strip()],
         "boundaries": [str(item).strip() for item in (manifest.get("boundaries") or []) if str(item).strip()],
         "beta": bool(manifest.get("beta", False)),
+        "hidden": bool(manifest.get("hidden", False)),
         "official": bool(manifest.get("official", True)),
         "path": str(root),
         "files": files,
@@ -108,11 +109,13 @@ def discover_packs() -> dict[str, dict[str, Any]]:
     return packs
 
 
-def list_packs(hub: Path) -> list[dict[str, Any]]:
+def list_packs(hub: Path, include_hidden: bool = False) -> list[dict[str, Any]]:
     profile = project_profile.load_profile(hub)
     enabled = set(profile.get("packs") or [])
     rows: list[dict[str, Any]] = []
     for pack in discover_packs().values():
+        if pack.get("hidden") and not include_hidden:
+            continue
         row = dict(pack)
         row.pop("readme", None)
         row["enabled"] = row["id"] in enabled

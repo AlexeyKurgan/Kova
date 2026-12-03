@@ -121,6 +121,7 @@ export default function EditorScreen({ projectPath }: Props) {
   const filtered = useMemo(() => {
     const text = query.trim().toLowerCase();
     return EDITOR_EXTENSIONS.filter((extension) => {
+      if (extension.category === "unreal") return false;
       if (category !== "all" && extension.category !== category) return false;
       if (!text) return true;
       return (
@@ -227,7 +228,9 @@ export default function EditorScreen({ projectPath }: Props) {
             onClick={() => setTab("extensions")}
           >
             {t("Расширения")}
-            <span>{EDITOR_EXTENSIONS.length}</span>
+            <span>
+              {EDITOR_EXTENSIONS.filter((item) => item.category !== "unreal").length}
+            </span>
           </button>
           <button
             type="button"

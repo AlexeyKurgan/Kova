@@ -22,5 +22,6 @@
     "Source/",
     "Content/",
     "Config/"
-  ]
+  ],
+  "hidden": true
 }

@@ -901,7 +901,8 @@ export async function runEventsUrl(runId: string): Promise<string> {
 }
 
 export async function listSkills(): Promise<Skill[]> {
-  return request<Skill[]>("/skills");
+  const rows = await request<Skill[]>("/skills");
+  return rows.filter((skill) => skill.category !== "unreal");
 }
 
 export async function getSkill(skillId: string): Promise<SkillDetail> {

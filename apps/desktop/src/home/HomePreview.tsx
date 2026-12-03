@@ -488,7 +488,7 @@ function shortModelName(value: string): string {
 }
 
 const ENGINES: { value: Engine; label: string }[] = (
-  ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"] as Engine[]
+  ["generic", "blender", "roblox", "godot", "unity", "rpgmaker", "web"] as Engine[]
 ).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
 
 type NavId =

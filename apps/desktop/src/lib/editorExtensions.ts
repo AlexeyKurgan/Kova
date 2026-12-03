@@ -15,7 +15,6 @@ export const EXTENSION_CATEGORIES = [
   { id: "unity", label: "Unity" },
   { id: "godot", label: "Godot" },
   { id: "blender", label: "Blender" },
-  { id: "unreal", label: "Unreal" },
   { id: "web", label: "Web / Apps" },
   { id: "rust", label: "Rust" },
   { id: "go", label: "Go" },

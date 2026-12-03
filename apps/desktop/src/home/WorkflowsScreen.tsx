@@ -66,7 +66,7 @@ type Draft = {
 };
 
 const ENGINE_OPTIONS = (
-  ["generic", "blender", "roblox", "godot", "unity", "unreal", "rpgmaker", "web"] as Engine[]
+  ["generic", "blender", "roblox", "godot", "unity", "rpgmaker", "web"] as Engine[]
 ).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
 
 const TYPE_OPTIONS = (

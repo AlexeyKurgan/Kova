@@ -29,6 +29,7 @@ def test_builtin_packs_are_discovered() -> None:
     assert expected <= set(packs)
     assert packs["unity"]["beta"] is True
     assert packs["unreal"]["beta"] is True
+    assert packs["unreal"]["hidden"] is True
     assert packs["storefront"]["files"]["tasks"]
     assert packs["godot"]["files"]["skills"]
 

@@ -92,6 +92,7 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
       label,
       rows: MCP_PRESETS.filter(
         (preset) =>
+          preset.id !== "unreal" &&
           preset.category === id &&
           `${preset.name} ${preset.description}`.toLowerCase().includes(value),
       ),

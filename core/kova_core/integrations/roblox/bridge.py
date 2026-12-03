@@ -615,6 +615,10 @@ end
 
 local function getTree(command)
 	local depth = math.clamp(tonumber(command.depth) or 2, 1, 4)
+	if command.path then
+		local target = resolve(tostring(command.path))
+		return HttpService:JSONEncode(treeFor(target, target:GetFullName(), 1, depth))
+	end
 	if command.service then
 		local service = serviceFor(command.service)
 		return HttpService:JSONEncode(treeFor(service, service.Name, 1, depth))

@@ -69,7 +69,6 @@ const ENGINE_OPTIONS: { value: Engine; label: string }[] = [
   { value: "blender", label: "Blender" },
   { value: "godot", label: "Godot" },
   { value: "unity", label: "Unity" },
-  { value: "unreal", label: "Unreal" },
   { value: "generic", label: "Без движка" },
 ];
 
