@@ -36,6 +36,8 @@ def test_roblox_bridge_protocol(tmp_path: Path, monkeypatch) -> None:
     assert "__KOVA_PROTOCOL__" not in source
     assert "local PROTOCOL = 2" in source
     assert "Kova Bridge" in source
+    assert "if command.path then" in source
+    assert "treeFor(target" in source
 
     status = client.get("/roblox/status").json()
     assert status["connected"] is False
