@@ -26,6 +26,58 @@ from .storage.projects import load_project
 
 LOCK = threading.Lock()
 PROCESSES: dict[str, subprocess.Popen[str]] = {}
+URL_RE = re.compile(r"https?://[^\s<>()\[\]{}]+", re.IGNORECASE)
+MAX_BROWSER_URLS = 2
+
+
+def _browser_attachments(text: str) -> list[dict[str, Any]]:
+    """Open user-pasted URLs before the provider sees the message.
+
+    The page is attached as text (and a screenshot) so every provider, including
+    CLI providers that have no browser tools, answers from real content.
+    """
+    from . import browser
+
+    urls: list[str] = []
+    for match in URL_RE.findall(text or ""):
+        value = match.rstrip(".,;:!?")
+        if value not in urls:
+            urls.append(value)
+        if len(urls) >= MAX_BROWSER_URLS:
+            break
+    if not urls or browser.browser_path() is None:
+        return []
+    rows: list[dict[str, Any]] = []
+    for url in urls:
+        try:
+            page = browser.open_page(url, timeout=35)
+            body = browser.context_text(page).encode("utf-8")
+            rows.append(
+                {
+                    "name": f"Web: {str(page.get('title') or url)[:100]}",
+                    "mime": "text/markdown",
+                    "data": base64.b64encode(body).decode("ascii"),
+                }
+            )
+            shot = page.get("screenshot") or b""
+            if shot:
+                rows.append(
+                    {
+                        "name": f"Web screenshot: {str(page.get('title') or url)[:90]}.png",
+                        "mime": "image/png",
+                        "data": base64.b64encode(shot).decode("ascii"),
+                    }
+                )
+        except Exception as exc:  # noqa: BLE001 - browser failures are advisory
+            body = f"Не удалось открыть {url}: {exc}".encode("utf-8")
+            rows.append(
+                {
+                    "name": "Web: ошибка загрузки",
+                    "mime": "text/markdown",
+                    "data": base64.b64encode(body).decode("ascii"),
+                }
+            )
+    return rows
 MAX_CONTEXT_TASKS = 40
 MAX_HISTORY = 14
 MAX_PROMPT_CHARS = 24_000
@@ -753,7 +805,8 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         "Используй только факты из контекста. Не выдумывай задачи, ассеты, запуски и цифры; "
         "если данных нет — так и скажи. "
         "Создание задач, запуск агентов и изменения файлов выполняются только через Kova с подтверждением. "
-        "В чате у тебя только чтение. Не меняй файлы, не запускай команды и не ходи в интернет. "
+        "В чате у тебя только чтение. Не меняй файлы и не запускай команды. "
+        "Kova может приложить прочитанную браузером страницу; используй её содержимое и не выдумывай факты, которых там нет. "
         "Если пользователь здоровается, продолжает диалог или задаёт вопрос, не требующий проекта, "
         "отвечай из истории чата и не начинай с отчёта о чтении брифа или проверке папки. "
         "Не пересказывай, что ты прочитал бриф или проверил папку, если это не изменило ответ. "
@@ -1172,6 +1225,7 @@ def send_message(
     skills: list[str] | None = None,
     context_refs: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
+    attachments = [*(attachments or []), *_browser_attachments(text)]
     with LOCK:
         chat = get_chat(hub, chat_id)
         if chat is None:

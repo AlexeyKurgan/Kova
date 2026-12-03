@@ -154,6 +154,9 @@ The Home composer also supports:
 - **Skills** — attach one or more skills before opening a full chat.
 - **`/` commands** — the same command menu used in Chat.
 - **Attachments and voice input**.
+- **Links** — paste an `http(s)` URL and Kova opens it with the local headless
+  Chromium/Edge, attaching the readable text and a screenshot to the message.
+  Private and local addresses are rejected.
 - **Model and effort selection**.
 
 ## 6. Projects and covers

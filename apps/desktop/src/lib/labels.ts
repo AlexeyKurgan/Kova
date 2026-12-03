@@ -137,3 +137,17 @@ const LEDGER_TYPE_LABELS_BASE: Record<string, string> = {
 };
 
 export const LEDGER_TYPE_LABELS = translated(LEDGER_TYPE_LABELS_BASE);
+
+export const PROJECT_KIND_LABELS: Record<string, string> = {
+  game: "Игра",
+  web: "Веб",
+  ecommerce: "Магазин",
+  app: "Приложение",
+  tool: "Инструмент",
+  library: "Библиотека",
+  other: "Другое",
+};
+
+export function projectKindLabel(kind: string): string {
+  return PROJECT_KIND_LABELS[kind] ?? kind;
+}

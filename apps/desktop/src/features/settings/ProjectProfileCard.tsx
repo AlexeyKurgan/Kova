@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Select } from "@mantine/core";
 import { Layers, Plus, Save, Trash2 } from "lucide-react";
 import {
   getProjectProfile,
   saveProjectProfile,
 } from "../../lib/coreClient";
 import type { ProjectProfileResponse } from "../../lib/types";
+import { projectKindLabel } from "../../lib/labels";
 import { t } from "../../lib/i18n";
 
 type Pair = { key: string; value: string };
@@ -130,19 +132,17 @@ export default function ProjectProfileCard() {
       <div className="style-bible-grid">
         <label className="style-field">
           <span>{t("Тип проекта")}</span>
-          <select
+          <Select
             value={kind}
-            onChange={(event) => {
-              setKind(event.currentTarget.value);
+            data={kinds.map((item) => ({ value: item, label: t(projectKindLabel(item)) }))}
+            allowDeselect={false}
+            onChange={(value) => {
+              if (!value) return;
+              setKind(value);
               setSaved(false);
             }}
-          >
-            {kinds.map((item) => (
-              <option key={item} value={item}>
-                {t(item)}
-              </option>
-            ))}
-          </select>
+            classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+          />
         </label>
         <label className="style-field is-wide">
           <span>{t("Кратко о проекте")}</span>

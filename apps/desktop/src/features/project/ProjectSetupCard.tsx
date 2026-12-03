@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { getProjectProfile } from "../../lib/coreClient";
 import type { ProjectProfileResponse } from "../../lib/types";
+import { projectKindLabel } from "../../lib/labels";
 import { t } from "../../lib/i18n";
 
 type Props = {
@@ -62,7 +63,7 @@ export default function ProjectSetupCard({ onStartGrill }: Props) {
         <>
           {data.summary ? <p className="project-setup-summary">{data.summary}</p> : null}
           <div className="project-setup-chips">
-            <span>{t(data.kind)}</span>
+            <span>{t(projectKindLabel(data.kind))}</span>
             {stack.slice(0, 4).map(([key, value]) => (
               <span key={key}>
                 {key}: {value}
