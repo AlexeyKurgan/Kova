@@ -1156,3 +1156,49 @@ html[data-density="compact"] .settings-grid {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Decisions */
+.decisions-list {
+  display: flex;
+  max-height: 300px;
+  flex-direction: column;
+  gap: 4px;
+  overflow: auto;
+}
+
+.decision-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.7fr) minmax(0, 1.8fr);
+  gap: 10px;
+  padding: 6px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.decision-row > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.decision-row b {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.decision-row small {
+  color: var(--text-faint);
+  font-size: calc(7px * var(--kh-font-scale, 1));
+}
+
+.decision-row p {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.5;
+}

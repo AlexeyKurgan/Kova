@@ -984,6 +984,10 @@ Use it for stack choices, module boundaries, payment providers, auth strategy an
 other expensive-to-reverse decisions. It is intentionally simpler than a separate
 Decision Mode: no blocking cards, no extra directory.
 
+Record a decision in **Settings → Decision log** or with `/decision` in chat. The
+form asks for title, context, decision and consequences; the entry is appended to
+`.hub/decisions.md`.
+
 ### Roles
 
 The run profile has four built-in roles:

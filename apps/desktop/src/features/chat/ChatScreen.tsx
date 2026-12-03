@@ -79,6 +79,7 @@ import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
 import { STARTER_CRITERIA } from "../../lib/taskCriteria";
 import { SLASH_COMMANDS } from "../../lib/chatCommands";
+import DecisionModal from "../../components/DecisionModal";
 import { t, tp } from "../../lib/i18n";
 import type { KovaAvatarState } from "../../components/KovaAvatar";
 import type { ChatPreferences } from "../../lib/chatPreferences";
@@ -390,6 +391,7 @@ export default function ChatScreen({
   const [contextOpen, setContextOpen] = useState(false);
   const [memoryBrief, setMemoryBrief] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [decisionOpen, setDecisionOpen] = useState(false);
   const [contextRefs, setContextRefs] = useState<
     Array<{ kind: "task" | "asset" | "file"; id: string; label: string }>
   >([]);
@@ -1425,6 +1427,10 @@ ${t(prompt)}` : t(prompt)));
     }
     if (id === "help") {
       setHelpOpen(true);
+      return;
+    }
+    if (id === "decision") {
+      setDecisionOpen(true);
       return;
     }
     if (id === "task") {
@@ -3004,6 +3010,11 @@ ${t(prompt)}` : t(prompt)));
       <AttachmentPreviewModal
         attachment={previewAttachment}
         onClose={() => setPreviewAttachment(null)}
+      />
+      <DecisionModal
+        opened={decisionOpen}
+        onClose={() => setDecisionOpen(false)}
+        taskId={chat?.task_id || undefined}
       />
     </section>
   );

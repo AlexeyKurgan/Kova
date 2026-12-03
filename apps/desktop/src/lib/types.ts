@@ -884,6 +884,13 @@ export type GodotSceneIndex = {
   truncated: boolean;
 };
 
+export type ProjectDecision = {
+  date: string;
+  title: string;
+  body: string;
+  text: string;
+};
+
 export type CodeGraphComponent = {
   path: string;
   name: string;

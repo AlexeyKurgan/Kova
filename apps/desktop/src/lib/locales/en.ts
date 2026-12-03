@@ -3468,4 +3468,24 @@ export const EN: Record<string, string> = {
   "Компоненты не найдены.": "No components found.",
   "Циклические импорты": "Circular imports",
   "Компоненты с одинаковым именем": "Components with the same name",
+
+  // Decisions
+  "Не удалось записать решение": "Could not record the decision",
+  "Записать решение": "Record decision",
+  "Решение попадёт в .hub/decisions.md и в контекст следующих запусков.":
+    "The decision is written to .hub/decisions.md and included in the next runs.",
+  "Например: Payload для админки": "For example: Payload for the admin",
+  "Почему это решение вообще обсуждается":
+    "Why this decision is being discussed",
+  "Что именно решили": "What exactly was decided",
+  "Последствия": "Consequences",
+  "Что это меняет и какие ограничения появляются":
+    "What changes and which constraints appear",
+  "Записать": "Record",
+  "Журнал решений": "Decision log",
+  "Один файл .hub/decisions.md. Последние решения попадают в промпты.":
+    "One file, .hub/decisions.md. The latest decisions are included in prompts.",
+  "Решений пока нет.": "No decisions yet.",
+  "Не удалось загрузить решения": "Could not load the decisions",
+  "Записать решение в журнал": "Record a decision in the log",
 };

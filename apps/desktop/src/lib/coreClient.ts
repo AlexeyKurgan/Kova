@@ -1617,6 +1617,32 @@ export async function checkArchitecture(): Promise<
   return request<import("./types").ArchitectureCheck>("/architecture/check");
 }
 
+export async function getDecisions(): Promise<{
+  path: string;
+  exists: boolean;
+  decisions: import("./types").ProjectDecision[];
+  text: string;
+}> {
+  return request("/decisions");
+}
+
+export async function createDecision(input: {
+  title: string;
+  context?: string;
+  decision?: string;
+  consequences?: string;
+  task_id?: string;
+}): Promise<{
+  date: string;
+  title: string;
+  path: string;
+}> {
+  return request("/decisions", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
 export async function getCodeGraph(): Promise<
   import("./types").CodeGraphSummary
 > {

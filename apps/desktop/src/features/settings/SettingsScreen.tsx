@@ -27,6 +27,7 @@ import type { Snapshot } from "../../lib/types";
 import AboutCard from "./AboutCard";
 import ArchitectureCard from "./ArchitectureCard";
 import CodeGraphCard from "./CodeGraphCard";
+import DecisionsCard from "./DecisionsCard";
 import DependenciesCard from "./DependenciesCard";
 import PacksCard from "./PacksCard";
 import ProjectHealthCard from "./ProjectHealthCard";
@@ -362,6 +363,8 @@ export default function SettingsScreen({
         <ArchitectureCard />
 
         <CodeGraphCard />
+
+        <DecisionsCard />
 
         <DependenciesCard />
 
