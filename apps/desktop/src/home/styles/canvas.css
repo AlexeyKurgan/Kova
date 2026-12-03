@@ -1556,3 +1556,61 @@
 .kh-validation-status.is-failed {
   color: var(--kh-danger);
 }
+
+/* Godot scene diff */
+.kh-change-scene {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 5px;
+  border: 1px solid var(--kh-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kh-gold-muted);
+  font-size: calc(var(--kh-fs) * 0.625);
+  cursor: pointer;
+}
+
+.kh-change-scene:hover {
+  border-color: var(--kh-gold);
+  color: var(--kh-gold);
+}
+
+.kh-scene-diff {
+  display: flex;
+  max-height: 65vh;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+
+.kh-scene-diff-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kh-scene-diff-group > b {
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.75);
+}
+
+.kh-scene-diff-group code {
+  color: var(--kh-text-secondary);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
+.kh-scene-diff-change {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-scene-diff-change small {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.625);
+}

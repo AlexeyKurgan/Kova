@@ -65,6 +65,7 @@ import {
   deleteTask,
   getAgentRolePresets,
   getAgentRouting,
+  getGodotSceneDiff,
   getModelCatalog,
   getQualityReport,
   getRunChangePatch,
@@ -105,6 +106,7 @@ import type {
   AiRun,
   AiRunStatus,
   AssetPassport,
+  GodotSceneDiff,
   ProjectResponse,
   ProviderInfo,
   ReviewComment,
@@ -374,6 +376,9 @@ export default function TaskCanvas({
   const [definitionBusy, setDefinitionBusy] = useState("");
   const [validationBusy, setValidationBusy] = useState("");
   const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
+  const [sceneDiff, setSceneDiff] = useState<GodotSceneDiff | null>(null);
+  const [sceneDiffOpen, setSceneDiffOpen] = useState(false);
+  const [sceneDiffBusy, setSceneDiffBusy] = useState("");
   const [capsuleText, setCapsuleText] = useState("");
   const [capsuleBusy, setCapsuleBusy] = useState(false);
   const [capsuleCopied, setCapsuleCopied] = useState(false);
@@ -1340,6 +1345,20 @@ export default function TaskCanvas({
     }
   };
 
+  const openSceneDiff = async (path: string) => {
+    if (!run || sceneDiffBusy) return;
+    setSceneDiffBusy(path);
+    setError("");
+    try {
+      setSceneDiff(await getGodotSceneDiff(run.id, path));
+      setSceneDiffOpen(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось сравнить сцены"));
+    } finally {
+      setSceneDiffBusy("");
+    }
+  };
+
   const openBoundaries = () => {
     if (!task) return;
     setAllowedDraft((task.allowed_paths ?? []).join("\n"));
@@ -2089,6 +2108,22 @@ export default function TaskCanvas({
                           >
                             {change.path}
                           </button>
+                          {/\.tscn$/i.test(change.path) && run.snapshot_id ? (
+                            <button
+                              type="button"
+                              className="kh-change-scene"
+                              disabled={Boolean(sceneDiffBusy)}
+                              title={t("Сравнить дерево сцены")}
+                              onClick={() => void openSceneDiff(change.path)}
+                            >
+                              {sceneDiffBusy === change.path ? (
+                                <Loader2 size={11} className="kh-spin" />
+                              ) : (
+                                <Workflow size={11} />
+                              )}
+                              {t("Сцена")}
+                            </button>
+                          ) : null}
                           {file && file.violations.length > 0 ? (
                             <span
                               className="kh-change-flag"
@@ -3105,6 +3140,81 @@ export default function TaskCanvas({
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
         <RunFlow run={run} running={running} large />
+      </Modal>
+
+      <Modal
+        opened={sceneDiffOpen}
+        onClose={() => setSceneDiffOpen(false)}
+        title={sceneDiff ? `${t("Сцена")}: ${sceneDiff.path}` : t("Сцена")}
+        centered
+        size="xl"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        {sceneDiff ? (
+          <div className="kh-scene-diff">
+            <div className="kh-quality-stats">
+              <span>+{sceneDiff.summary.added} {t("узлов")}</span>
+              <span>−{sceneDiff.summary.removed} {t("узлов")}</span>
+              <span>~{sceneDiff.summary.changed} {t("узлов")}</span>
+              <span>+{sceneDiff.summary.connections_added} {t("сигналов")}</span>
+              <span>−{sceneDiff.summary.connections_removed} {t("сигналов")}</span>
+            </div>
+            {sceneDiff.nodes.added.length ? (
+              <div className="kh-scene-diff-group">
+                <b>{t("Добавлены")}</b>
+                {sceneDiff.nodes.added.map((node) => (
+                  <code key={node.path}>+ {node.path} ({node.type || "Instance"})</code>
+                ))}
+              </div>
+            ) : null}
+            {sceneDiff.nodes.removed.length ? (
+              <div className="kh-scene-diff-group">
+                <b>{t("Удалены")}</b>
+                {sceneDiff.nodes.removed.map((node) => (
+                  <code key={node.path}>− {node.path} ({node.type || "Instance"})</code>
+                ))}
+              </div>
+            ) : null}
+            {sceneDiff.nodes.changed.length ? (
+              <div className="kh-scene-diff-group">
+                <b>{t("Изменены")}</b>
+                {sceneDiff.nodes.changed.map((node) => (
+                  <div className="kh-scene-diff-change" key={node.path}>
+                    <code>~ {node.path}</code>
+                    {node.properties.map((property) => (
+                      <small key={property.name}>
+                        {property.name}: {property.before ?? "∅"} → {property.after ?? "∅"}
+                      </small>
+                    ))}
+                    {node.fields.map((field) => (
+                      <small key={field.field}>
+                        {field.field}: {String(field.before ?? "∅")} →{" "}
+                        {String(field.after ?? "∅")}
+                      </small>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+            {sceneDiff.connections.added.length || sceneDiff.connections.removed.length ? (
+              <div className="kh-scene-diff-group">
+                <b>{t("Сигналы")}</b>
+                {sceneDiff.connections.added.map((row, index) => (
+                  <code key={`add-${index}`}>
+                    + {row.from} → {row.to}.{row.method} ({row.signal})
+                  </code>
+                ))}
+                {sceneDiff.connections.removed.map((row, index) => (
+                  <code key={`remove-${index}`}>
+                    − {row.from} → {row.to}.{row.method} ({row.signal})
+                  </code>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <small>{t("Загружаю diff сцены…")}</small>
+        )}
       </Modal>
 
       <Modal

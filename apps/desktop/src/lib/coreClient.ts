@@ -1455,6 +1455,15 @@ export async function getGodotScenes(): Promise<import("./types").GodotSceneInde
   return request<import("./types").GodotSceneIndex>("/engines/godot/scenes");
 }
 
+export async function getGodotSceneDiff(
+  runId: string,
+  path: string,
+): Promise<import("./types").GodotSceneDiff> {
+  return request<import("./types").GodotSceneDiff>(
+    `/engines/godot/scenes/diff?run_id=${encodeURIComponent(runId)}&path=${encodeURIComponent(path)}`,
+  );
+}
+
 export async function getGodotScene(path: string): Promise<import("./types").GodotScene> {
   return request<import("./types").GodotScene>(
     `/engines/godot/scenes/detail?path=${encodeURIComponent(path)}`,

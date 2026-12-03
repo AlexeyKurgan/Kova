@@ -822,6 +822,33 @@ export type GodotScene = {
   instanced_scenes: string[];
 };
 
+export type GodotSceneDiff = {
+  path: string;
+  nodes: {
+    added: GodotSceneNode[];
+    removed: GodotSceneNode[];
+    changed: Array<{
+      path: string;
+      fields: Array<{ field: string; before: unknown; after: unknown }>;
+      properties: Array<{ name: string; before: string | null; after: string | null }>;
+    }>;
+  };
+  connections: {
+    added: Array<{ signal: string; from: string; to: string; method: string }>;
+    removed: Array<{ signal: string; from: string; to: string; method: string }>;
+  };
+  resources: { added: string[]; removed: string[] };
+  summary: {
+    added: number;
+    removed: number;
+    changed: number;
+    connections_added: number;
+    connections_removed: number;
+    resources_added: number;
+    resources_removed: number;
+  };
+};
+
 export type GodotSceneIndex = {
   root: string;
   scenes: GodotScene[];

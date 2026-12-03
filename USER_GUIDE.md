@@ -805,6 +805,20 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Godot scene diff
+
+When a run changes a `.tscn` file, the file row in Task Canvas gets a **Scene**
+button. It compares the scene before the run (from the snapshot) with the current
+version and shows:
+
+- nodes added, removed and changed;
+- property changes such as `position` or `visible`;
+- signal connections added or removed;
+- external resources added or removed.
+
+This is a structural diff, not a replacement for opening the scene in Godot. Use it to
+catch accidental node deletion, duplicated signals or a moved root before accepting.
+
 ### Validation commands
 
 Project validation commands live in **Settings → Project profile** as label/command

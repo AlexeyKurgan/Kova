@@ -39,14 +39,7 @@ def _reference(value: str) -> dict[str, str]:
     return {}
 
 
-def parse_scene(path: Path, root: Path | None = None) -> dict[str, Any]:
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError as exc:
-        return {"path": str(path), "error": str(exc), "nodes": [], "connections": []}
-    relative = (
-        path.relative_to(root).as_posix() if root is not None and path.is_relative_to(root) else path.name
-    )
+def parse_text(text: str, relative: str = "scene.tscn") -> dict[str, Any]:
     scene: dict[str, Any] = {
         "path": relative,
         "format": 0,
@@ -132,6 +125,17 @@ def parse_scene(path: Path, root: Path | None = None) -> dict[str, Any]:
             if len(current_node["properties"]) < MAX_PROPS:
                 current_node["properties"][property_name] = value.strip()[:300]
     return scene
+
+
+def parse_scene(path: Path, root: Path | None = None) -> dict[str, Any]:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return {"path": str(path), "error": str(exc), "nodes": [], "connections": []}
+    relative = (
+        path.relative_to(root).as_posix() if root is not None and path.is_relative_to(root) else path.name
+    )
+    return parse_text(text, relative)
 
 
 def index_project(root: Path) -> dict[str, Any]:

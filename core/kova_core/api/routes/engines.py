@@ -16,7 +16,7 @@ from ...storage.assets import get_asset
 from ...storage.ledger import append_event
 from ..deps import require_hub
 from ...engines import adapters
-from ...engines import godot_scene
+from ...engines import godot_scene, godot_scene_diff
 from ...storage.projects import load_project
 from ...storage.tasks import get_task
 
@@ -64,6 +64,36 @@ def get_godot_scene(
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/godot/scenes/diff")
+def diff_godot_scene(
+    run_id: str,
+    path: str,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...agents.runner import get_run
+    from ...security.paths import resolve_inside
+
+    run = get_run(hub, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    snapshot_id = str(run.get("snapshot_id") or "")
+    if not snapshot_id:
+        raise HTTPException(status_code=400, detail="run has no snapshot")
+    relative = path.replace("\\", "/")
+    try:
+        before_path = resolve_inside(
+            hub, Path("snapshots") / snapshot_id / "tree" / relative
+        )
+        worktree = str(run.get("worktree_path") or "")
+        after_root = Path(worktree) if worktree and Path(worktree).is_dir() else hub.parent
+        after_path = resolve_inside(after_root, relative)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    before = before_path.read_text(encoding="utf-8", errors="replace") if before_path.is_file() else ""
+    after = after_path.read_text(encoding="utf-8", errors="replace") if after_path.is_file() else ""
+    return godot_scene_diff.diff_texts(before, after, relative)
 
 
 @router.get("/{engine}")

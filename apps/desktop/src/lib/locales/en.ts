@@ -3397,4 +3397,13 @@ export const EN: Record<string, string> = {
   "Запустить проверки": "Run checks",
   "Команды из профиля проекта. Результаты сохраняются в задаче.":
     "Commands from the project profile. Results are stored on the task.",
+
+  // Godot scene diff
+  "Сравнить дерево сцены": "Compare the scene tree",
+  "Добавлены": "Added",
+  "Удалены": "Removed",
+  "Изменены": "Changed",
+  "сигналов": "signals",
+  "Не удалось сравнить сцены": "Could not compare the scenes",
+  "Загружаю diff сцены…": "Loading the scene diff…",
 };

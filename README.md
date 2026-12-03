@@ -219,6 +219,8 @@ inside the app.
   packages and an explicit `npm audit` run.
 - **Validation commands** from the project profile are copied into a task, run from
   Task Canvas and stored with the task.
+- **Godot scene diff** shows added, removed and changed nodes, properties and signals
+  against the run snapshot.
 
 ### Project profile, packs and decisions
 
