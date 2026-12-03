@@ -20,7 +20,8 @@
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--bg-raised);
+  background: var(--bg-card);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
 }
 
 .settings-card.is-wide {
@@ -1233,7 +1234,7 @@ html[data-density="compact"] .settings-grid {
   padding: 6px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg-raised);
+  background: var(--bg-card);
 }
 
 .kh-project-tabs button {
@@ -1267,4 +1268,33 @@ html[data-density="compact"] .settings-grid {
 .kh-safety-tools {
   margin-top: 14px;
   max-width: 980px;
+}
+
+.kh-safety-tools .settings-card {
+  gap: 9px;
+  padding: 11px;
+  border-color: var(--kh-border);
+  border-radius: 9px;
+  background: var(--kh-bg-raised);
+  box-shadow: none;
+}
+
+.kh-safety-tools .settings-card-head b {
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.84);
+  font-weight: 500;
+}
+
+.kh-safety-tools .settings-card-head small {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.68);
+}
+
+.kh-safety-tools .settings-icon {
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(224, 164, 92, 0.24);
+  border-radius: 8px;
+  background: rgba(224, 164, 92, 0.06);
+  color: var(--kh-gold-muted);
 }
