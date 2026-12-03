@@ -10,7 +10,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import architecture, code_graph, pack_library, project_profile, quality_gate
+from . import (
+    architecture,
+    code_graph,
+    dependency_policy,
+    pack_library,
+    project_profile,
+    quality_gate,
+)
 from .domain.enums import TaskStatus
 from .storage.tasks import list_tasks
 
@@ -50,6 +57,17 @@ def _status(*values: str) -> str:
 
 
 def _dependency_health(root: Path) -> dict[str, Any]:
+    if (root / "package.json").is_file():
+        report = dependency_policy.analyze(root)
+        return {
+            "status": report["status"],
+            "manifests": ["package.json"],
+            "lockfiles": [report["lockfile"]] if report.get("lockfile") else [],
+            "missing_lockfile": report["missing_lockfile"],
+            "package": report["counts"],
+            "risk_count": report["risk_count"],
+            "audit": "not run",
+        }
     manifests = [
         path.name
         for path in root.iterdir()
@@ -213,6 +231,8 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         )
     if dependencies["missing_lockfile"]:
         actions.append({"code": "lockfile", "count": 0})
+    if dependencies.get("risk_count"):
+        actions.append({"code": "dependency_risks", "count": dependencies["risk_count"]})
     if tests["status"] != "ok":
         actions.append({"code": "tests", "count": 0})
     if docs["status"] != "ok":

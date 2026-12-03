@@ -264,6 +264,11 @@ def _prompt_for(
             rules = architecture.context_text(hub)
             if rules:
                 text = text + chr(10) * 2 + rules
+            from .. import dependency_policy
+
+            deps = dependency_policy.context_text(hub.parent)
+            if deps:
+                text = text + chr(10) * 2 + deps
         log = decisions.context_text(hub)
         if log:
             text = text + chr(10) * 2 + log

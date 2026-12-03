@@ -805,6 +805,19 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Dependencies
+
+**Settings → Dependencies** reads `package.json` and installed package metadata:
+
+- production and dev counts;
+- lockfile presence;
+- license status: permissive, copyleft or unknown;
+- production packages that are not found in the source text;
+- an explicit **npm audit** button (network, only when you press it).
+
+Kova does not install packages, edit `package.json` or run audit automatically.
+A missing lockfile and every risk lower the project health score.
+
 ### Changed outside Kova
 
 The Files screen compares the project with the local index and shows a banner when

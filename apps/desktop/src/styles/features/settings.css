@@ -984,3 +984,118 @@ html[data-density="compact"] .settings-grid {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Dependencies */
+.dependency-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.dependency-summary .is-attention {
+  color: var(--warning-text);
+}
+
+.dependency-summary .is-ok {
+  color: var(--success);
+}
+
+.dependency-risks {
+  display: flex;
+  max-height: 220px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.dependency-risk {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.5fr) minmax(90px, 0.7fr) minmax(0, 1.8fr);
+  gap: 7px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.dependency-risk b {
+  color: var(--warning-text);
+}
+
+.dependency-risk code {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-risk span {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-table {
+  display: flex;
+  max-height: 320px;
+  flex-direction: column;
+  gap: 1px;
+  overflow: auto;
+}
+
+.dependency-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) 70px 38px minmax(100px, 1fr) 80px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.dependency-row:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.dependency-row code {
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-row span {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dependency-license.is-attention,
+.dependency-license.is-review,
+.dependency-license.is-unknown {
+  color: var(--warning-text);
+}
+
+.dependency-license.is-ok {
+  color: var(--success);
+}
+
+.dependency-audit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 7px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.dependency-audit.is-error {
+  border-color: rgba(var(--danger-rgb), 0.4);
+  color: var(--danger);
+}

@@ -1472,6 +1472,21 @@ export async function setPackEnabled(
   );
 }
 
+export async function getDependencies(): Promise<
+  import("./types").DependencyReport
+> {
+  return request<import("./types").DependencyReport>("/dependencies");
+}
+
+export async function auditDependencies(): Promise<
+  import("./types").DependencyAudit
+> {
+  return request<import("./types").DependencyAudit>("/dependencies/audit", {
+    method: "POST",
+    body: JSON.stringify({ timeout: 60 }),
+  });
+}
+
 export async function getExternalChanges(): Promise<
   import("./types").ExternalChanges
 > {

@@ -215,6 +215,8 @@ inside the app.
   checks the import graph and shows violations.
 - **Changed outside Kova** in Files: added, modified and deleted files are detected
   against the project index; one click refreshes the index.
+- **Dependencies** in Settings: licenses, missing lockfile, unused production
+  packages and an explicit `npm audit` run.
 
 ### Project profile, packs and decisions
 

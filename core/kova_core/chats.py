@@ -800,9 +800,13 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
     decision_text = decisions.context_text(hub, max_chars=2400)
     graph_text = ""
     architecture_text = ""
+    dependency_text = ""
     if (hub.parent / "package.json").is_file():
+        from . import dependency_policy
+
         graph_text = code_graph.context_text(hub.parent, max_chars=2200)
         architecture_text = architecture.context_text(hub, max_chars=1800)
+        dependency_text = dependency_policy.context_text(hub.parent, max_chars=1800)
     context = (
         _task_context(hub, chat)
         + nl * 2
@@ -811,6 +815,7 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         + (nl * 2 + pack_text if pack_text else "")
         + (nl * 2 + graph_text if graph_text else "")
         + (nl * 2 + architecture_text if architecture_text else "")
+        + (nl * 2 + dependency_text if dependency_text else "")
         + (nl * 2 + handoff_text if handoff_text else "")
         + (nl * 2 + decision_text if decision_text else "")
         + (nl * 2 + materials if materials else "")

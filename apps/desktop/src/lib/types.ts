@@ -850,6 +850,39 @@ export type ExternalChanges = {
   counts: { added: number; modified: number; deleted: number };
 };
 
+export type DependencyRow = {
+  name: string;
+  declared: string;
+  installed: boolean;
+  version: string;
+  license: string;
+  license_status: string;
+  dev: boolean;
+  used: boolean | null;
+};
+
+export type DependencyReport = {
+  enabled: boolean;
+  status: string;
+  reason?: string;
+  manifest: string;
+  lockfile: string;
+  missing_lockfile: boolean;
+  counts: { production: number; dev: number; installed: number };
+  dependencies: DependencyRow[];
+  risks: Array<{ kind: string; name: string; message: string }>;
+  risk_count: number;
+  audit: string;
+};
+
+export type DependencyAudit = {
+  ok: boolean;
+  error?: string;
+  exit_code?: number;
+  total?: number;
+  vulnerabilities?: Record<string, number>;
+};
+
 export type ArchitectureRules = {
   version: number;
   layers: Record<string, string[]>;

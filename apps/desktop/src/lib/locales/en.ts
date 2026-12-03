@@ -3346,6 +3346,8 @@ export const EN: Record<string, string> = {
     "Check failed or interrupted runs: {count}",
   "Исправь нарушения архитектуры: {count}":
     "Fix architecture violations: {count}",
+  "Разбери риски зависимостей: {count}":
+    "Review dependency risks: {count}",
 
   // Architecture
   "Не удалось загрузить архитектуру": "Could not load the architecture rules",
@@ -3365,4 +3367,20 @@ export const EN: Record<string, string> = {
   "Изменено вне Kova: {count}": "Changed outside Kova: {count}",
   "Индекс проекта обновлён.": "The project index is updated.",
   "Не удалось обновить индекс": "Could not update the index",
+
+  // Dependencies
+  "Не удалось прочитать зависимости": "Could not read the dependencies",
+  "Не удалось запустить npm audit": "Could not run npm audit",
+  "Читаю package.json…": "Reading package.json…",
+  "package.json не найден": "package.json not found",
+  "Лицензии, lockfile и подозрительные пакеты. Без установки и сети.":
+    "Licenses, lockfile and suspicious packages. No install and no network.",
+  "Lockfile": "Lockfile",
+  "Риски": "Risks",
+  "Замечаний нет.": "No findings.",
+  "используется": "used",
+  "Уязвимости": "Vulnerabilities",
+  "npm audit не выполнен": "npm audit did not run",
+  "Не используется": "Not used",
+  "Неизвестно": "Unknown",
 };

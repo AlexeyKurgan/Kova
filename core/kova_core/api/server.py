@@ -16,6 +16,7 @@ from .routes import (
     chats,
     code_graph,
     decisions,
+    dependencies,
     doctor,
     engines,
     files,
@@ -129,6 +130,7 @@ def create_app() -> FastAPI:
     app.include_router(changes.router)
     app.include_router(code_graph.router)
     app.include_router(decisions.router)
+    app.include_router(dependencies.router)
     app.include_router(handoff.router)
     app.include_router(files.router)
 
