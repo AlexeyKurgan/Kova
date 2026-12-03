@@ -6,6 +6,7 @@ be shown in the UI or injected into a new session.
 """
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -16,10 +17,42 @@ from .storage.projects import load_project
 from .storage.tasks import list_tasks
 
 ACTIVE = {TaskStatus.draft, TaskStatus.ready, TaskStatus.working, TaskStatus.review}
+LAST_VISIT_FILE = "last_visit.json"
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).astimezone().isoformat(timespec="microseconds")
+
+
+def _last_seen(hub: Path) -> str:
+    path = hub / "memory" / LAST_VISIT_FILE
+    if not path.is_file():
+        return ""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    return str((payload or {}).get("last_seen_at") or "")
+
+
+def mark_seen(hub: Path) -> dict[str, Any]:
+    path = hub / "memory" / LAST_VISIT_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stamp = _now()
+    path.write_text(
+        json.dumps({"last_seen_at": stamp}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {"last_seen_at": stamp}
+
+
+def _after(value: str, since: str) -> bool:
+    if not value or not since:
+        return False
+    try:
+        return datetime.fromisoformat(value) > datetime.fromisoformat(since)
+    except ValueError:
+        return False
 
 
 def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[str, Any]:
@@ -38,6 +71,34 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
         for run in runs
         if str(run.get("status") or "") in {"failed", "interrupted", "cancelled"}
     ]
+    last_seen = _last_seen(hub)
+    changed_tasks = (
+        [
+            task
+            for task in list_tasks(hub)
+            if last_seen and task.updated_at > datetime.fromisoformat(last_seen)
+        ]
+        if last_seen
+        else []
+    )
+    changed_runs = (
+        [
+            run
+            for run in runs
+            if last_seen and _after(str(run.get("finished_at") or ""), last_seen)
+        ]
+        if last_seen
+        else []
+    )
+    changed_decisions = (
+        [
+            row
+            for row in decisions_rows
+            if last_seen and _after(str(row.get("date") or ""), last_seen)
+        ]
+        if last_seen
+        else []
+    )
     open_rows = [
         {
             "id": task.id,
@@ -85,6 +146,13 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
         )
     if packs:
         blocks.append("Packs: " + ", ".join(row["name"] for row in packs))
+    if last_seen:
+        since = (
+            f"Since last visit ({last_seen}): "
+            f"{len(changed_tasks)} tasks, {len(changed_runs)} runs, "
+            f"{len(changed_decisions)} decisions changed."
+        )
+        blocks.append("\n## " + since)
     if open_rows:
         blocks.append("\n## Open tasks")
         for row in open_rows:
@@ -151,6 +219,14 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
         ],
         "decisions": decisions_rows,
         "next_steps": next_steps[:3],
+        "since_last_visit": {
+            "last_seen_at": last_seen,
+            "tasks_changed": len(changed_tasks),
+            "runs_finished": len(changed_runs),
+            "decisions_added": len(changed_decisions),
+            "task_titles": [task.title for task in changed_tasks[:10]],
+            "run_titles": [run.get("task_title") for run in changed_runs[:10]],
+        },
         "text": text,
     }
 

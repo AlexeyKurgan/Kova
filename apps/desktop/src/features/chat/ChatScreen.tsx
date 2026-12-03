@@ -80,6 +80,7 @@ import { taskModule } from "../../lib/taskMeta";
 import { STARTER_CRITERIA } from "../../lib/taskCriteria";
 import { SLASH_COMMANDS } from "../../lib/chatCommands";
 import DecisionModal from "../../components/DecisionModal";
+import { getHandoff, markHandoffSeen } from "../../lib/coreClient";
 import { t, tp } from "../../lib/i18n";
 import type { KovaAvatarState } from "../../components/KovaAvatar";
 import type { ChatPreferences } from "../../lib/chatPreferences";
@@ -1453,9 +1454,19 @@ ${t(prompt)}` : t(prompt)));
       return;
     }
     if (id === "resume") {
-      insertPrompt(
-        "Напомни, где мы остановились: какие задачи открыты, что ждёт Review, какие решения приняты и какие три шага дальше. Опирайся только на контекст проекта.",
-      );
+      void (async () => {
+        try {
+          const report = await getHandoff();
+          insertPrompt(
+            `Вот фактическое состояние проекта:\n\n${report.text}\n\nСформулируй: где мы остановились, что изменилось с прошлого визита, какие задачи открыты и какие три шага дальше. Не выдумывай факты.`,
+          );
+          await markHandoffSeen();
+        } catch {
+          insertPrompt(
+            "Напомни, где мы остановились: какие задачи открыты, что ждёт Review, какие решения приняты и какие три шага дальше. Опирайся только на контекст проекта.",
+          );
+        }
+      })();
     }
   };
 

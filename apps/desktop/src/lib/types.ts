@@ -884,6 +884,48 @@ export type GodotSceneIndex = {
   truncated: boolean;
 };
 
+export type HandoffReport = {
+  generated_at: string;
+  project: {
+    name: string;
+    engine: string;
+    kind: string;
+    summary: string;
+    stack: Record<string, string>;
+    packs: string[];
+  };
+  counts: {
+    open_tasks: number;
+    review_tasks: number;
+    failed_runs: number;
+    done_tasks: number;
+    decisions: number;
+  };
+  open_tasks: Array<{
+    id: string;
+    title: string;
+    status: string;
+    module: string;
+    next_step: string;
+    criteria: { done: number; total: number };
+  }>;
+  review_tasks: Array<{ id: string; title: string }>;
+  recent_done: Array<{ id: string; title: string; updated_at: string }>;
+  recent_runs: Array<Record<string, unknown>>;
+  failures: Array<Record<string, unknown>>;
+  decisions: ProjectDecision[];
+  next_steps: string[];
+  since_last_visit: {
+    last_seen_at: string;
+    tasks_changed: number;
+    runs_finished: number;
+    decisions_added: number;
+    task_titles: string[];
+    run_titles: string[];
+  };
+  text: string;
+};
+
 export type ProjectDecision = {
   date: string;
   title: string;

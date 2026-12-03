@@ -1617,6 +1617,14 @@ export async function checkArchitecture(): Promise<
   return request<import("./types").ArchitectureCheck>("/architecture/check");
 }
 
+export async function getHandoff(): Promise<import("./types").HandoffReport> {
+  return request<import("./types").HandoffReport>("/handoff");
+}
+
+export async function markHandoffSeen(): Promise<{ last_seen_at: string }> {
+  return request("/handoff/seen", { method: "POST" });
+}
+
 export async function getDecisions(): Promise<{
   path: string;
   exists: boolean;

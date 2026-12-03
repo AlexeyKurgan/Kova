@@ -65,3 +65,10 @@ def test_handoff_answers_where_we_stopped(tmp_path: Path, monkeypatch) -> None:
     assert "Recent decisions" in body["text"]
     assert "Use Postgres" in body["text"]
     assert "Next three steps" in body["text"]
+    seen = client.post("/handoff/seen")
+    assert seen.status_code == 200
+    assert seen.json()["last_seen_at"]
+    after = client.get("/handoff").json()
+    assert after["since_last_visit"]["last_seen_at"]
+    assert after["since_last_visit"]["tasks_changed"] == 0
+    assert "Since last visit" in after["text"]

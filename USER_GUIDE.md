@@ -860,6 +860,15 @@ simply has no check for it.
 Kova does not install packages, edit `package.json` or run audit automatically.
 A missing lockfile and every risk lower the project health score.
 
+### Where we stopped
+
+`/resume` in chat builds a factual digest of the project: open tasks, Review queue,
+recent failures, decisions and the next three steps. It also shows what changed since
+the last visit and marks the digest as seen, so the next resume starts from the new
+point.
+
+The same data is available at `GET /handoff` and is injected into chat context.
+
 ### Changed outside Kova
 
 The Files screen compares the project with the local index and shows a banner when
