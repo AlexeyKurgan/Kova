@@ -1051,6 +1051,16 @@ export const EN: Record<string, string> = {
   "24 часа": "24 hours",
   "7 дней": "7 days",
   "30 дней": "30 days",
+  "1 час": "1 hour",
+  "Расход по времени": "Usage over time",
+  "Токены Kova по времени последнего обновления чатов и запусков.":
+    "Kova tokens by the last update time of chats and runs.",
+  "OpenCode · локальная база": "OpenCode · local database",
+  "Квоты OpenCode": "OpenCode quotas",
+  "Квоты из локальных файлов OpenCode. Остаток подписки зависит от аккаунта.":
+    "Quotas from local OpenCode files. Remaining subscription depends on the account.",
+  "CLI не отдаёт остаток подписки. Показан только локальный расход.":
+    "The CLI does not expose the remaining subscription. Only local usage is shown.",
   Год: "Year",
   "Поиск не сработал": "Search failed",
 

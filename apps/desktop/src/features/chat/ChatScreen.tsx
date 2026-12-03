@@ -677,7 +677,11 @@ ${seed.text}` : seed.text));
       ? catalogModel.efforts
       : fallbackEfforts(chat?.provider_id)),
   ];
-  const currentProvider = providers.find((item) => item.id === chat?.provider_id) ?? null;
+  const currentProvider =
+    providers.find((item) => item.id === chat?.provider_id) ??
+    providers.find((item) => item.id === defaultProvider) ??
+    providers[0] ??
+    null;
   const safety = chatSafety(
     currentProvider,
     chat?.external_paths?.length ?? 0,

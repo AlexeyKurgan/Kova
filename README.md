@@ -33,6 +33,7 @@
 - [Why Kova](#why-kova)
 - [User Guide](USER_GUIDE.md)
 - [A quick look](#a-quick-look)
+- [The Kova cycle](#the-kova-cycle)
 - [Install](#install)
 - [Your first project](#your-first-project)
 - [Core ideas](#core-ideas)
@@ -48,7 +49,7 @@
 ## Why Kova
 
 Most AI tools are a chat box with a file picker. Kova is a **control room for a
-real game project**:
+real game project or web project**:
 
 - the project stays a normal folder on your disk;
 - every task has a goal, acceptance criteria and a review step;
@@ -71,6 +72,18 @@ keeps context and refuses to silently overwrite your files.
     <td width="50%"><img src="media/screenshots/docs.png" alt="Kova documentation and videos"/><br/><sub><b>Docs</b> — 30 topics and 22 silent walkthrough videos.</sub></td>
   </tr>
 </table>
+
+## The Kova cycle
+
+[![The Kova cycle: idea, Grill Me, blueprint, tasks, isolated run, review, ship](media/kova-cycle.gif)](media/kova-cycle.gif)
+
+*A full loop: you describe the project, Kova interviews you, writes the brief and
+feature map, creates the first tasks, runs an agent in an isolated copy, and waits
+for a human decision before the change ships.*
+
+The [interactive version](media/kova-cycle.html) is a self-contained HTML page
+with the same animation. Open it locally in a browser, or publish it with GitHub
+Pages if you want a live link.
 
 ## Install
 
@@ -99,7 +112,7 @@ compare the SHA256 with the same release manifest.
 ## Your first project
 
 1. **Create a project** or open an existing folder.
-2. Pick the engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker, Web or
+2. Pick the engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker (BETA), Web or
    **No engine**.
 3. Open **Agents** and connect one AI provider: a CLI, an API key, a local
    endpoint or Clipboard mode.
@@ -171,6 +184,10 @@ inside the app.
 - **Import a skill** — `/skill-import <url>` previews a public `SKILL.md` or
   skill page, shows the detected license, and saves it after confirmation. The
   downloaded text is never executed.
+- **Limits** — the badge shows Kova usage for 1 hour, today and 30 days,
+  project budget, provider rate-limit headers, and OpenCode local usage/quota
+  snapshots. Remaining subscription limits are shown only when the provider
+  exposes them locally or via an API.
 - **Skills** — pick one or several, see chips and an approximate token cost.
 - **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/research`,
   `/skill-import`, `/plan`, `/summary`, `/review`, `/model`, `/task`, `/help`.

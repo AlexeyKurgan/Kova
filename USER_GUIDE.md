@@ -171,6 +171,10 @@ The Home composer also supports:
   `KOVA_BROWSER_ALLOW_HOSTS` to restrict navigation to specific domains.
 ![Browser research](media/browser-research.gif)
 
+- **Limits** — open **Лимиты** in a chat header for Kova usage in the last hour,
+  today and 30 days, project budget, provider rate-limit headers, and OpenCode
+  local usage/quota snapshots. Subscription remaining is shown only when the
+  provider exposes it locally or via an API.
 - **Model and effort selection**.
 
 ## 6. Projects and covers

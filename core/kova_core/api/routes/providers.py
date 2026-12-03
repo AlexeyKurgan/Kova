@@ -8,18 +8,20 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from ...agents.api_provider import last_limits
+from ...agents.usage import token_total, usage_summary
 from ...agents.capabilities import clear_capabilities, get_capabilities, probe_provider
 from ...agents.model_catalog import catalog_for_provider
+from ... import opencode_usage
 from ...agents.providers import (
     PRESETS,
     catalog as provider_catalog,
+    default_provider_id,
     delete_provider,
     discover_models,
     get_provider,
     list_providers,
     update_provider,
 )
-from ...agents.usage import usage_summary
 from ...chats import list_chats
 from ...project_readiness import provider_setup_hint
 from ...security.secrets import get_secret
@@ -354,6 +356,53 @@ def _remote_limits(provider: dict) -> dict | None:
     return None
 
 
+def _usage_windows(hub: Path, provider_id: str, chats: list[dict]) -> dict:
+    from datetime import datetime, timedelta
+
+    now = datetime.now().astimezone()
+    hour_start = now - timedelta(hours=1)
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    month_start = day_start - timedelta(days=29)
+    windows = {
+        "hour": {"tokens": 0, "chats": 0, "runs": 0},
+        "day": {"tokens": 0, "chats": 0, "runs": 0},
+        "month": {"tokens": 0, "chats": 0, "runs": 0},
+    }
+
+    def add(value: datetime, tokens: int, kind: str) -> None:
+        for key, start in (("hour", hour_start), ("day", day_start), ("month", month_start)):
+            if value >= start:
+                windows[key]["tokens"] += tokens
+                windows[key][kind] += 1
+
+    for chat in chats:
+        raw = str(chat.get("updated_at") or chat.get("created_at") or "")
+        try:
+            moment = datetime.fromisoformat(raw)
+        except ValueError:
+            continue
+        if moment.tzinfo is None:
+            moment = moment.astimezone()
+        add(moment, int(chat.get("used_tokens") or 0), "chats")
+    try:
+        from ...agents.runner import list_runs_raw
+
+        for run in list_runs_raw(hub):
+            if str(run.get("provider_id") or "") != provider_id:
+                continue
+            raw = str(run.get("finished_at") or run.get("started_at") or run.get("created_at") or "")
+            try:
+                moment = datetime.fromisoformat(raw)
+            except ValueError:
+                continue
+            if moment.tzinfo is None:
+                moment = moment.astimezone()
+            add(moment, int(token_total(run.get("usage")) or 0), "runs")
+    except Exception:
+        pass
+    return windows
+
+
 @router.get("/{provider_id}/limits")
 def provider_limits_route(
     provider_id: str,
@@ -369,7 +418,13 @@ def provider_limits_route(
         (row for row in usage.get("providers", []) if row.get("id") == provider_id),
         None,
     )
-    chats = [row for row in list_chats(hub) if row.get("provider_id") == provider_id]
+    default_id = default_provider_id()
+    chats = [
+        row
+        for row in list_chats(hub)
+        if row.get("provider_id") == provider_id
+        or (not row.get("provider_id") and provider_id == default_id)
+    ]
     chat_tokens = sum(int(row.get("used_tokens") or 0) for row in chats)
     run_tokens = int((run_row or {}).get("used") or 0)
     local_tokens = chat_tokens + run_tokens
@@ -399,6 +454,13 @@ def provider_limits_route(
             "exhausted": bool(budget > 0 and project_used >= budget),
         },
         "remote": _remote_limits(provider),
+        "windows": _usage_windows(hub, provider_id, chats),
+        "opencode": (
+            opencode_usage.usage_summary()
+            if provider_id.startswith("opencode")
+            else {"available": False}
+        ),
+        "quotas": opencode_usage.quota_snapshots() if provider_id.startswith("opencode") else [],
         "links": links,
         "note": note,
     }

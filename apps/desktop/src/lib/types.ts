@@ -126,6 +126,35 @@ export type ProviderLimits = {
     remaining: number | null;
     exhausted: boolean;
   };
+  windows?: {
+    hour: { tokens: number; chats: number; runs: number };
+    day: { tokens: number; chats: number; runs: number };
+    month: { tokens: number; chats: number; runs: number };
+  };
+  opencode?: {
+    available: boolean;
+    path?: string;
+    windows?: {
+      hour: { tokens: number; cost: number; messages: number };
+      day: { tokens: number; cost: number; messages: number };
+      month: { tokens: number; cost: number; messages: number };
+    };
+    providers?: Array<{
+      id: string;
+      tokens: number;
+      cost: number;
+      messages: number;
+      models: string[];
+    }>;
+    updated_at?: string;
+    note?: string;
+  };
+  quotas?: Array<{
+    source: string;
+    label: string;
+    used: number;
+    reset?: string | number;
+  }>;
   remote: {
     kind: string;
     label?: string;

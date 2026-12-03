@@ -1343,6 +1343,8 @@ def send_message(
         if chat.get("status") == "running":
             raise RuntimeError("чат уже отвечает")
         provider = get_provider(str(chat.get("provider_id") or ""))
+        if provider is not None and not str(chat.get("provider_id") or "").strip():
+            chat["provider_id"] = str(provider.get("id") or "")
         saved = save_attachments(hub, chat_id, attachments or [])
         content = text.strip()
         if RESEARCH_RE.match(content):
