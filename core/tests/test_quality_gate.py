@@ -113,6 +113,58 @@ def test_unrequested_deletions_and_split_task(tmp_path: Path) -> None:
     }
 
 
+def test_unity_meta_checks(tmp_path: Path) -> None:
+    from kova_core.domain.enums import Engine
+    from kova_core.domain.project import Project
+    from kova_core.storage.projects import save_project
+
+    root = tmp_path / "unity"
+    (root / "Assets" / "Kova").mkdir(parents=True)
+    (root / "Assets" / "Kova" / "hero.fbx").write_bytes(b"fbx")
+    hub = root / ".hub"
+    hub.mkdir()
+    save_project(hub, Project(name="Unity", engine=Engine.unity))
+    task = Task(title="Hero import", allowed_paths=["Assets/"])
+    changes = [
+        {
+            "path": "Assets/Kova/hero.fbx",
+            "status": "added",
+            "size": 3,
+            "additions": 0,
+            "deletions": 0,
+        }
+    ]
+    missing = quality_gate.build_run_report(
+        hub, task, {"id": "run_meta", "task_id": task.id, "changes": changes}
+    )
+    assert "unity_meta_missing" in {
+        item["kind"] for item in missing["violations"]
+    }
+    (root / "Assets" / "Kova" / "hero.fbx.meta").write_text("meta", encoding="utf-8")
+    ok = quality_gate.build_run_report(
+        hub, task, {"id": "run_meta", "task_id": task.id, "changes": changes}
+    )
+    assert "unity_meta_missing" not in {
+        item["kind"] for item in ok["violations"]
+    }
+    meta_change = [
+        {
+            "path": "Assets/Kova/hero.fbx.meta",
+            "status": "deleted",
+            "size": 0,
+            "previous_size": 4,
+            "additions": 0,
+            "deletions": 1,
+        }
+    ]
+    orphan = quality_gate.build_run_report(
+        hub, task, {"id": "run_meta", "task_id": task.id, "changes": meta_change}
+    )
+    assert "unity_meta_orphan" in {
+        item["kind"] for item in orphan["violations"]
+    }
+
+
 def test_rules_roundtrip_and_prompt_context(tmp_path: Path) -> None:
     root = tmp_path / "project"
     root.mkdir()

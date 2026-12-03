@@ -1033,7 +1033,8 @@ Unity and Unreal bridges are marked **BETA** in Packages and in the engine statu
 They are **read-only**:
 
 - **Unity:** installs `Assets/Kova/Editor/KovaBridge.cs` and can return project info,
-  a scene tree and a prefab tree through Unity batchmode.
+  a scene tree and a prefab tree through Unity batchmode. Quality Gate also flags an
+  asset without a `.meta` file and a `.meta` whose asset was deleted.
 - **Unreal:** installs `Content/Python/kova_bridge.py` and can return project info,
   level actors and the `/Game` asset registry through UnrealEditor-Cmd.
 

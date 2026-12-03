@@ -3135,6 +3135,8 @@ export const EN: Record<string, string> = {
   "Удаление, которого не было в задаче": "Deletion that was not in the task",
   "Задача слишком большая — разбей её": "The task is too large — split it",
   "Нарушение архитектуры": "Architecture violation",
+  "У ассета Unity нет .meta": "Unity asset has no .meta file",
+  "Удалён .meta, но ассет остался": ".meta was deleted but the asset remains",
 
   // Roles
   "Роль": "Role",

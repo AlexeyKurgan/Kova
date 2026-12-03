@@ -609,6 +609,14 @@ def build_run_report(
         "чистк",
     )
     allows_removal = any(word in task_text for word in removal_words)
+    unity_project = False
+    try:
+        from .domain.enums import Engine
+        from .storage.projects import load_project
+
+        unity_project = load_project(hub).engine == Engine.unity
+    except (OSError, ValueError):
+        unity_project = False
     change_paths = [str(row.get("path") or "") for row in rows if row.get("path")]
     duplicate_groups = _duplicate_map(scan_root, change_paths)
     duplicate_of: dict[str, str] = {}
@@ -676,6 +684,25 @@ def build_run_report(
             entry_violations.append({"kind": "naming", "severity": "attention", "message": naming})
         if duplicate:
             entry_violations.append({"kind": "duplicate", "severity": "attention", "message": f"duplicate of {duplicate}"})
+        if unity_project and path.startswith("Assets/"):
+            if path.endswith(".meta"):
+                asset_path = path[:-5]
+                if row.get("status") == "deleted" and (scan_root / asset_path).is_file():
+                    entry_violations.append(
+                        {
+                            "kind": "unity_meta_orphan",
+                            "severity": "attention",
+                            "message": "the .meta file was deleted but the asset still exists",
+                        }
+                    )
+            elif row.get("status") != "deleted" and not (scan_root / f"{path}.meta").is_file():
+                entry_violations.append(
+                    {
+                        "kind": "unity_meta_missing",
+                        "severity": "attention",
+                        "message": "the Unity asset has no .meta file",
+                    }
+                )
         if row.get("status") == "deleted" and not allows_removal:
             entry_violations.append(
                 {

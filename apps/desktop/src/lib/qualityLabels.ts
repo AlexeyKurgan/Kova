@@ -23,6 +23,8 @@ const LABELS: Record<string, string> = {
   unrequested_deletion: "Удаление, которого не было в задаче",
   split_task: "Задача слишком большая — разбей её",
   architecture: "Нарушение архитектуры",
+  unity_meta_missing: "У ассета Unity нет .meta",
+  unity_meta_orphan: "Удалён .meta, но ассет остался",
   secret: "Возможный секрет",
 };
 
