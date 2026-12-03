@@ -3429,4 +3429,26 @@ export const EN: Record<string, string> = {
   "Workflow из паков": "Workflows from packs",
   "Выбери рецепты включённых паков. Kova создаст workflow с шагами.":
     "Pick recipes from enabled packs. Kova creates a workflow with steps.",
+
+  // Unity bridge
+  "Не удалось открыть Unity bridge": "Could not open the Unity bridge",
+  "Не удалось установить Unity bridge": "Could not install the Unity bridge",
+  "Unity bridge не ответил": "The Unity bridge did not respond",
+  "Мост только читает проект. Сцены и prefab'ы проверяй в Unity Editor.":
+    "The bridge only reads the project. Verify scenes and prefabs in the Unity Editor.",
+  "Проверяю мост…": "Checking the bridge…",
+  "Устанавливаю…": "Installing…",
+  "Установить мост": "Install bridge",
+  "Читаю…": "Reading…",
+  "Инфо проекта": "Project info",
+  "Путь к сцене или prefab": "Scene or prefab path",
+  "Дерево сцены": "Scene tree",
+  "Дерево prefab": "Prefab tree",
+  "Не удалось открыть Unreal bridge": "Could not open the Unreal bridge",
+  "Не удалось установить Unreal bridge": "Could not install the Unreal bridge",
+  "Unreal bridge не ответил": "The Unreal bridge did not respond",
+  "Мост только читает уровень и ассеты. Blueprints и уровни проверяй в Unreal Editor.":
+    "The bridge only reads the level and assets. Verify Blueprints and levels in the Unreal Editor.",
+  "Акторы уровня": "Level actors",
+  "Ассеты /Game": "Assets /Game",
 };

@@ -822,6 +822,23 @@ export type GodotScene = {
   instanced_scenes: string[];
 };
 
+export type UnityBridgeStatus = {
+  beta: boolean;
+  bridge_version: string;
+  installed: boolean;
+  path: string;
+  message: string;
+};
+
+export type UnityBridgeResult = {
+  ok: boolean;
+  beta: boolean;
+  command: string;
+  duration_ms: number;
+  data: unknown;
+  log_tail: string;
+};
+
 export type GodotSceneDiff = {
   path: string;
   nodes: {

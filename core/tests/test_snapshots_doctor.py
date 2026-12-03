@@ -63,6 +63,20 @@ def test_doctor_reports_environment(tmp_path: Path, monkeypatch) -> None:
     assert "Blender" in checks
 
 
+def test_doctor_reports_beta_bridge_for_unity(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "unity"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game), "engine": "unity"})
+    installed = client.post("/engines/unity/bridge/install")
+    assert installed.status_code == 200
+    checks = {item["name"]: item for item in client.get("/doctor").json()}
+    bridge = checks["Unity bridge (BETA)"]
+    assert bridge["details"]["beta"] is True
+    assert bridge["details"]["bridge_installed"] is True
+    assert bridge["status"] in {"passed", "warning"}
+
+
 def test_doctor_reports_english_display_fields(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     game = tmp_path / "game"

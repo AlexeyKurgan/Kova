@@ -1455,6 +1455,61 @@ export async function getGodotScenes(): Promise<import("./types").GodotSceneInde
   return request<import("./types").GodotSceneIndex>("/engines/godot/scenes");
 }
 
+export async function getUnityBridge(): Promise<
+  import("./types").UnityBridgeStatus
+> {
+  return request<import("./types").UnityBridgeStatus>("/engines/unity/bridge");
+}
+
+export async function installUnityBridge(): Promise<{
+  ok: boolean;
+  path: string;
+  version: string;
+  message: string;
+}> {
+  return request("/engines/unity/bridge/install", { method: "POST" });
+}
+
+export async function getUnrealBridge(): Promise<
+  import("./types").UnityBridgeStatus
+> {
+  return request<import("./types").UnityBridgeStatus>("/engines/unreal/bridge");
+}
+
+export async function installUnrealBridge(): Promise<{
+  ok: boolean;
+  path: string;
+  version: string;
+  message: string;
+}> {
+  return request("/engines/unreal/bridge/install", { method: "POST" });
+}
+
+export async function runUnrealBridge(
+  command: "project_info" | "level_actors" | "assets",
+): Promise<import("./types").UnityBridgeResult> {
+  return request<import("./types").UnityBridgeResult>(
+    `/engines/unreal/bridge/${command}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ timeout: 180 }),
+    },
+  );
+}
+
+export async function runUnityBridge(
+  command: "project" | "scene" | "prefab",
+  path = "",
+): Promise<import("./types").UnityBridgeResult> {
+  return request<import("./types").UnityBridgeResult>(
+    `/engines/unity/bridge/${command}`,
+    {
+      method: "POST",
+      body: JSON.stringify({ path, timeout: 180 }),
+    },
+  );
+}
+
 export async function getGodotSceneDiff(
   runId: string,
   path: string,

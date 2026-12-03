@@ -4,7 +4,7 @@ import socket
 from pathlib import Path
 
 from ..domain.check import CheckResult
-from ..domain.enums import CheckStatus
+from ..domain.enums import CheckStatus, Engine
 from ..i18n import tr
 from ..security.job import ProcessJail
 from ..security.secrets import secret_backend
@@ -84,6 +84,44 @@ def run_doctor(hub: Path) -> list[CheckResult]:
             {"engine": project.engine.value},
         )
     )
+
+    if project.engine in {Engine.unity, Engine.unreal}:
+        from ..integrations.engines import (
+            detect_engine,
+            unity_bridge,
+            unreal_bridge,
+        )
+
+        engine_info = detect_engine(project.engine, hub.parent)
+        bridge = unity_bridge if project.engine == Engine.unity else unreal_bridge
+        bridge_status = bridge.status(hub.parent)
+        if not engine_info.installed or not engine_info.project_detected:
+            status = CheckStatus.warning
+            message = engine_info.message or "движок или проект не найдены"
+            message_en = engine_info.message or "engine or project not found"
+        elif bridge_status["installed"]:
+            status = CheckStatus.passed
+            message = f"BETA-мост установлен, версия {bridge_status['bridge_version']}"
+            message_en = f"BETA bridge installed, version {bridge_status['bridge_version']}"
+        else:
+            status = CheckStatus.warning
+            message = "BETA-мост не установлен — доступен только файловый импорт"
+            message_en = "BETA bridge is not installed — only file import is available"
+        results.append(
+            _check(
+                f"{engine_info.name} bridge (BETA)",
+                f"{engine_info.name} bridge (BETA)",
+                status,
+                message,
+                message_en,
+                {
+                    "engine": project.engine.value,
+                    "bridge_installed": bridge_status["installed"],
+                    "bridge_version": bridge_status["bridge_version"],
+                    "beta": True,
+                },
+            )
+        )
 
     isolation = project.isolation.value
     isolation_messages = {

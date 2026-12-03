@@ -29,6 +29,15 @@ class ReimportRequest(BaseModel):
     timeout: int = 180
 
 
+class UnityBridgePathRequest(BaseModel):
+    path: str = ""
+    timeout: int = 180
+
+
+class BridgeRunRequest(BaseModel):
+    timeout: int = 180
+
+
 @router.get("")
 def list_engines(hub: Path = Depends(require_hub)) -> list[dict[str, object]]:
     return [
@@ -94,6 +103,100 @@ def diff_godot_scene(
     before = before_path.read_text(encoding="utf-8", errors="replace") if before_path.is_file() else ""
     after = after_path.read_text(encoding="utf-8", errors="replace") if after_path.is_file() else ""
     return godot_scene_diff.diff_texts(before, after, relative)
+
+
+@router.get("/unity/bridge")
+def unity_bridge_status(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...integrations.engines import unity_bridge
+
+    return unity_bridge.status(hub.parent)
+
+
+@router.post("/unity/bridge/install")
+def unity_bridge_install(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...integrations.engines import unity_bridge
+
+    return unity_bridge.ensure_bridge(hub.parent)
+
+
+@router.post("/unity/bridge/project")
+def unity_bridge_project(
+    payload: UnityBridgePathRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...integrations.engines import unity_bridge
+
+    try:
+        return unity_bridge.run_bridge(
+            hub.parent, "project_info", timeout=payload.timeout
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/unity/bridge/scene")
+def unity_bridge_scene(
+    payload: UnityBridgePathRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...integrations.engines import unity_bridge
+
+    if not payload.path.strip():
+        raise HTTPException(status_code=400, detail="scene path is empty")
+    try:
+        return unity_bridge.run_bridge(
+            hub.parent, "scene_tree", payload.path, timeout=payload.timeout
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/unity/bridge/prefab")
+def unity_bridge_prefab(
+    payload: UnityBridgePathRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...integrations.engines import unity_bridge
+
+    if not payload.path.strip():
+        raise HTTPException(status_code=400, detail="prefab path is empty")
+    try:
+        return unity_bridge.run_bridge(
+            hub.parent, "prefab_tree", payload.path, timeout=payload.timeout
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/unreal/bridge")
+def unreal_bridge_status(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...integrations.engines import unreal_bridge
+
+    return unreal_bridge.status(hub.parent)
+
+
+@router.post("/unreal/bridge/install")
+def unreal_bridge_install(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...integrations.engines import unreal_bridge
+
+    return unreal_bridge.ensure_bridge(hub.parent)
+
+
+@router.post("/unreal/bridge/{command}")
+def unreal_bridge_run(
+    command: str,
+    payload: BridgeRunRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...integrations.engines import unreal_bridge
+
+    allowed = {"project_info", "level_actors", "assets"}
+    if command not in allowed:
+        raise HTTPException(status_code=400, detail="unknown bridge command")
+    try:
+        return unreal_bridge.run_bridge(hub.parent, command, timeout=payload.timeout)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/{engine}")

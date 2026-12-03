@@ -989,14 +989,23 @@ Review.
 ### Unity and Unreal beta
 
 Unity and Unreal bridges are marked **BETA** in Packages and in the engine status.
+They are **read-only**:
+
+- **Unity:** installs `Assets/Kova/Editor/KovaBridge.cs` and can return project info,
+  a scene tree and a prefab tree through Unity batchmode.
+- **Unreal:** installs `Content/Python/kova_bridge.py` and can return project info,
+  level actors and the `/Game` asset registry through UnrealEditor-Cmd.
+
 They may behave incorrectly. Always:
 
 1. Create a snapshot before applying changes.
 2. Verify scenes, prefabs, actors, Blueprints and assets in the engine editor.
 3. Keep file import and batch commands as the fallback.
+4. Check Doctor for the "Unity bridge (BETA)" or "Unreal bridge (BETA)" entry.
 
-Beta failures are not a reason to skip Review. They are a reason to check the result
-more carefully.
+The bridge never writes scenes, prefabs, levels or Blueprints. Those changes still go
+through tasks and Review. Beta failures are not a reason to skip Review; they are a
+reason to check the result more carefully.
 
 <p align="center">
   <sub>Kova is watching the diff. You are still the one who ships it.</sub>

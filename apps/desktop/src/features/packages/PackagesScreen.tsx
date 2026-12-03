@@ -25,11 +25,17 @@ import {
   getGodotScene,
   getGodotScenes,
   getPackageMarketplace,
+  getUnrealBridge,
+  getUnityBridge,
+  installUnrealBridge,
+  installUnityBridge,
   importPackage,
   installPackage,
   installRemotePackage,
   listLedger,
   listPackages,
+  runUnrealBridge,
+  runUnityBridge,
   setPackageEnabled,
   uninstallPackage,
 } from "../../lib/coreClient";
@@ -45,6 +51,7 @@ import type {
   LedgerEvent,
   PackageMarketplace,
   RemotePackage,
+  UnityBridgeStatus,
 } from "../../lib/types";
 
 type View = "installed" | "available" | "all" | "market";
@@ -147,6 +154,17 @@ export default function PackagesScreen({
   const [sceneDetail, setSceneDetail] = useState<GodotScene | null>(null);
   const [sceneBusy, setSceneBusy] = useState(false);
   const [sceneError, setSceneError] = useState("");
+  const [unityOpen, setUnityOpen] = useState(false);
+  const [unityStatus, setUnityStatus] = useState<UnityBridgeStatus | null>(null);
+  const [unityPath, setUnityPath] = useState("");
+  const [unityData, setUnityData] = useState<unknown>(null);
+  const [unityBusy, setUnityBusy] = useState("");
+  const [unityError, setUnityError] = useState("");
+  const [unrealOpen, setUnrealOpen] = useState(false);
+  const [unrealStatus, setUnrealStatus] = useState<UnityBridgeStatus | null>(null);
+  const [unrealData, setUnrealData] = useState<unknown>(null);
+  const [unrealBusy, setUnrealBusy] = useState("");
+  const [unrealError, setUnrealError] = useState("");
 
   useEffect(() => {
     if (!initialQuery) return;
@@ -353,6 +371,86 @@ export default function PackagesScreen({
       setSceneError(err instanceof Error ? err.message : t("Не удалось прочитать сцену"));
     } finally {
       setSceneBusy(false);
+    }
+  };
+
+  const openUnityBridge = async () => {
+    setUnityOpen(true);
+    setUnityError("");
+    setUnityBusy("status");
+    try {
+      setUnityStatus(await getUnityBridge());
+    } catch (err) {
+      setUnityError(err instanceof Error ? err.message : t("Не удалось открыть Unity bridge"));
+    } finally {
+      setUnityBusy("");
+    }
+  };
+
+  const installUnity = async () => {
+    setUnityBusy("install");
+    setUnityError("");
+    try {
+      await installUnityBridge();
+      setUnityStatus(await getUnityBridge());
+    } catch (err) {
+      setUnityError(err instanceof Error ? err.message : t("Не удалось установить Unity bridge"));
+    } finally {
+      setUnityBusy("");
+    }
+  };
+
+  const runUnity = async (command: "project" | "scene" | "prefab") => {
+    setUnityBusy(command);
+    setUnityError("");
+    setUnityData(null);
+    try {
+      const result = await runUnityBridge(command, command === "project" ? "" : unityPath.trim());
+      setUnityData(result.data);
+    } catch (err) {
+      setUnityError(err instanceof Error ? err.message : t("Unity bridge не ответил"));
+    } finally {
+      setUnityBusy("");
+    }
+  };
+
+  const openUnrealBridge = async () => {
+    setUnrealOpen(true);
+    setUnrealError("");
+    setUnrealBusy("status");
+    try {
+      setUnrealStatus(await getUnrealBridge());
+    } catch (err) {
+      setUnrealError(err instanceof Error ? err.message : t("Не удалось открыть Unreal bridge"));
+    } finally {
+      setUnrealBusy("");
+    }
+  };
+
+  const installUnreal = async () => {
+    setUnrealBusy("install");
+    setUnrealError("");
+    try {
+      await installUnrealBridge();
+      setUnrealStatus(await getUnrealBridge());
+    } catch (err) {
+      setUnrealError(err instanceof Error ? err.message : t("Не удалось установить Unreal bridge"));
+    } finally {
+      setUnrealBusy("");
+    }
+  };
+
+  const runUnreal = async (command: "project_info" | "level_actors" | "assets") => {
+    setUnrealBusy(command);
+    setUnrealError("");
+    setUnrealData(null);
+    try {
+      const result = await runUnrealBridge(command);
+      setUnrealData(result.data);
+    } catch (err) {
+      setUnrealError(err instanceof Error ? err.message : t("Unreal bridge не ответил"));
+    } finally {
+      setUnrealBusy("");
     }
   };
 
@@ -853,6 +951,26 @@ export default function PackagesScreen({
                               {t("Сцены")}
                             </button>
                           ) : null}
+                          {item.id === "unity-core" ? (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-small"
+                              onClick={() => void openUnityBridge()}
+                            >
+                              <Workflow size={13} />
+                              {t("Bridge")} · BETA
+                            </button>
+                          ) : null}
+                          {item.id === "unreal-core" ? (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-small"
+                              onClick={() => void openUnrealBridge()}
+                            >
+                              <Workflow size={13} />
+                              {t("Bridge")} · BETA
+                            </button>
+                          ) : null}
                           {item.id !== "kova-core" ? (
                             <button
                               type="button"
@@ -943,6 +1061,158 @@ export default function PackagesScreen({
             ) : null}
           </div>
         ) : null}
+      </Modal>
+
+      <Modal
+        opened={unityOpen}
+        onClose={() => setUnityOpen(false)}
+        title={`Unity Bridge · ${t("БЕТА")}`}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="unity-bridge">
+          <div className="unity-bridge-warning">
+            {t("Мост только читает проект. Сцены и prefab'ы проверяй в Unity Editor.")}
+          </div>
+          {unityError ? <div className="kh-assets-error">{unityError}</div> : null}
+          {unityBusy === "status" ? (
+            <small>{t("Проверяю мост…")}</small>
+          ) : unityStatus ? (
+            <>
+              <div className="dependency-summary">
+                <span>
+                  {t("Версия")}: {unityStatus.bridge_version}
+                </span>
+                <span>
+                  {t("Установлен")}: {unityStatus.installed ? t("да") : t("нет")}
+                </span>
+              </div>
+              <div className="kh-modal-actions">
+                {!unityStatus.installed ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    disabled={Boolean(unityBusy)}
+                    onClick={() => void installUnity()}
+                  >
+                    {unityBusy === "install" ? t("Устанавливаю…") : t("Установить мост")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unityBusy)}
+                  onClick={() => void runUnity("project")}
+                >
+                  {unityBusy === "project" ? t("Читаю…") : t("Инфо проекта")}
+                </button>
+              </div>
+              <label className="style-field is-wide">
+                <span>{t("Путь к сцене или prefab")}</span>
+                <input
+                  value={unityPath}
+                  onChange={(event) => setUnityPath(event.currentTarget.value)}
+                  placeholder="Assets/Scenes/Main.unity"
+                />
+              </label>
+              <div className="kh-modal-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unityBusy) || !unityPath.trim()}
+                  onClick={() => void runUnity("scene")}
+                >
+                  {unityBusy === "scene" ? t("Читаю…") : t("Дерево сцены")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unityBusy) || !unityPath.trim()}
+                  onClick={() => void runUnity("prefab")}
+                >
+                  {unityBusy === "prefab" ? t("Читаю…") : t("Дерево prefab")}
+                </button>
+              </div>
+              {unityData ? (
+                <pre className="unity-bridge-json">
+                  {JSON.stringify(unityData, null, 2)}
+                </pre>
+              ) : null}
+            </>
+          ) : null}
+        </div>
+      </Modal>
+
+      <Modal
+        opened={unrealOpen}
+        onClose={() => setUnrealOpen(false)}
+        title={`Unreal Bridge · ${t("БЕТА")}`}
+        centered
+        size="lg"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="unity-bridge">
+          <div className="unity-bridge-warning">
+            {t("Мост только читает уровень и ассеты. Blueprints и уровни проверяй в Unreal Editor.")}
+          </div>
+          {unrealError ? <div className="kh-assets-error">{unrealError}</div> : null}
+          {unrealBusy === "status" ? (
+            <small>{t("Проверяю мост…")}</small>
+          ) : unrealStatus ? (
+            <>
+              <div className="dependency-summary">
+                <span>
+                  {t("Версия")}: {unrealStatus.bridge_version}
+                </span>
+                <span>
+                  {t("Установлен")}: {unrealStatus.installed ? t("да") : t("нет")}
+                </span>
+              </div>
+              <div className="kh-modal-actions">
+                {!unrealStatus.installed ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-small"
+                    disabled={Boolean(unrealBusy)}
+                    onClick={() => void installUnreal()}
+                  >
+                    {unrealBusy === "install" ? t("Устанавливаю…") : t("Установить мост")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unrealBusy)}
+                  onClick={() => void runUnreal("project_info")}
+                >
+                  {unrealBusy === "project_info" ? t("Читаю…") : t("Инфо проекта")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unrealBusy)}
+                  onClick={() => void runUnreal("level_actors")}
+                >
+                  {unrealBusy === "level_actors" ? t("Читаю…") : t("Акторы уровня")}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-small"
+                  disabled={Boolean(unrealBusy)}
+                  onClick={() => void runUnreal("assets")}
+                >
+                  {unrealBusy === "assets" ? t("Читаю…") : t("Ассеты /Game")}
+                </button>
+              </div>
+              {unrealData ? (
+                <pre className="unity-bridge-json">
+                  {JSON.stringify(unrealData, null, 2)}
+                </pre>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </Modal>
     </section>
   );

@@ -237,8 +237,10 @@ inside the app.
   level/performance/export, Unity/Unreal/Roblox features and module planning.
 - `.hub/decisions.md` is an append-only decision log. The latest decisions are injected
   into agent and chat prompts.
-- Unity and Unreal bridges are **beta**: they are present, visibly marked and may behave
-  incorrectly. File import and batch commands remain the fallback.
+- Unity and Unreal bridges are **beta** and read-only. Unity exposes project info, scene
+  trees and prefab trees; Unreal exposes project info, level actors and the asset
+  registry. They may behave incorrectly. File import and batch commands remain the
+  fallback.
 
 ### Assets and Blender
 

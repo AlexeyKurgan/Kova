@@ -1161,3 +1161,32 @@
 .godot-scene-connections code {
   color: var(--text-muted);
 }
+
+/* Unity bridge */
+.unity-bridge {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.unity-bridge-warning {
+  padding: 7px 9px;
+  border: 1px dashed rgba(var(--warning-rgb), 0.4);
+  border-radius: 7px;
+  color: var(--warning-text);
+  font-size: calc(8.5px * var(--kh-font-scale, 1));
+  line-height: 1.5;
+}
+
+.unity-bridge-json {
+  max-height: 38vh;
+  margin: 0;
+  padding: 9px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--text-secondary);
+  font: calc(8px * var(--kh-font-scale, 1)) / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+}
