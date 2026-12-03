@@ -203,13 +203,13 @@ inside the app.
   prompt and checked against the diff.
 - Junk report: `.bak`, `.orig`, `.tmp`, copies, logs, dumps, empty files and duplicate
   hashes. Unrequested deletions and far-over-budget diffs are flagged too.
-- Project hygiene scan in **Project → Quality**: duplicates, empty folders, naming issues, unmanaged
+- Project hygiene scan in **Project → Checks**: duplicates, empty folders, naming issues, unmanaged
   assets and probably unused files. Findings go to the recycle bin, never direct delete.
 - Diff budget: a run over the file or line limit is flagged before acceptance.
 - Dependency manifests are flagged so a new package is a conscious decision.
 - Every task gets a type-specific **Definition of Done**. Review returns 409 while
   items are open; a human can still force acceptance explicitly.
-- **Project health** in **Project → Quality**: a score across structure, code, tasks, dependencies,
+- **Project health** in **Project → Checks**: a score across structure, code, tasks, dependencies,
   tests, docs, TODOs and performance, with a short list of what to do next.
 - **Architecture rules** in **Project → Architecture**: declare layers and forbidden import edges; Kova
   checks the import graph and shows violations.
@@ -217,7 +217,7 @@ inside the app.
   circular imports, so the agent reuses components instead of inventing new ones.
 - **Changed outside Kova** in Files: added, modified and deleted files are detected
   against the project index; one click refreshes the index.
-- **Dependencies** in **Project → Quality**: licenses, missing lockfile, unused production
+- **Dependencies** in **Project → Checks**: licenses, missing lockfile, unused production
   packages and an explicit `npm audit` run.
 - **Validation commands** from the project profile are copied into a task, run from
   Task Canvas and stored with the task.
@@ -230,7 +230,7 @@ inside the app.
 - `.hub/project-profile.json` stores the stack the **project** chose. Kova does not
   assume Next.js, Payload, Godot or any other stack.
 - Optional content packs add skills, task templates, workflows and checklists without
-  changing the core. Enable or disable them in **Project → Overview**. Skills from enabled packs
+  changing the core. Enable or disable them in **Project → Brief**. Skills from enabled packs
   appear in the Skills screen and chat picker as read-only pack skills. Tasks can be
   created from pack templates, and workflows can be imported from pack recipes.
 - Built-in packs: Web Core, Storefront, Security, DevOps, Godot, Unity (BETA),

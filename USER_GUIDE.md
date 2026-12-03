@@ -721,7 +721,7 @@ questions before you accept a result:
 3. Did the run stay inside the task boundaries and the diff budget?
 
 The rules live in `project.rules.json` at the project root. Open
-**Project → Quality → Quality Gate** to edit them:
+**Project → Checks → Quality Gate** to edit them:
 
 ```json
 {
@@ -809,7 +809,7 @@ folder except the forbidden ones.
 
 ### Project hygiene scan
 
-**Project → Quality → Quality Gate → Check project** scans the whole project for:
+**Project → Checks → Quality Gate → Check project** scans the whole project for:
 
 - backups, temporary files, copies, logs and local databases;
 - empty files and empty folders;
@@ -853,7 +853,7 @@ catch accidental node deletion, duplicated signals or a moved root before accept
 
 ### Validation commands
 
-Project validation commands live in **Project → Overview → Project profile** as label/command
+Project validation commands live in **Project → Brief → Project profile** as label/command
 pairs: `lint`, `typecheck`, `test`, `build`, `e2e`, `audit`, `smoke` or anything the
 project needs.
 
@@ -868,7 +868,7 @@ simply has no check for it.
 
 ### Dependencies
 
-**Project → Quality → Dependencies** reads `package.json` and installed package metadata:
+**Project → Checks → Dependencies** reads `package.json` and installed package metadata:
 
 - production and dev counts;
 - total installed package size;
@@ -949,7 +949,7 @@ Review.
 
 ### Project health
 
-**Project → Quality → Project health** scans the project and returns a 0–100 score across six
+**Project → Checks → Project health** scans the project and returns a 0–100 score across six
 categories:
 
 | Category | What it checks |
@@ -976,7 +976,7 @@ no network calls.
 - enabled content packs;
 - notes and constraints.
 
-Edit it in **Project → Overview → Project profile**. Kova does not assume a stack. A profile
+Edit it in **Project → Brief → Project profile**. Kova does not assume a stack. A profile
 is a project decision and can change; record a significant change in the decision
 log.
 
@@ -985,7 +985,7 @@ log.
 Packs are optional markdown knowledge: skills, task templates, workflow recipes and
 checklists. They do not add code dependencies and can be disabled at any time.
 
-Open **Project → Overview → Content packs** and enable what the project needs:
+Open **Project → Brief → Content packs** and enable what the project needs:
 
 | Pack | Use it for |
 | --- | --- |
