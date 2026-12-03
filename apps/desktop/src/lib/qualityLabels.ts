@@ -22,6 +22,7 @@ const LABELS: Record<string, string> = {
   dependency_change: "Изменены зависимости проекта",
   unrequested_deletion: "Удаление, которого не было в задаче",
   split_task: "Задача слишком большая — разбей её",
+  architecture: "Нарушение архитектуры",
   secret: "Возможный секрет",
 };
 

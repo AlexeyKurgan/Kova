@@ -916,7 +916,9 @@ Open **Settings → Architecture**, paste or edit the JSON, save, and press
 reports every forbidden edge. The rules and current violations are also injected into
 web agent prompts.
 
-The rules are opt-in. If the file is absent, nothing is enforced.
+The rules are opt-in. If the file is absent, nothing is enforced. Violations are
+shown in Settings, included in the agent prompt and added to the run Quality Gate and
+Review.
 
 ### Project health
 

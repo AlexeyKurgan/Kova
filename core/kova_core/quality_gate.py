@@ -770,6 +770,35 @@ def build_run_report(
             }
         )
 
+    try:
+        from . import architecture
+
+        arch = architecture.check(root)
+        changed_paths = {row["path"] for row in files}
+        for violation in arch.get("violations") or []:
+            if violation.get("path") not in changed_paths:
+                continue
+            entry = next(
+                (row for row in files if row["path"] == violation["path"]), None
+            )
+            if entry is None:
+                continue
+            message = (
+                f"{violation['source_layer']} -> {violation['target_layer']}: "
+                f"{violation.get('reason') or 'forbidden import'}"
+            )
+            item = {
+                "kind": "architecture",
+                "severity": "attention",
+                "message": message,
+            }
+            entry["violations"].append(item)
+            if entry["severity"] == "ok":
+                entry["severity"] = "attention"
+            violations.append({"path": entry["path"], **item})
+    except (OSError, ValueError):
+        pass
+
     blocked = [item for item in violations if item["severity"] == "blocked"]
     attention = [item for item in violations if item["severity"] == "attention"]
     status = "blocked" if blocked else ("attention" if attention else "ok")

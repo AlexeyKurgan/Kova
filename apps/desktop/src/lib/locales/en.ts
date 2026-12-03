@@ -3134,6 +3134,7 @@ export const EN: Record<string, string> = {
   "Изменены зависимости проекта": "Project dependencies changed",
   "Удаление, которого не было в задаче": "Deletion that was not in the task",
   "Задача слишком большая — разбей её": "The task is too large — split it",
+  "Нарушение архитектуры": "Architecture violation",
 
   // Roles
   "Роль": "Role",

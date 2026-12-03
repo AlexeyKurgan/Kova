@@ -59,6 +59,34 @@ def test_architecture_rules_detect_forbidden_edges(tmp_path: Path) -> None:
     assert "shared -> features" in text
     assert "Нарушения" in text
 
+    from kova_core import quality_gate
+    from kova_core.domain.task import Task
+
+    task = Task(title="Shared UI", allowed_paths=["src/shared/"])
+    report = quality_gate.build_run_report(
+        hub,
+        task,
+        {
+            "id": "run_arch",
+            "task_id": task.id,
+            "changes": [
+                {
+                    "path": "src/shared/ui/Bad.tsx",
+                    "status": "modified",
+                    "size": 50,
+                    "additions": 1,
+                    "deletions": 1,
+                }
+            ],
+        },
+    )
+    assert "architecture" in {item["kind"] for item in report["violations"]}
+    assert "architecture" in {
+        item["kind"]
+        for row in report["files"]
+        for item in row["violations"]
+    }
+
 
 def test_architecture_api_roundtrip(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
