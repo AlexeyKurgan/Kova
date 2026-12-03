@@ -3584,3 +3584,23 @@
   border-color: rgba(var(--accent-rgb), 0.45);
   color: var(--accent-strong);
 }
+
+.chat-message.is-assistant {
+  max-width: min(calc(var(--chat-bubble-max) + 120px), 100%);
+}
+
+.chat-message.is-assistant .chat-bubble {
+  flex: 1;
+}
+
+.kh-chat-canvas .chat-message.is-assistant {
+  max-width: min(calc(var(--chat-bubble-max) + 140px), 100%);
+}
+
+.kh-chat-canvas .chat-message.is-assistant .chat-bubble {
+  flex: 1;
+}
+
+.chat-message.is-assistant {
+  width: 100%;
+}
