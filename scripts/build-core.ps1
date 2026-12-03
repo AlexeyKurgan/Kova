@@ -17,6 +17,10 @@ try {
     --distpath $bin `
     --workpath $work `
     --specpath $work `
+    --exclude-module pytest `
+    --exclude-module _pytest `
+    --exclude-module numpy `
+    --log-level WARN `
     --add-data "$skills;kova_core/integrations/blender/skills" `
     --add-data "$blender/inspect_asset.py;kova_core/integrations/blender" `
     --add-data "$blender/addon;kova_core/integrations/blender/addon" `
