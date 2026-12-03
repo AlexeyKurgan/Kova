@@ -168,9 +168,12 @@ inside the app.
   strict host allowlist.
 ![Browser research](media/browser-research.gif)
 
+- **Import a skill** — `/skill-import <url>` previews a public `SKILL.md` or
+  skill page, shows the detected license, and saves it after confirmation. The
+  downloaded text is never executed.
 - **Skills** — pick one or several, see chips and an approximate token cost.
-- **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/research`, `/plan`,
-  `/summary`, `/review`, `/model`, `/task`, `/help`.
+- **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/research`,
+  `/skill-import`, `/plan`, `/summary`, `/review`, `/model`, `/task`, `/help`.
 - **`@` context** — mention a task, asset or project file and send it with the
   message.
 - **Context panel** — see the project brief, tasks, skills, attachments and the

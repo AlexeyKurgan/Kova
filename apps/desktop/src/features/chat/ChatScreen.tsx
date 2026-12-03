@@ -61,10 +61,12 @@ import {
   getModelCatalog,
   getProject,
   getProjectMemory,
+  importSkillFromUrl,
   listAssets,
   listChats,
   listProjectFiles,
   listSkills,
+  previewSkillImport,
   sendChatMessage,
   updateChat,
 } from "../../lib/coreClient";
@@ -363,6 +365,7 @@ export default function ChatScreen({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [skillNotice, setSkillNotice] = useState("");
   const [createdTask, setCreatedTask] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [pending, setPending] = useState<LocalAttachment[]>([]);
@@ -1073,10 +1076,42 @@ ${seed.text}` : seed.text));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, chat?.id, chat?.error, chat?.messages.length, consentRequest]);
 
+  const handleSkillImport = async (message: string) => {
+    const url = message.replace(/^\/skill-import\b/i, "").trim();
+    if (!/^https?:\/\//i.test(url)) {
+      setError(t("Укажи http(s)-ссылку на SKILL.md или страницу скилла."));
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setSkillNotice("");
+    try {
+      const preview = await previewSkillImport(url);
+      const license = preview.license || t("не найдена");
+      const details = `${preview.name}\n${t("Лицензия")}: ${license}\n\n${preview.content_preview.slice(0, 700)}`;
+      const approved = await confirm({
+        title: t("Импортировать скилл?"),
+        message: details,
+      });
+      if (!approved) return;
+      const skill = await importSkillFromUrl(url, preview.name, true);
+      setText("");
+      setSkillNotice(`${t("Скилл импортирован:")} ${skill.name}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось импортировать скилл"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const send = async () => {
     if (!chat || chat.status === "running") return;
     const message = text.trim();
     if (!message && pending.length === 0) return;
+    if (/^\/skill-import\b/i.test(message)) {
+      await handleSkillImport(message);
+      return;
+    }
     const attachments: ChatAttachmentInput[] = pending.map((item) => ({
       name: item.name,
       mime: item.mime,
@@ -1460,6 +1495,12 @@ ${t(prompt)}` : t(prompt)));
     }
     if (id === "research") {
       setText("/research ");
+      setSlashOpen(false);
+      window.setTimeout(() => composerRef.current?.focus(), 30);
+      return;
+    }
+    if (id === "skill-import") {
+      setText("/skill-import ");
       setSlashOpen(false);
       window.setTimeout(() => composerRef.current?.focus(), 30);
       return;
@@ -2077,6 +2118,7 @@ ${t(prompt)}` : t(prompt)));
             </div>
 
             {error ? <div className="chat-error">{error}</div> : null}
+            {skillNotice ? <div className="chat-inline-notice">{skillNotice}</div> : null}
 
             {pending.length ? (
               <div className="chat-pending">

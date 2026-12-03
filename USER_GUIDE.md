@@ -159,6 +159,9 @@ The Home composer also supports:
   message. The browser stays out of the way: it opens only when you press
   **Open in browser** on the attachment or click a link. Private and local
   addresses are rejected.
+- **Skill import** — `/skill-import <url>` previews a public `SKILL.md` or skill
+  page, detects the license and saves it only after confirmation. The text is
+  stored as a skill and is never executed.
 - **Research** — `/research <query>` searches the web and opens the top results;
   `/research url1 url2` reads several pages directly. Kova scrolls the pages,
   expands "show more" areas, closes cookie banners and attaches a dossier with
@@ -220,6 +223,7 @@ Type `/` at the start of an empty composer:
 | `/skills` | Open the active skills and context panel. |
 | `/grill-me` | Start the project discovery interview before coding. |
 | `/research` | Search the web or read several URLs, scroll/expand pages and attach a dossier with screenshots. |
+| `/skill-import` | Preview a public skill URL, show its license and import it after confirmation. |
 | `/plan` | Insert a planning prompt. |
 | `/summary` | Insert a chat summary prompt. |
 | `/review` | Insert a criteria/quality-gate review prompt. |

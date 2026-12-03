@@ -3,6 +3,7 @@ export const SLASH_COMMANDS = [
   { id: "skills", label: "/skills", hint: "Активные скиллы" },
   { id: "grill", label: "/grill-me", hint: "Grill Me: интервью по проекту" },
   { id: "research", label: "/research", hint: "Поиск и разбор нескольких страниц" },
+  { id: "skill-import", label: "/skill-import", hint: "Импортировать скилл по ссылке" },
   { id: "plan", label: "/plan", hint: "Составить план" },
   { id: "summary", label: "/summary", hint: "Краткое резюме чата" },
   { id: "review", label: "/review", hint: "Разобрать результат" },

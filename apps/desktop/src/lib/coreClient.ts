@@ -909,6 +909,34 @@ export async function getSkill(skillId: string): Promise<SkillDetail> {
   return request<SkillDetail>(`/skills/${encodeURIComponent(skillId)}`);
 }
 
+export type SkillImportPreview = {
+  url: string;
+  name: string;
+  description: string;
+  license: string;
+  warnings: string[];
+  content_preview: string;
+  chars: number;
+};
+
+export async function previewSkillImport(url: string): Promise<SkillImportPreview> {
+  return request<SkillImportPreview>("/skills/import/preview", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
+}
+
+export async function importSkillFromUrl(
+  url: string,
+  name: string,
+  confirm: boolean,
+): Promise<SkillDetail> {
+  return request<SkillDetail>("/skills/import", {
+    method: "POST",
+    body: JSON.stringify({ url, name, confirm }),
+  });
+}
+
 export async function createSkill(input: {
   name: string;
   description?: string;

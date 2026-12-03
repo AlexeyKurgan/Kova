@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from ... import skills as skill_store
+from ... import skill_import, skills as skill_store
 from ..deps import optional_hub, require_hub
 
 router = APIRouter(prefix="/skills", tags=["skills"])
@@ -15,6 +15,16 @@ class SkillCreateRequest(BaseModel):
     category: str = "general"
     content: str = ""
     locked: bool = False
+
+
+class SkillImportPreviewRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=4096)
+
+
+class SkillImportRequest(BaseModel):
+    url: str = Field(min_length=8, max_length=4096)
+    name: str = Field(default="", max_length=80)
+    confirm: bool = False
 
 
 class SkillUpdateRequest(BaseModel):
@@ -73,3 +83,19 @@ def delete_skill(skill_id: str, unlock: bool = Query(default=False)) -> None:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if not removed:
         raise HTTPException(status_code=404, detail="skill not found")
+
+
+@router.post("/import/preview")
+def import_preview(payload: SkillImportPreviewRequest) -> dict:
+    try:
+        return skill_import.preview(payload.url)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/import", status_code=201)
+def import_skill(payload: SkillImportRequest) -> dict:
+    try:
+        return skill_import.import_skill(payload.url, payload.name, payload.confirm)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

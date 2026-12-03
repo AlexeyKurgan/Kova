@@ -654,6 +654,16 @@
   font-size: calc(10px * var(--kh-font-scale, 1));
 }
 
+.chat-inline-notice {
+  margin: 0 18px 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  border-radius: 6px;
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--accent-strong);
+  font-size: calc(10px * var(--kh-font-scale, 1));
+}
+
 .chat-action-copy b {
   font-size: calc(11px * var(--kh-font-scale, 1));
 }
