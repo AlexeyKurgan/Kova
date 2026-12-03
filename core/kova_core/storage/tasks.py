@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 from ..domain.common import utc_now
@@ -23,7 +24,7 @@ def task_file(hub: Path, folder: str, task_id: str) -> Path:
 
 
 def list_tasks(hub: Path, include_trash: bool = False) -> list[Task]:
-    tasks: list[Task] = []
+    by_id: dict[str, Task] = {}
     for folder in TASK_FOLDERS:
         if folder == "trash" and not include_trash:
             continue
@@ -37,7 +38,10 @@ def list_tasks(hub: Path, include_trash: bool = False) -> list[Task]:
                 continue
             if not include_trash and task.deleted_at is not None:
                 continue
-            tasks.append(task)
+            current = by_id.get(task.id)
+            if current is None or task.updated_at > current.updated_at:
+                by_id[task.id] = task
+    tasks = list(by_id.values())
     tasks.sort(key=lambda task: task.updated_at, reverse=True)
     return tasks
 
@@ -47,14 +51,21 @@ def list_trash(hub: Path) -> list[Task]:
 
 
 def get_task(hub: Path, task_id: str) -> Task | None:
+    newest: Task | None = None
     for folder in TASK_FOLDERS:
         try:
             path = task_file(hub, folder, task_id)
         except ValueError:
             return None
-        if path.is_file():
-            return Task.model_validate_json(path.read_text(encoding="utf-8"))
-    return None
+        if not path.is_file():
+            continue
+        try:
+            task = Task.model_validate_json(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if newest is None or task.updated_at > newest.updated_at:
+            newest = task
+    return newest
 
 
 def soft_delete_task(hub: Path, task_id: str) -> Task | None:
@@ -86,11 +97,16 @@ def purge_task(hub: Path, task_id: str) -> bool:
 
 def save_task(hub: Path, task: Task) -> Task:
     task.touch()
-    for folder in TASK_FOLDERS:
-        task_file(hub, folder, task.id).unlink(missing_ok=True)
-
-    folder = folder_for(task)
-    target = task_file(hub, folder, task.id)
+    target = task_file(hub, folder_for(task), task.id)
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(task.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    temporary = target.with_name(f"{target.name}.tmp")
+    temporary.write_text(task.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, target)
+
+    # Keep the target visible while stale copies are removed. list_tasks and
+    # get_task prefer the newest copy, so readers never observe a missing task.
+    for folder in TASK_FOLDERS:
+        path = task_file(hub, folder, task.id)
+        if path != target:
+            path.unlink(missing_ok=True)
     return task

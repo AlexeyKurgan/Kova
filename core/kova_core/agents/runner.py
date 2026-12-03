@@ -862,6 +862,35 @@ def _finish(
         )
     sessions.set_cli_session(hub, str(record.get("session_id") or ""), cli_session_id)
     sessions.finish_session(hub, str(record.get("session_id") or ""), status)
+
+    # Persist task state before publishing the terminal run status. The UI
+    # treats "succeeded" as the signal that the task is ready to refresh.
+    step_id = str(record.get("workflow_step_id") or "")
+    task_id = str(record.get("task_id") or "")
+    task = get_task(hub, task_id) if task_id else None
+    if task is not None:
+        changed = False
+        if step_id:
+            step = next((item for item in task.workflow if item.id == step_id), None)
+            if step is not None:
+                step.run_id = run_id
+                step.status = (
+                    "done"
+                    if status == "succeeded"
+                    else "failed"
+                    if status == "failed"
+                    else "pending"
+                )
+                changed = True
+        if (
+            status in {"failed", "cancelled", "interrupted"}
+            and task.status not in {TaskStatus.done, TaskStatus.archived}
+        ):
+            task.status = TaskStatus.blocked if status == "failed" else TaskStatus.ready
+            changed = True
+        if changed:
+            save_task(hub, task)
+
     _update(
         hub,
         run_id,
@@ -886,30 +915,6 @@ def _finish(
         approval=None,
         activity=extract_activity(raw_output, provider, final=True),
     )
-    step_id = str(record.get("workflow_step_id") or "")
-    if step_id:
-        task = get_task(hub, str(record.get("task_id") or ""))
-        if task is not None:
-            step = next((item for item in task.workflow if item.id == step_id), None)
-            if step is not None:
-                step.run_id = run_id
-                step.status = (
-                    "done"
-                    if status == "succeeded"
-                    else "failed"
-                    if status == "failed"
-                    else "pending"
-                )
-                save_task(hub, task)
-    task_id = str(record.get("task_id") or "")
-    task = get_task(hub, task_id) if task_id else None
-    if (
-        task is not None
-        and status in {"failed", "cancelled", "interrupted"}
-        and task.status not in {TaskStatus.done, TaskStatus.archived}
-    ):
-        task.status = TaskStatus.blocked if status == "failed" else TaskStatus.ready
-        save_task(hub, task)
     try:
         from .. import project_memory
 
