@@ -829,6 +829,20 @@ export type GodotSceneIndex = {
   truncated: boolean;
 };
 
+export type ProjectHealthCategory = {
+  status: "ok" | "attention" | "blocked";
+  [key: string]: unknown;
+};
+
+export type ProjectHealth = {
+  generated_at: string;
+  status: "ok" | "attention" | "blocked";
+  project: { name: string; kind: string; packs: string[] };
+  categories: Record<string, ProjectHealthCategory>;
+  next_actions: Array<{ code: string; count: number }>;
+  score: number;
+};
+
 export type PackInfo = {
   id: string;
   name: string;

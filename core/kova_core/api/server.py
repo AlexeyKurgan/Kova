@@ -24,6 +24,7 @@ from .routes import (
     memory,
     night,
     project,
+    project_health,
     project_profile,
     projects,
     packages,
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(project.router)
+    app.include_router(project_health.router)
     app.include_router(project_profile.router)
     app.include_router(projects.router)
     app.include_router(packages.router)

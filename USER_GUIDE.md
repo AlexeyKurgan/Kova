@@ -805,6 +805,23 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Project health
+
+**Settings → Project health** scans the project and returns a 0–100 score across six
+categories:
+
+| Category | What it checks |
+| --- | --- |
+| Structure | junk, duplicates, empty folders and files, naming, unmanaged assets. |
+| Code | files, import edges, components, duplicate component names, cycles. |
+| Tasks and runs | open tasks, Review queue, failed or interrupted runs. |
+| Dependencies | manifests, lockfile, package counts; audit is marked as not run. |
+| Tests | a configured test command or at least one test file. |
+| Documentation | README and docs folder. |
+
+The card also lists concrete next actions. It is deterministic: no AI guesses and
+no network calls.
+
 ### Project profile
 
 `.hub/project-profile.json` records the stack the project chose:

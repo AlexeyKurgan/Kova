@@ -3291,4 +3291,57 @@ export const EN: Record<string, string> = {
   "Не добавлены мусор и посторонние файлы.":
     "No junk or unrelated files were added.",
   "Есть доказательства проверки.": "Validation evidence is attached.",
+
+  // Project health
+  "Не удалось проверить здоровье проекта": "Could not check project health",
+  "Здоровье проекта": "Project health",
+  "Структура, код, зависимости, тесты, документация и очередь Review.":
+    "Structure, code, dependencies, tests, documentation and the Review queue.",
+  "Что сделать дальше": "What to do next",
+  "Срочных действий нет.": "No urgent actions.",
+  "Сканирую проект…": "Scanning the project…",
+  "Структура": "Structure",
+  "Задачи и запуски": "Tasks and runs",
+  "Тесты": "Tests",
+  "ОК": "OK",
+  "Блокер": "Blocker",
+  "Пустые файлы": "Empty files",
+  "Имена": "Names",
+  "Ассеты без паспорта": "Assets without a passport",
+  "Компоненты": "Components",
+  "Дубли компонентов": "Duplicate components",
+  "Циклы": "Cycles",
+  "Открытые задачи": "Open tasks",
+  "В Review": "In Review",
+  "Упавшие запуски": "Failed runs",
+  "Нет lockfile": "No lockfile",
+  "Манифесты": "Manifests",
+  "Lockfiles": "Lockfiles",
+  "Пакет": "Package",
+  "Аудит": "Audit",
+  "Тестовые файлы": "Test files",
+  "Документы в корне": "Root documents",
+  "Документов": "Documents",
+  "Проверь и удали возможные секреты: {count}":
+    "Review and remove possible secrets: {count}",
+  "Разбери мусор в Quality Gate: {count}":
+    "Review junk in Quality Gate: {count}",
+  "Убери дубликаты файлов: {count}": "Remove duplicate files: {count}",
+  "Удали пустые папки: {count}": "Remove empty folders: {count}",
+  "Заведи паспорт для ассетов: {count}":
+    "Create passports for assets: {count}",
+  "Сведи дубли компонентов: {count}":
+    "Merge duplicate components: {count}",
+  "Разорви циклические импорты: {count}":
+    "Break circular imports: {count}",
+  "Добавь и закоммить lockfile зависимостей.":
+    "Add and commit a dependency lockfile.",
+  "Добавь тестовую команду или хотя бы один тест.":
+    "Add a test command or at least one test.",
+  "Добавь README и короткий гайд по проекту.":
+    "Add a README and a short project guide.",
+  "Прими или верни на доработку задачи в Review: {count}":
+    "Accept or rework tasks in Review: {count}",
+  "Проверь упавшие или прерванные запуски: {count}":
+    "Check failed or interrupted runs: {count}",
 };

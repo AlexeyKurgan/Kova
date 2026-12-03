@@ -209,6 +209,8 @@ inside the app.
 - Dependency manifests are flagged so a new package is a conscious decision.
 - Every task gets a type-specific **Definition of Done**. Review returns 409 while
   items are open; a human can still force acceptance explicitly.
+- **Project health** in Settings: a score across structure, code, tasks, dependencies,
+  tests and docs, with a short list of what to do next.
 
 ### Project profile, packs and decisions
 

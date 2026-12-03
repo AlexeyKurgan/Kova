@@ -1472,6 +1472,10 @@ export async function setPackEnabled(
   );
 }
 
+export async function getProjectHealth(): Promise<import("./types").ProjectHealth> {
+  return request<import("./types").ProjectHealth>("/project-health");
+}
+
 export async function getProjectProfile(): Promise<
   import("./types").ProjectProfileResponse
 > {
