@@ -41,6 +41,8 @@ const METRIC_LABELS: Record<string, string> = {
   test_files: "Тестовые файлы",
   root_docs: "Документы в корне",
   docs_count: "Документов",
+  stale: "Устарели",
+  stale_days: "Дней отставания",
   total: "Всего",
   large_assets: "Крупные ассеты",
   large_text_files: "Крупные файлы кода",
@@ -65,6 +67,7 @@ const ACTION_LABELS: Record<string, string> = {
   todos: "Разбери TODO/FIXME/HACK: {count}",
   large_assets: "Проверь крупные ассеты: {count}",
   large_text_files: "Разбей крупные файлы кода: {count}",
+  stale_docs: "Обнови документацию, она отстала на {count} дн.",
 };
 
 function metric(value: unknown): string {

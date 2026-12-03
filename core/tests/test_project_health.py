@@ -59,6 +59,24 @@ def test_health_aggregates_existing_signals(tmp_path: Path) -> None:
     assert 0 <= health["score"] <= 100
 
 
+def test_health_detects_stale_docs(tmp_path: Path) -> None:
+    import os
+    import time
+
+    root = tmp_path / "stale"
+    (root / "src").mkdir(parents=True)
+    (root / "README.md").write_text("# Old\n", encoding="utf-8")
+    (root / "src" / "app.py").write_text("print('new')\n", encoding="utf-8")
+    old = time.time() - 60 * 86400
+    os.utime(root / "README.md", (old, old))
+    hub = root / ".hub"
+    hub.mkdir()
+    health = project_health.build_health(hub)
+    assert health["categories"]["docs"]["stale"] is True
+    assert health["categories"]["docs"]["stale_days"] >= 30
+    assert any(action["code"] == "stale_docs" for action in health["next_actions"])
+
+
 def test_health_api(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     game = tmp_path / "game"

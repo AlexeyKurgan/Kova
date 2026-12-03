@@ -3502,4 +3502,8 @@ export const EN: Record<string, string> = {
   "Разбери TODO/FIXME/HACK: {count}": "Review TODO/FIXME/HACK: {count}",
   "Проверь крупные ассеты: {count}": "Review large assets: {count}",
   "Разбей крупные файлы кода: {count}": "Split large code files: {count}",
+  "Устарели": "Stale",
+  "Дней отставания": "Days behind",
+  "Обнови документацию, она отстала на {count} дн.":
+    "Update the documentation; it is {count} days behind.",
 };

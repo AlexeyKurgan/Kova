@@ -220,8 +220,46 @@ def _docs_health(root: Path) -> dict[str, Any]:
     ] if root.is_dir() else []
     docs_dir = root / "docs"
     doc_count = len(list(docs_dir.rglob("*.md"))) if docs_dir.is_dir() else 0
-    status = "ok" if docs else "attention"
-    return {"status": status, "root_docs": docs, "docs_count": doc_count}
+    newest_doc = 0.0
+    for name in docs:
+        try:
+            newest_doc = max(newest_doc, (root / name).stat().st_mtime)
+        except OSError:
+            continue
+    if docs_dir.is_dir():
+        for path in docs_dir.rglob("*.md"):
+            try:
+                newest_doc = max(newest_doc, path.stat().st_mtime)
+            except OSError:
+                continue
+    newest_code = 0.0
+    for current, dirs, files in os.walk(root):
+        dirs[:] = [
+            name
+            for name in dirs
+            if name not in {".git", ".hub", "node_modules", "dist", "build", ".next", "__pycache__"}
+        ]
+        for name in files:
+            if Path(name).suffix.lower() not in {
+                ".py", ".ts", ".tsx", ".js", ".jsx", ".cs", ".cpp", ".gd", ".lua", ".luau",
+            }:
+                continue
+            try:
+                newest_code = max(newest_code, (Path(current) / name).stat().st_mtime)
+            except OSError:
+                continue
+    stale_days = (
+        int((newest_code - newest_doc) / 86400) if newest_doc and newest_code else 0
+    )
+    stale = bool(docs) and stale_days > 30
+    status = "attention" if not docs or stale else "ok"
+    return {
+        "status": status,
+        "root_docs": docs,
+        "docs_count": doc_count,
+        "stale": stale,
+        "stale_days": stale_days,
+    }
 
 
 def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
@@ -322,8 +360,10 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         actions.append({"code": "dependency_risks", "count": dependencies["risk_count"]})
     if tests["status"] != "ok":
         actions.append({"code": "tests", "count": 0})
-    if docs["status"] != "ok":
+    if docs["status"] != "ok" and not docs.get("stale"):
         actions.append({"code": "docs", "count": 0})
+    if docs.get("stale"):
+        actions.append({"code": "stale_docs", "count": docs["stale_days"]})
     if review_tasks:
         actions.append({"code": "review", "count": len(review_tasks)})
     if failed:
