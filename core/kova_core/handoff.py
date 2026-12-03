@@ -118,6 +118,11 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
         for task in tasks
         if task.status == TaskStatus.review
     ]
+    open_questions = [
+        task.next_step
+        for task in tasks
+        if task.next_step and "?" in task.next_step
+    ][:5]
     next_steps: list[str] = []
     for task in tasks:
         if task.next_step and task.next_step not in next_steps:
@@ -173,6 +178,9 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
         blocks.append("\n## Recent decisions")
         for row in decisions_rows:
             blocks.append(f"- {row['date']} — {row['title']}")
+    if open_questions:
+        blocks.append("\n## Open questions")
+        blocks += [f"- {question}" for question in open_questions]
     if next_steps:
         blocks.append("\n## Next three steps")
         blocks += [f"{index + 1}. {step}" for index, step in enumerate(next_steps[:3])]
@@ -218,6 +226,7 @@ def build_handoff(hub: Path, task_limit: int = 6, run_limit: int = 6) -> dict[st
             for run in failed[:run_limit]
         ],
         "decisions": decisions_rows,
+        "open_questions": open_questions,
         "next_steps": next_steps[:3],
         "since_last_visit": {
             "last_seen_at": last_seen,

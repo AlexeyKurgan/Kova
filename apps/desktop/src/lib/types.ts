@@ -914,6 +914,7 @@ export type HandoffReport = {
   recent_runs: Array<Record<string, unknown>>;
   failures: Array<Record<string, unknown>>;
   decisions: ProjectDecision[];
+  open_questions: string[];
   next_steps: string[];
   since_last_visit: {
     last_seen_at: string;

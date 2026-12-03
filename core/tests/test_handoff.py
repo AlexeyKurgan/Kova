@@ -27,7 +27,7 @@ def test_handoff_answers_where_we_stopped(tmp_path: Path, monkeypatch) -> None:
     ).json()
     client.patch(
         f"/tasks/{first['id']}",
-        json={"next_step": "Add password reset", "status": "working"},
+        json={"next_step": "Which email provider?", "status": "working"},
     )
     second = client.post(
         "/tasks",
@@ -58,7 +58,8 @@ def test_handoff_answers_where_we_stopped(tmp_path: Path, monkeypatch) -> None:
     assert body["counts"]["open_tasks"] == 1
     assert body["counts"]["done_tasks"] >= 1
     assert body["open_tasks"][0]["title"] == "Auth module"
-    assert body["next_steps"][0] == "Add password reset"
+    assert body["next_steps"][0] == "Which email provider?"
+    assert body["open_questions"][0] == "Which email provider?"
     assert body["project"]["kind"] == "ecommerce"
     assert "storefront" in body["project"]["packs"]
     assert "Auth module" in body["text"]

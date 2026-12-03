@@ -87,15 +87,20 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
 
   useEffect(() => {
     let alive = true;
-    void getExternalChanges()
-      .then((next) => {
-        if (alive) setExternal(next);
-      })
-      .catch(() => {
-        if (alive) setExternal(null);
-      });
+    const load = () => {
+      void getExternalChanges()
+        .then((next) => {
+          if (alive) setExternal(next);
+        })
+        .catch(() => {
+          if (alive) setExternal(null);
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
     return () => {
       alive = false;
+      window.clearInterval(timer);
     };
   }, [refreshKey]);
 
