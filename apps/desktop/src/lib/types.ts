@@ -492,6 +492,7 @@ export type ChatAttachment = {
   size: number;
   path: string;
   text?: string;
+  source_url?: string;
 };
 
 export type ChatEgressFile = {

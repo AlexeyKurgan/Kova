@@ -730,6 +730,7 @@ export const EN: Record<string, string> = {
   "Blender-проверка пройдена": "Blender inspection passed",
   "Переиндексация: {status}": "Reimport: {status}",
   "Открыть в редакторе": "Open in editor",
+  "Открыть в браузере": "Open in browser",
   "Загрузка 3D…": "Loading 3D…",
   "Превью {name}": "{name} preview",
   "Превью ещё нет": "No preview yet",

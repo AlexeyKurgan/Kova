@@ -743,6 +743,36 @@
   font-size: calc(8.5px * var(--kh-font-scale, 1));
 }
 
+.chat-web-card {
+  display: inline-flex;
+  min-width: 190px;
+  max-width: 320px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chat-web-card .chat-file-card {
+  width: 100%;
+}
+
+.chat-web-open {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  cursor: pointer;
+}
+
+.chat-web-open:hover {
+  color: var(--accent-strong);
+}
+
 .chat-pending {
   display: flex;
   flex-wrap: wrap;

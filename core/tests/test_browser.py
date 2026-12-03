@@ -1,6 +1,8 @@
+import base64
+
 import pytest
 
-from kova_core import browser
+from kova_core import browser, chats
 
 
 def test_browser_rejects_private_and_loopback_urls() -> None:
@@ -26,3 +28,27 @@ def test_browser_context_text_contains_page_facts() -> None:
     assert "example.com/product" in text
     assert "Size: 70 cm" in text
     assert "https://example.com/catalog" in text
+
+
+def test_saved_attachments_keep_only_http_source_urls(tmp_path) -> None:
+    payload = base64.b64encode(b"page text").decode("ascii")
+    rows = chats.save_attachments(
+        tmp_path,
+        "chat_1",
+        [
+            {
+                "name": "Web: Example.md",
+                "mime": "text/markdown",
+                "data": payload,
+                "source_url": "https://example.com/product",
+            },
+            {
+                "name": "Web: bad.md",
+                "mime": "text/markdown",
+                "data": payload,
+                "source_url": "file:///C:/Windows/win.ini",
+            },
+        ],
+    )
+    assert rows[0]["source_url"] == "https://example.com/product"
+    assert rows[1]["source_url"] == ""

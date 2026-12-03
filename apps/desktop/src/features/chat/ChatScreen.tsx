@@ -77,6 +77,7 @@ import {
 } from "../../lib/chatAttachments";
 import { useSpeechRecognition } from "../../lib/useSpeechRecognition";
 import { formatBytes, formatDate, uiLocale } from "../../lib/format";
+import { httpUrls, openExternalUrl } from "../../lib/external";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
 import { STARTER_CRITERIA } from "../../lib/taskCriteria";
@@ -1006,6 +1007,7 @@ ${seed.text}` : seed.text));
     refs: ChatContextRefInput[] = contextRefs.map((item) => ({ kind: item.kind, id: item.id })),
   ) => {
     if (!chat) return;
+    for (const url of httpUrls(message)) void openExternalUrl(url);
     setText("");
     setBusy(true);
     setError(null);
@@ -1759,13 +1761,20 @@ ${t(prompt)}` : t(prompt)));
                     <div
                       className="chat-bubble-text"
                       onClick={(event) => {
-                        const anchor = (event.target as HTMLElement).closest?.(
-                          "a[data-kova-link]",
-                        );
-                        if (!anchor || !onInternalLink) return;
+                        const target = event.target as HTMLElement;
+                        const anchor = target.closest?.("a[data-kova-link]");
+                        if (anchor) {
+                          if (!onInternalLink) return;
+                          event.preventDefault();
+                          const href = anchor.getAttribute("data-kova-link");
+                          if (href) onInternalLink(href);
+                          return;
+                        }
+                        const external = target.closest?.("a[href^='http']");
+                        if (!external) return;
                         event.preventDefault();
-                        const href = anchor.getAttribute("data-kova-link");
-                        if (href) onInternalLink(href);
+                        const href = external.getAttribute("href");
+                        if (href) void openExternalUrl(href);
                       }}
                       dangerouslySetInnerHTML={{
                         __html: renderMarkdown(stripProjectSetup(message.content)),
@@ -1820,7 +1829,7 @@ ${t(prompt)}` : t(prompt)));
                             ? item.text.split(String.fromCharCode(10)).length
                             : 0;
                           if (item.kind === "text" && item.text) {
-                            return (
+                            const card = (
                               <button
                                 type="button"
                                 className="chat-file-card is-document"
@@ -1839,7 +1848,7 @@ ${t(prompt)}` : t(prompt)));
                                 title={t("Открыть и прочитать")}
                               >
                                 <span className="chat-file-card-icon">
-                                  <FileText size={16} />
+                                  {item.source_url ? <Globe size={16} /> : <FileText size={16} />}
                                 </span>
                                 <span>
                                   <b>{item.name}</b>
@@ -1847,8 +1856,23 @@ ${t(prompt)}` : t(prompt)));
                                     {lines}  {t("строк ·")} {formatBytes(item.size)}
                                   </small>
                                 </span>
-                                <FileText size={14} />
+                                {item.source_url ? <Globe size={14} /> : <FileText size={14} />}
                               </button>
+                            );
+                            if (!item.source_url) return card;
+                            return (
+                              <span className="chat-web-card" key={item.id}>
+                                {card}
+                                <button
+                                  type="button"
+                                  className="chat-web-open"
+                                  title={t("Открыть в браузере")}
+                                  onClick={() => void openExternalUrl(item.source_url as string)}
+                                >
+                                  <Globe size={12} />
+                                  {t("Открыть в браузере")}
+                                </button>
+                              </span>
                             );
                           }
                           return (

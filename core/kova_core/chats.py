@@ -57,6 +57,7 @@ def _browser_attachments(text: str) -> list[dict[str, Any]]:
                     "name": f"Web: {str(page.get('title') or url)[:100]}",
                     "mime": "text/markdown",
                     "data": base64.b64encode(body).decode("ascii"),
+                    "source_url": url,
                 }
             )
             shot = page.get("screenshot") or b""
@@ -75,6 +76,7 @@ def _browser_attachments(text: str) -> list[dict[str, Any]]:
                     "name": "Web: ошибка загрузки",
                     "mime": "text/markdown",
                     "data": base64.b64encode(body).decode("ascii"),
+                    "source_url": url,
                 }
             )
     return rows
@@ -176,6 +178,13 @@ def _attachment_kind(mime: str, name: str = "") -> str:
     return "file"
 
 
+def _source_url(value: Any) -> str:
+    text = str(value or "").strip()
+    if len(text) > 2048 or not text.lower().startswith(("http://", "https://")):
+        return ""
+    return text
+
+
 def save_attachments(
     hub: Path,
     chat_id: str,
@@ -225,6 +234,7 @@ def save_attachments(
                 "size": len(payload),
                 "path": target.relative_to(hub).as_posix(),
                 "text": text,
+                "source_url": _source_url(item.get("source_url")),
             }
         )
     return rows
