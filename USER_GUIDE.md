@@ -106,7 +106,7 @@ upgrade if the project matters.
 ## 3. First launch
 
 1. **Create project** or **Open folder**.
-2. Choose an engine: Blender, Roblox, Godot, Unity, Unreal, RPG Maker, Web or
+2. Choose an engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker, Web or
    **No engine**.
 3. Open **Agents** and connect a provider.
 4. Create a task with a goal and criteria, or pick a template.
@@ -370,7 +370,8 @@ changes: objects, transforms, materials and triangle counts.
 ### Engine import
 
 Install the engine package in **Packages**, open the asset and use **Import into
-engine**. Godot, Unity and Unreal can also run a headless/batch reimport.
+engine**. Godot and Unity can also run a headless/batch reimport. Unreal is hidden
+from the 0.6.0 UI.
 
 ### Blender
 
@@ -389,7 +390,7 @@ binary.
 Open **Skills** to browse instruction sets for Blender, code, engines and general
 work.
 
-- **All / categories** — filter by Blender, Code, Roblox, Unity, Godot, Unreal,
+- **All / categories** — filter by Blender, Code, Roblox, Unity, Godot and
   General.
 - **Search** — find by name or description.
 - **List / grid** — switch the layout.
@@ -672,8 +673,9 @@ if you are sure you no longer need task history, snapshots or memory.
 - MCP transport: stdio only.
 - Real paid-provider tests require your own keys.
 - Clean-machine install/update is a release gate, not an automated guarantee.
-- Unity and Unreal bridges are **BETA**: they may behave incorrectly and must be
-  verified in the engine editor. File import and batch commands are the fallback.
+- The Unity bridge is **BETA** and may behave incorrectly; verify scene and prefab
+  changes in the Unity editor. Unreal is hidden from the 0.6.0 UI. File import and
+  batch commands are the fallback.
 - Quality Gate and hygiene findings are advisory; Kova never deletes project files
   directly.
 - Early preview: data model and UI can change.
@@ -878,7 +880,7 @@ The same data is available at `GET /handoff` and is injected into chat context.
 
 The Files screen compares the project with the local index and shows a banner when
 files were added, modified or deleted outside Kova. This is how changes made in
-Godot, Unity, Unreal, an IDE or a terminal become visible without a full rescan.
+Godot, Unity, an IDE or a terminal become visible without a full rescan.
 
 Press **Refresh index** to acknowledge the changes. The index is deterministic; it
 uses file size and nanosecond modification time, ignores generated folders and never
@@ -980,7 +982,6 @@ Open **Settings → Content packs** and enable what the project needs:
 | **DevOps** | CI/CD, environments, backups, rollback, observability and incident runbook. |
 | **Godot** | Godot 4 structure, scenes, signals and export. |
 | **Unity (BETA)** | Unity conventions and a beta bridge checklist. |
-| **Unreal (BETA)** | Unreal conventions and a beta bridge checklist. |
 | **Roblox** | Server authority, remotes, DataStore and anti-exploit. |
 | **Blender Game Art** | Game-ready model and technical art pipelines. |
 | **Definition of Done** | Checklists for code, UI, API, DB, auth, payments, docs, scenes and models. |
@@ -993,7 +994,7 @@ read-only: enable or disable the pack to add or remove them.
 and default boundaries already filled in. **Workflows → From packs** imports a pack recipe as a structured
 workflow with steps. There are 22 recipes: auth, catalog, cart, checkout, payments,
 orders, admin, security audit, deploy, migration, bugfix, refactor, Godot scene,
-character, environment, UI/HUD, save, level, performance, export, Unity/Unreal/Roblox
+character, environment, UI/HUD, save, level, performance, export, Unity/Roblox
 features and module planning.
 
 Payload is one optional recipe inside the Storefront pack. It is a content and admin
@@ -1039,29 +1040,27 @@ The same scene summary is added to the agent prompt for Godot tasks. The Godot e
 remains the source of truth; Kova reads scenes and proposes changes through tasks and
 Review.
 
-### Unity and Unreal beta
+### Unity beta
 
-Unity and Unreal bridges are marked **BETA** in Packages and in the engine status.
-Unreal is hidden from the default package catalog, content packs, skills, engine
-pickers, filters, editor extensions and MCP presets; the code remains for a future
-release. Unity stays visible as BETA. They are **read-only**:
+The Unity bridge is marked **BETA** in Packages and in the engine status. It is
+**read-only**: it installs `Assets/Kova/Editor/KovaBridge.cs` and can return project
+info, a scene tree and a prefab tree through Unity batchmode. Quality Gate also flags
+an asset without a `.meta` file and a `.meta` whose asset was deleted.
 
-- **Unity:** installs `Assets/Kova/Editor/KovaBridge.cs` and can return project info,
-  a scene tree and a prefab tree through Unity batchmode. Quality Gate also flags an
-  asset without a `.meta` file and a `.meta` whose asset was deleted.
-- **Unreal:** installs `Content/Python/kova_bridge.py` and can return project info,
-  level actors and the `/Game` asset registry through UnrealEditor-Cmd.
-
-They may behave incorrectly. Always:
+The Unity bridge may behave incorrectly. Always:
 
 1. Create a snapshot before applying changes.
-2. Verify scenes, prefabs, actors, Blueprints and assets in the engine editor.
+2. Verify scenes and prefabs in the Unity editor.
 3. Keep file import and batch commands as the fallback.
-4. Check Doctor for the "Unity bridge (BETA)" or "Unreal bridge (BETA)" entry.
+4. Check Doctor for the "Unity bridge (BETA)" entry.
 
-The bridge never writes scenes, prefabs, levels or Blueprints. Those changes still go
-through tasks and Review. Beta failures are not a reason to skip Review; they are a
-reason to check the result more carefully.
+The bridge never writes scenes or prefabs. Those changes still go through tasks and
+Review. Beta failures are not a reason to skip Review; they are a reason to check the
+result more carefully.
+
+Unreal support is hidden from the 0.6.0 product UI: engine pickers, the package
+catalog, content packs, skills, editor extensions and MCP presets do not show it. The
+code and the read-only beta bridge remain for a future release.
 
 <p align="center">
   <sub>Kova is watching the diff. You are still the one who ships it.</sub>
