@@ -965,6 +965,7 @@ Open **Settings → Content packs** and enable what the project needs:
 | **Web Core** | Web architecture, TypeScript/React, testing and accessibility. |
 | **Storefront** | Auth, account, catalog, cart, checkout, orders, admin and release. |
 | **Security Review** | OWASP-oriented review for auth, data and payments. |
+| **DevOps** | CI/CD, environments, backups, rollback, observability and incident runbook. |
 | **Godot** | Godot 4 structure, scenes, signals and export. |
 | **Unity (BETA)** | Unity conventions and a beta bridge checklist. |
 | **Unreal (BETA)** | Unreal conventions and a beta bridge checklist. |

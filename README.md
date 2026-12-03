@@ -233,8 +233,8 @@ inside the app.
   changing the core. Enable or disable them in Settings. Skills from enabled packs
   appear in the Skills screen and chat picker as read-only pack skills. Tasks can be
   created from pack templates, and workflows can be imported from pack recipes.
-- Built-in packs: Web Core, Storefront, Security, Godot, Unity (BETA), Unreal (BETA),
-  Roblox, Blender Game Art, Definition of Done and Module Planning.
+- Built-in packs: Web Core, Storefront, Security, DevOps, Godot, Unity (BETA),
+  Unreal (BETA), Roblox, Blender Game Art, Definition of Done and Module Planning.
 - 22 workflow recipes: auth, catalog, cart, checkout, payments, orders, admin, security
   audit, deploy, migration, bugfix, refactor, Godot scene/character/environment/UI/save/
   level/performance/export, Unity/Unreal/Roblox features and module planning.

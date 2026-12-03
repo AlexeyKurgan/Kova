@@ -1,0 +1,24 @@
+{
+  "id": "devops",
+  "name": "DevOps",
+  "version": "1.0.0",
+  "description": "CI/CD, environments, backups, rollback, logs, metrics and incident response.",
+  "engines": [
+    "generic",
+    "web",
+    "godot",
+    "unity",
+    "unreal",
+    "roblox"
+  ],
+  "tags": [
+    "devops",
+    "ci",
+    "deploy",
+    "observability"
+  ],
+  "stacks": [
+    "any"
+  ],
+  "official": true
+}
