@@ -77,7 +77,7 @@ import {
 } from "../../lib/chatAttachments";
 import { useSpeechRecognition } from "../../lib/useSpeechRecognition";
 import { formatBytes, formatDate, uiLocale } from "../../lib/format";
-import { httpUrls, openExternalUrl } from "../../lib/external";
+import { openExternalUrl } from "../../lib/external";
 import { TASK_STATUS_LABELS, TASK_TYPE_LABELS } from "../../lib/labels";
 import { taskModule } from "../../lib/taskMeta";
 import { STARTER_CRITERIA } from "../../lib/taskCriteria";
@@ -1007,7 +1007,6 @@ ${seed.text}` : seed.text));
     refs: ChatContextRefInput[] = contextRefs.map((item) => ({ kind: item.kind, id: item.id })),
   ) => {
     if (!chat) return;
-    for (const url of httpUrls(message)) void openExternalUrl(url);
     setText("");
     setBusy(true);
     setError(null);

@@ -156,9 +156,10 @@ inside the app.
 ### Chat
 
 - Project-aware chat with a model/effort picker and attachments.
-- **URL context** — paste a link; Kova opens it in your default browser and
-  reads it with a local headless Chromium/Edge, attaching readable text and a
-  screenshot for any provider. **Open in browser** on the attachment reopens it.
+- **URL context** — paste a link and Kova reads it with a local headless
+  Chromium/Edge, attaching readable text and a screenshot for any provider. Your
+  browser opens only when you click a link or **Open in browser** on the
+  attachment.
 - **Skills** — pick one or several, see chips and an approximate token cost.
 - **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`,
   `/model`, `/task`, `/help`.
