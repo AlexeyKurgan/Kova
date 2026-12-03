@@ -160,9 +160,17 @@ inside the app.
   Chromium/Edge, attaching readable text and a screenshot for any provider. Your
   browser opens only when you click a link or **Open in browser** on the
   attachment.
+- **Research** — `/research <query>` searches the web, opens the top results,
+  scrolls and expands the pages, and attaches a dossier with screenshots.
+  `/research url1 url2` reads several pages directly. Add a quoted click target
+  such as `нажми «Pricing»` or `click "Reviews"` to press that button or link.
+  Local and private hosts are blocked; set `KOVA_BROWSER_ALLOW_HOSTS` for a
+  strict host allowlist.
+![Browser research](media/browser-research.gif)
+
 - **Skills** — pick one or several, see chips and an approximate token cost.
-- **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`,
-  `/model`, `/task`, `/help`.
+- **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/research`, `/plan`,
+  `/summary`, `/review`, `/model`, `/task`, `/help`.
 - **`@` context** — mention a task, asset or project file and send it with the
   message.
 - **Context panel** — see the project brief, tasks, skills, attachments and the
@@ -320,10 +328,11 @@ Kova Hub can launch **Kova Editor**, a local code editor with the **Kova Chat**
 extension:
 
 - project-aware chat inside the editor;
-- `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`, `/model`,
-  `/task` and `/help`;
+- `/skill`, `/skills`, `/grill-me`, `/research`, `/plan`, `/summary`, `/review`,
+  `/model`, `/task` and `/help`;
 - skill picker and removable skill chips;
 - web links read in the background, with **Open in browser** on the attachment;
+- `/research` for a multi-page dossier with search, scroll and expand;
 - **Apply to project** for Grill Me proposals: brief, profile, packs, features
   and first tasks;
 - Russian, English and Ukrainian UI language in Kova Chat settings;

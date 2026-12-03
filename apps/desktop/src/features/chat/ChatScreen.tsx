@@ -1458,6 +1458,12 @@ ${t(prompt)}` : t(prompt)));
       );
       return;
     }
+    if (id === "research") {
+      setText("/research ");
+      setSlashOpen(false);
+      window.setTimeout(() => composerRef.current?.focus(), 30);
+      return;
+    }
     if (id === "plan") {
       insertPrompt("Составь план: шаги, риски и критерии проверки.");
       return;

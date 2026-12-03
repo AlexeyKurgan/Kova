@@ -3530,6 +3530,7 @@ export const EN: Record<string, string> = {
   "Sandbox": "Sandbox",
   "Проверка бэкендов": "Backend check",
   "Grill Me: интервью по проекту": "Grill Me: project interview",
+  "Поиск и разбор нескольких страниц": "Search and read several pages",
   "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.":
     "Run Grill Me for this project. Do not write code. Ask one question at a time, offer options, and finish with a Project Brief, Feature Map, stack, architecture, packs and first tasks. Do not write anything without confirmation.",
   "Не удалось загрузить профиль проекта": "Could not load the project profile",

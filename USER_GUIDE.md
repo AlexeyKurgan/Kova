@@ -159,6 +159,15 @@ The Home composer also supports:
   message. The browser stays out of the way: it opens only when you press
   **Open in browser** on the attachment or click a link. Private and local
   addresses are rejected.
+- **Research** — `/research <query>` searches the web and opens the top results;
+  `/research url1 url2` reads several pages directly. Kova scrolls the pages,
+  expands "show more" areas, closes cookie banners and attaches a dossier with
+  text and screenshots. Add a quoted click target, for example
+  `нажми «Pricing»` or `click "Reviews"`, to press that button or link on each
+  page. Search uses the same local headless Chrome; set
+  `KOVA_BROWSER_ALLOW_HOSTS` to restrict navigation to specific domains.
+![Browser research](media/browser-research.gif)
+
 - **Model and effort selection**.
 
 ## 6. Projects and covers
@@ -210,6 +219,7 @@ Type `/` at the start of an empty composer:
 | `/skill` | Open the skill picker. |
 | `/skills` | Open the active skills and context panel. |
 | `/grill-me` | Start the project discovery interview before coding. |
+| `/research` | Search the web or read several URLs, scroll/expand pages and attach a dossier with screenshots. |
 | `/plan` | Insert a planning prompt. |
 | `/summary` | Insert a chat summary prompt. |
 | `/review` | Insert a criteria/quality-gate review prompt. |
@@ -569,11 +579,12 @@ Open **Agents** to manage providers and routing.
 Kova Hub can launch **Kova Editor**. Its **Kova Chat** panel includes:
 
 - project-aware chat;
-- `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`, `/model`,
-  `/task`, `/help`;
+- `/skill`, `/skills`, `/grill-me`, `/research`, `/plan`, `/summary`, `/review`,
+  `/model`, `/task`, `/help`;
 - skill picker and removable chips;
 - web links read in the background; **Open in browser** on the attachment opens
   the page externally;
+- `/research` for a multi-page dossier with search, scroll and expand;
 - Grill Me proposals show an **Apply to project** card for the brief, profile,
   packs, features and first tasks;
 - **Settings → Language**: Russian, English, Ukrainian.

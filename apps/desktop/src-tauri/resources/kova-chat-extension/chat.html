@@ -1116,6 +1116,7 @@ const EDITOR_I18N = {
     "Архив": "Archived",
     "Открыть в браузере": "Open in browser",
     "Grill Me: интервью по проекту": "Grill Me: project interview",
+    "Поиск и разбор нескольких страниц": "Search and read several pages",
     "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.": "Run Grill Me for this project. Do not write code. Ask one question at a time, offer options, and finish with a Project Brief, Feature Map, stack, architecture, packs and first tasks. Do not write anything without confirmation.",
     "Kova предлагает проект": "Kova proposes a project",
     "Проверь и примени то, что подходит.": "Review and apply what fits.",
@@ -1222,6 +1223,7 @@ const EDITOR_I18N = {
     "Архив": "Архів",
     "Открыть в браузере": "Відкрити в браузері",
     "Grill Me: интервью по проекту": "Grill Me: інтерв'ю проєкту",
+    "Поиск и разбор нескольких страниц": "Пошук і розбір кількох сторінок",
     "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.": "Проведи Grill Me для цього проєкту. Не пиши код. Став запитання по одному, пропонуй варіанти й наприкінці збери Project Brief, Feature Map, стек, архітектуру, паки та перші завдання. Нічого не записуй без підтвердження.",
     "Kova предлагает проект": "Kova пропонує проєкт",
     "Проверь и примени то, что подходит.": "Перевір і застосуй те, що підходить.",
@@ -2320,6 +2322,7 @@ const EDITOR_COMMANDS = [
   { id: 'skill', label: '/skill', hint: 'Подключить скилл' },
   { id: 'skills', label: '/skills', hint: 'Активные скиллы' },
   { id: 'grill', label: '/grill-me', hint: 'Grill Me: интервью по проекту' },
+  { id: 'research', label: '/research', hint: 'Поиск и разбор нескольких страниц' },
   { id: 'plan', label: '/plan', hint: 'Составить план' },
   { id: 'summary', label: '/summary', hint: 'Краткое резюме чата' },
   { id: 'review', label: '/review', hint: 'Разобрать результат' },
@@ -2422,6 +2425,12 @@ async function executeCommand(id) {
   $('text').value = '';
   resizeComposer();
   if (id === 'skill' || id === 'skills') { await openSkills(); return; }
+  if (id === 'research') {
+    $('text').value = '/research ';
+    $('text').focus();
+    resizeComposer();
+    return;
+  }
   if (id === 'grill') {
     await ensureSkills();
     const skill = editorSkills.find((item) => String(item.name || '').toLowerCase() === 'grill-me');

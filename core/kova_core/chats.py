@@ -27,28 +27,127 @@ from .storage.projects import load_project
 LOCK = threading.Lock()
 PROCESSES: dict[str, subprocess.Popen[str]] = {}
 URL_RE = re.compile(r"https?://[^\s<>()\[\]{}]+", re.IGNORECASE)
-MAX_BROWSER_URLS = 2
+RESEARCH_RE = re.compile(r"^/research\b", re.IGNORECASE)
+CLICK_RE = re.compile(
+    r"(?:нажми|нажать|click)\s+(?:на\s+)?"
+    r"(?:кнопку|кнопка|кнопке|button|link|ссылку|ссылке)?\s*"
+    r"[\u00ab\u201c\u0022\u0027]([^\u00bb\u201d\u0022\u0027]{1,80})"
+    r"[\u00bb\u201d\u0022\u0027]",
+    re.IGNORECASE,
+)
+MAX_BROWSER_URLS = 5
+
+
+def _research_rows(browser: Any, data: dict[str, Any]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    summary = browser.research_context(data).encode("utf-8")
+    label = str(data.get("query") or "по ссылкам")[:100]
+    rows.append(
+        {
+            "name": f"Web research: {label}",
+            "mime": "text/markdown",
+            "data": base64.b64encode(summary).decode("ascii"),
+            "source_url": str(data.get("search_url") or ""),
+        }
+    )
+    for page in data.get("pages") or []:
+        url = str(page.get("url") or "")
+        title = str(page.get("title") or url)
+        if page.get("error") and not page.get("text"):
+            body = f"Не удалось открыть {url}: {page.get('error')}".encode("utf-8")
+            rows.append(
+                {
+                    "name": f"Web: ошибка · {title[:90]}",
+                    "mime": "text/markdown",
+                    "data": base64.b64encode(body).decode("ascii"),
+                    "source_url": url,
+                }
+            )
+            continue
+        lines = [
+            "## Прочитанная страница",
+            f"URL: {url}",
+            f"Заголовок: {title}",
+            "",
+            str(page.get("text") or ""),
+        ]
+        links = page.get("links") or []
+        if links:
+            lines.extend(["", "Ссылки:", *[f"- {item}" for item in links[:30]]])
+        body = "\n".join(lines).encode("utf-8")
+        rows.append(
+            {
+                "name": f"Web: {title[:100]}",
+                "mime": "text/markdown",
+                "data": base64.b64encode(body).decode("ascii"),
+                "source_url": url,
+            }
+        )
+        shot = page.get("screenshot") or b""
+        if shot:
+            rows.append(
+                {
+                    "name": f"Web screenshot: {title[:90]}.png",
+                    "mime": "image/png",
+                    "data": base64.b64encode(shot).decode("ascii"),
+                    "source_url": url,
+                }
+            )
+    return rows
+
+
+def _research_prompt(text: str) -> str:
+    body = RESEARCH_RE.sub("", text or "", count=1)
+    body = CLICK_RE.sub("", body)
+    body = " ".join(URL_RE.sub("", body).split()).strip(" ,;")
+    return body or "Исследуй приложенные страницы и ответь по фактам."
 
 
 def _browser_attachments(text: str) -> list[dict[str, Any]]:
-    """Open user-pasted URLs before the provider sees the message.
+    """Read one page or run a multi-page research pass before the provider.
 
-    The page is attached as text (and a screenshot) so every provider, including
-    CLI providers that have no browser tools, answers from real content.
+    A single pasted URL uses the fast one-shot reader. ``/research`` and several
+    pasted URLs use a persistent Chrome session with search, scroll and expand.
+    The result is attached as text and screenshots so every provider, including
+    CLI providers without browser tools, answers from real pages.
     """
     from . import browser
 
+    raw = text or ""
+    research = bool(RESEARCH_RE.match(raw.strip()))
     urls: list[str] = []
-    for match in URL_RE.findall(text or ""):
+    for match in URL_RE.findall(raw):
         value = match.rstrip(".,;:!?")
         if value not in urls:
             urls.append(value)
         if len(urls) >= MAX_BROWSER_URLS:
             break
-    if not urls or browser.browser_path() is None:
+    if browser.browser_path() is None:
+        return []
+    if research or len(urls) > 1:
+        try:
+            data = browser.research(
+                query="" if urls else _research_prompt(raw),
+                urls=urls,
+                max_pages=4,
+                click_texts=[match.group(1).strip() for match in CLICK_RE.finditer(raw)],
+            )
+            return _research_rows(browser, data)
+        except Exception as exc:  # noqa: BLE001 - research failures are advisory
+            return [
+                {
+                    "name": "Web research: ошибка",
+                    "mime": "text/markdown",
+                    "data": base64.b64encode(
+                        f"Не удалось провести исследование: {exc}".encode("utf-8")
+                    ).decode("ascii"),
+                    "source_url": urls[0] if urls else "",
+                }
+            ]
+    if not urls:
         return []
     rows: list[dict[str, Any]] = []
-    for url in urls:
+    for url in urls[:2]:
         try:
             page = browser.open_page(url, timeout=35)
             body = browser.context_text(page).encode("utf-8")
@@ -67,6 +166,7 @@ def _browser_attachments(text: str) -> list[dict[str, Any]]:
                         "name": f"Web screenshot: {str(page.get('title') or url)[:90]}.png",
                         "mime": "image/png",
                         "data": base64.b64encode(shot).decode("ascii"),
+                        "source_url": url,
                     }
                 )
         except Exception as exc:  # noqa: BLE001 - browser failures are advisory
@@ -816,7 +916,7 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         "если данных нет — так и скажи. "
         "Создание задач, запуск агентов и изменения файлов выполняются только через Kova с подтверждением. "
         "В чате у тебя только чтение. Не меняй файлы и не запускай команды. "
-        "Kova может приложить прочитанную браузером страницу; используй её содержимое и не выдумывай факты, которых там нет. "
+        "Kova может приложить прочитанные браузером страницы и research-досье; используй их содержимое и не выдумывай факты, которых там нет. "
         "Если пользователь здоровается, продолжает диалог или задаёт вопрос, не требующий проекта, "
         "отвечай из истории чата и не начинай с отчёта о чтении брифа или проверке папки. "
         "Не пересказывай, что ты прочитал бриф или проверил папку, если это не изменило ответ. "
@@ -1245,6 +1345,8 @@ def send_message(
         provider = get_provider(str(chat.get("provider_id") or ""))
         saved = save_attachments(hub, chat_id, attachments or [])
         content = text.strip()
+        if RESEARCH_RE.match(content):
+            content = _research_prompt(text)
         if not content and saved:
             content = "Посмотри вложения: " + ", ".join(
                 str(item.get("name") or "файл") for item in saved
