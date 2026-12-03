@@ -3456,4 +3456,16 @@ export const EN: Record<string, string> = {
   "Не удалось экспортировать Godot": "Could not export Godot",
   "Экспорт Godot": "Godot export",
   "Пресет": "Preset",
+
+  // Code graph
+  "Не удалось построить граф кода": "Could not build the code graph",
+  "Граф кода": "Code graph",
+  "Компоненты, использование, дубликаты и циклические импорты JS/TS.":
+    "Components, usage, duplicates and circular JS/TS imports.",
+  "Строю…": "Building…",
+  "Строю граф…": "Building the graph…",
+  "использований": "usages",
+  "Компоненты не найдены.": "No components found.",
+  "Циклические импорты": "Circular imports",
+  "Компоненты с одинаковым именем": "Components with the same name",
 };

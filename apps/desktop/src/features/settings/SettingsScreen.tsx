@@ -26,6 +26,7 @@ import { formatDate } from "../../lib/format";
 import type { Snapshot } from "../../lib/types";
 import AboutCard from "./AboutCard";
 import ArchitectureCard from "./ArchitectureCard";
+import CodeGraphCard from "./CodeGraphCard";
 import DependenciesCard from "./DependenciesCard";
 import PacksCard from "./PacksCard";
 import ProjectHealthCard from "./ProjectHealthCard";
@@ -359,6 +360,8 @@ export default function SettingsScreen({
         <ProjectHealthCard />
 
         <ArchitectureCard />
+
+        <CodeGraphCard />
 
         <DependenciesCard />
 

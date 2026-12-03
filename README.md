@@ -213,6 +213,8 @@ inside the app.
   tests and docs, with a short list of what to do next.
 - **Architecture rules** in Settings: declare layers and forbidden import edges; Kova
   checks the import graph and shows violations.
+- **Code graph** in Settings: existing components, usage counts, duplicate names and
+  circular imports, so the agent reuses components instead of inventing new ones.
 - **Changed outside Kova** in Files: added, modified and deleted files are detected
   against the project index; one click refreshes the index.
 - **Dependencies** in Settings: licenses, missing lockfile, unused production

@@ -884,6 +884,24 @@ export type GodotSceneIndex = {
   truncated: boolean;
 };
 
+export type CodeGraphComponent = {
+  path: string;
+  name: string;
+  exports: string[];
+  used_by: string[];
+  lines: number;
+};
+
+export type CodeGraphSummary = {
+  root: string;
+  files: number;
+  edges: number;
+  components: CodeGraphComponent[];
+  cycles: string[][];
+  duplicate_components: Array<{ name: string; paths: string[] }>;
+  unresolved: Array<{ path: string; spec: string }>;
+};
+
 export type ProjectHealthCategory = {
   status: "ok" | "attention" | "blocked";
   [key: string]: unknown;

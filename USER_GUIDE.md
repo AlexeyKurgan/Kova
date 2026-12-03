@@ -870,6 +870,18 @@ Press **Refresh index** to acknowledge the changes. The index is deterministic; 
 uses file size and nanosecond modification time, ignores generated folders and never
 moves or rewrites project files.
 
+### Code graph
+
+**Settings → Code graph** scans JS/TS files and shows:
+
+- files and import edges;
+- components with usage counts;
+- duplicate component names;
+- circular imports.
+
+The same component list and cycles are injected into web agent prompts, so the agent
+sees what already exists before creating a new component.
+
 ### Architecture rules
 
 `.hub/architecture.json` declares layers and forbidden import edges:

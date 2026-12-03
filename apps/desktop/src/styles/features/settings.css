@@ -1099,3 +1099,60 @@ html[data-density="compact"] .settings-grid {
   border-color: rgba(var(--danger-rgb), 0.4);
   color: var(--danger);
 }
+
+/* Code graph */
+.code-graph-components {
+  display: flex;
+  max-height: 260px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.code-graph-component {
+  display: grid;
+  grid-template-columns: minmax(80px, 0.6fr) minmax(0, 1.6fr) 90px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 5px;
+  border-radius: 4px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.code-graph-component:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.code-graph-component b {
+  color: var(--text-secondary);
+}
+
+.code-graph-component code {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code-graph-component span {
+  color: var(--text-faint);
+  text-align: right;
+}
+
+.code-graph-cycles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.code-graph-cycles b {
+  color: var(--warning-text);
+}
+
+.code-graph-cycles code {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

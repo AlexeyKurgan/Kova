@@ -1617,6 +1617,12 @@ export async function checkArchitecture(): Promise<
   return request<import("./types").ArchitectureCheck>("/architecture/check");
 }
 
+export async function getCodeGraph(): Promise<
+  import("./types").CodeGraphSummary
+> {
+  return request<import("./types").CodeGraphSummary>("/code-graph");
+}
+
 export async function getProjectHealth(): Promise<import("./types").ProjectHealth> {
   return request<import("./types").ProjectHealth>("/project-health");
 }
