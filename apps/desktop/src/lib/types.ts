@@ -1009,6 +1009,8 @@ export type ArchitectureRules = {
   version: number;
   layers: Record<string, string[]>;
   forbidden: Array<{ from: string; to: string; reason?: string }>;
+  public_api: Record<string, string[]>;
+  ownership: Record<string, string>;
   ignore: string[];
   updated_at: string;
 };
@@ -1023,6 +1025,9 @@ export type ArchitectureCheck = {
   enabled: boolean;
   layers: Record<string, string[]>;
   forbidden: Array<{ from: string; to: string; reason?: string }>;
+  public_api: Record<string, string[]>;
+  ownership: Record<string, string>;
+  unowned: string[];
   violations: Array<{
     path: string;
     source_layer: string;

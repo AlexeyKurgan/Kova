@@ -907,6 +907,13 @@ sees what already exists before creating a new component.
     { "from": "shared", "to": "features", "reason": "shared must not depend on a feature" },
     { "from": "features", "to": "db", "reason": "use a repository, not the DB directly" }
   ],
+  "public_api": {
+    "src/features/auth": ["src/features/auth/index.ts"]
+  },
+  "ownership": {
+    "src/features/auth": "team-auth",
+    "src/db": "team-platform"
+  },
   "ignore": ["**/*.test.*", "**/*.spec.*"]
 }
 ```

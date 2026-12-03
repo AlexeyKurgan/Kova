@@ -27,6 +27,13 @@ const EXAMPLE = {
       reason: "features use repositories, not the database directly",
     },
   ],
+  public_api: {
+    "src/features": ["src/features/*/index.ts", "src/features/*/index.tsx"],
+  },
+  ownership: {
+    "src/features": "team-product",
+    "src/db": "team-platform",
+  },
   ignore: ["**/*.test.*", "**/*.spec.*", "**/__tests__/**"],
 };
 
@@ -168,6 +175,9 @@ export default function ArchitectureCard() {
             </b>
             <span>
               {t("Файлов")}: {report.files} · {t("Связи")}: {report.edges}
+              {report.unowned.length
+                ? ` · ${t("Без владельца")}: ${report.unowned.length}`
+                : ""}
             </span>
           </div>
           {report.violations.slice(0, 40).map((violation) => (

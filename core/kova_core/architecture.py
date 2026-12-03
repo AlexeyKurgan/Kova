@@ -21,6 +21,8 @@ DEFAULT_ARCHITECTURE: dict[str, Any] = {
     "version": VERSION,
     "layers": {},
     "forbidden": [],
+    "public_api": {},
+    "ownership": {},
     "ignore": ["**/*.test.*", "**/*.spec.*", "**/__tests__/**"],
     "updated_at": "",
 }
@@ -73,9 +75,23 @@ def normalize(payload: dict[str, Any] | None) -> dict[str, Any]:
                 "reason": str(row.get("reason") or "").strip()[:500],
             }
         )
+    public_api: dict[str, list[str]] = {}
+    for prefix, patterns in (data.get("public_api") or {}).items():
+        key = str(prefix or "").strip().replace("\\", "/").lstrip("./")
+        cleaned = _clean_list(patterns)
+        if key and cleaned:
+            public_api[key] = cleaned
+    ownership: dict[str, str] = {}
+    for prefix, owner in (data.get("ownership") or {}).items():
+        key = str(prefix or "").strip().replace("\\", "/").lstrip("./")
+        name = str(owner or "").strip()
+        if key and name:
+            ownership[key] = name[:120]
     data["version"] = VERSION
     data["layers"] = layers
     data["forbidden"] = forbidden
+    data["public_api"] = public_api
+    data["ownership"] = ownership
     data["ignore"] = _clean_list(data.get("ignore"))
     data["updated_at"] = str(data.get("updated_at") or "")
     return data
@@ -136,6 +152,8 @@ def check(root: Path, config: dict[str, Any] | None = None) -> dict[str, Any]:
     layers = rules.get("layers") or {}
     ignore = rules.get("ignore") or []
     forbidden = rules.get("forbidden") or []
+    public_api = rules.get("public_api") or {}
+    ownership = rules.get("ownership") or {}
     violations: list[dict[str, Any]] = []
     if layers and forbidden:
         for relative, node in graph["nodes"].items():
@@ -154,6 +172,7 @@ def check(root: Path, config: dict[str, Any] | None = None) -> dict[str, Any]:
                     if _edge_matches(rule, source_layer, target_layer):
                         violations.append(
                             {
+                                "kind": "layer",
                                 "path": relative,
                                 "source_layer": source_layer,
                                 "target": target,
@@ -162,10 +181,54 @@ def check(root: Path, config: dict[str, Any] | None = None) -> dict[str, Any]:
                             }
                         )
                         break
+    if layers and public_api:
+        for relative, node in graph["nodes"].items():
+            if _ignored(relative, ignore):
+                continue
+            source_layer = _layer_for(relative, layers)
+            if not source_layer:
+                continue
+            for target in node["imports"]:
+                if _ignored(target, ignore):
+                    continue
+                for prefix, patterns in public_api.items():
+                    base = prefix.rstrip("/")
+                    if target != base and not target.startswith(base + "/"):
+                        continue
+                    if any(fnmatch.fnmatch(target, pattern) for pattern in patterns):
+                        continue
+                    violations.append(
+                        {
+                            "kind": "public_api",
+                            "path": relative,
+                            "source_layer": source_layer,
+                            "target": target,
+                            "target_layer": _layer_for(target, layers) or "public_api",
+                            "reason": f"{target} is outside the public API of {prefix}",
+                        }
+                    )
+                    break
+    unowned: list[str] = []
+    if layers and ownership:
+        for relative in graph["nodes"]:
+            if _ignored(relative, ignore):
+                continue
+            if not _layer_for(relative, layers):
+                continue
+            if any(
+                relative == prefix.rstrip("/")
+                or relative.startswith(prefix.rstrip("/") + "/")
+                for prefix in ownership
+            ):
+                continue
+            unowned.append(relative)
     return {
-        "enabled": bool(layers and forbidden),
+        "enabled": bool(layers and (forbidden or public_api)),
         "layers": layers,
         "forbidden": forbidden,
+        "public_api": public_api,
+        "ownership": ownership,
+        "unowned": unowned[:200],
         "violations": violations[:500],
         "count": len(violations),
         "files": graph["files"],
@@ -186,6 +249,10 @@ def context_text(hub: Path, max_chars: int = 2400) -> str:
     for rule in rules["forbidden"]:
         reason = f" — {rule['reason']}" if rule.get("reason") else ""
         lines.append(f"- {rule['from']} -> {rule['to']}{reason}")
+    if rules.get("public_api"):
+        lines.append("Публичные API:")
+        for prefix, patterns in rules["public_api"].items():
+            lines.append(f"- {prefix}: {', '.join(patterns)}")
     if report["violations"]:
         lines.append("Нарушения:")
         for violation in report["violations"][:10]:
@@ -193,4 +260,6 @@ def context_text(hub: Path, max_chars: int = 2400) -> str:
                 f"- {violation['path']} -> {violation['target']} "
                 f"({violation['source_layer']} -> {violation['target_layer']})"
             )
+    if report.get("unowned"):
+        lines.append("Файлы без владельца: " + ", ".join(report["unowned"][:10]))
     return "\n".join(lines)[:max_chars]

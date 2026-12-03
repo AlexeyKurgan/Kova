@@ -17,6 +17,9 @@ def make_project(root: Path) -> None:
         "src/shared/ui/Button.tsx": "export function Button() { return <button />; }\n",
         "src/shared/ui/Bad.tsx": "import { auth } from '../../features/auth/auth';\nexport const Bad = auth;\n",
         "src/features/auth/auth.ts": "import { db } from '../../db/client';\nexport const auth = db;\n",
+        "src/features/auth/index.ts": "export const auth = {};\n",
+        "src/features/auth/private.ts": "export const secret = 1;\n",
+        "src/features/cart/Cart.ts": "import { secret } from '../auth/private';\nexport const cart = secret;\n",
         "src/db/client.ts": "export const db = {};\n",
         "src/features/auth/auth.test.ts": "import { db } from '../../db/client';\ntest('x', () => {});\n",
     }
@@ -44,6 +47,12 @@ def test_architecture_rules_detect_forbidden_edges(tmp_path: Path) -> None:
                 {"from": "shared", "to": "features", "reason": "shared cannot import a feature"},
                 {"from": "features", "to": "db", "reason": "use a repository"},
             ],
+            "public_api": {
+                "src/features/auth": ["src/features/auth/index.ts"],
+            },
+            "ownership": {
+                "src/features/auth": "team-auth",
+            },
             "ignore": ["**/*.test.*"],
         },
     )
@@ -53,6 +62,11 @@ def test_architecture_rules_detect_forbidden_edges(tmp_path: Path) -> None:
     pairs = {(row["source_layer"], row["target_layer"]) for row in report["violations"]}
     assert ("shared", "features") in pairs
     assert ("features", "db") in pairs
+    assert any(
+        row["kind"] == "public_api" and row["path"] == "src/features/cart/Cart.ts"
+        for row in report["violations"]
+    )
+    assert "src/features/cart/Cart.ts" in report["unowned"]
     assert all("test" not in row["path"] for row in report["violations"])
     text = architecture.context_text(hub)
     assert "Архитектурные правила" in text
