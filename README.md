@@ -210,7 +210,7 @@ inside the app.
 - Every task gets a type-specific **Definition of Done**. Review returns 409 while
   items are open; a human can still force acceptance explicitly.
 - **Project health** in Settings: a score across structure, code, tasks, dependencies,
-  tests and docs, with a short list of what to do next.
+  tests, docs, TODOs and performance, with a short list of what to do next.
 - **Architecture rules** in Settings: declare layers and forbidden import edges; Kova
   checks the import graph and shows violations.
 - **Code graph** in Settings: existing components, usage counts, duplicate names and

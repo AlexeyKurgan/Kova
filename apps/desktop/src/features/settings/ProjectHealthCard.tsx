@@ -11,6 +11,8 @@ const CATEGORY_LABELS: Record<string, string> = {
   dependencies: "Зависимости",
   tests: "Тесты",
   docs: "Документация",
+  todos: "TODO",
+  performance: "Производительность",
 };
 
 const METRIC_LABELS: Record<string, string> = {
@@ -39,6 +41,10 @@ const METRIC_LABELS: Record<string, string> = {
   test_files: "Тестовые файлы",
   root_docs: "Документы в корне",
   docs_count: "Документов",
+  total: "Всего",
+  large_assets: "Крупные ассеты",
+  large_text_files: "Крупные файлы кода",
+  performance_command: "Команда перфоманса",
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -56,6 +62,9 @@ const ACTION_LABELS: Record<string, string> = {
   docs: "Добавь README и короткий гайд по проекту.",
   review: "Прими или верни на доработку задачи в Review: {count}",
   failed_runs: "Проверь упавшие или прерванные запуски: {count}",
+  todos: "Разбери TODO/FIXME/HACK: {count}",
+  large_assets: "Проверь крупные ассеты: {count}",
+  large_text_files: "Разбей крупные файлы кода: {count}",
 };
 
 function metric(value: unknown): string {

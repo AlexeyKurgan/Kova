@@ -31,7 +31,10 @@ def test_health_aggregates_existing_signals(tmp_path: Path) -> None:
         "export default function ButtonCopy() { return <button />; }\n",
         encoding="utf-8",
     )
-    (root / "src" / "a.ts").write_text("import './b';\nexport const a = 1;\n", encoding="utf-8")
+    (root / "src" / "a.ts").write_text(
+        "// TODO: replace this module\nimport './b';\nexport const a = 1;\n",
+        encoding="utf-8",
+    )
     (root / "src" / "b.ts").write_text("import './a';\nexport const b = 2;\n", encoding="utf-8")
     (root / "src" / "debug.log").write_text("log\n", encoding="utf-8")
     (root / "tests" / "app.test.ts").write_text("test('x', () => {});\n", encoding="utf-8")
@@ -46,10 +49,13 @@ def test_health_aggregates_existing_signals(tmp_path: Path) -> None:
     assert health["categories"]["tests"]["test_files"] >= 1
     assert health["categories"]["docs"]["status"] == "ok"
     assert health["categories"]["code"]["cycles"] >= 1
+    assert health["categories"]["todos"]["total"] >= 1
+    assert "performance" in health["categories"]
     codes = {action["code"] for action in health["next_actions"]}
     assert "lockfile" in codes
     assert "cycles" in codes
     assert "junk" in codes
+    assert "todos" in codes
     assert 0 <= health["score"] <= 100
 
 

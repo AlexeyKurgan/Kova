@@ -6,6 +6,7 @@ tasks, runs, dependencies, tests and docs. No network calls and no AI guesses.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -131,6 +132,86 @@ def _test_health(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _todo_health(root: Path) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
+    total = 0
+    for current, dirs, files in os.walk(root):
+        dirs[:] = [
+            name
+            for name in dirs
+            if name not in {".git", ".hub", "node_modules", "dist", "build", ".next", "__pycache__"}
+        ]
+        base = Path(current)
+        for name in files:
+            path = base / name
+            if path.suffix.lower() not in {
+                ".py", ".js", ".mjs", ".ts", ".tsx", ".jsx", ".vue", ".svelte",
+                ".cs", ".cpp", ".c", ".h", ".hpp", ".gd", ".lua", ".luau", ".md",
+            }:
+                continue
+            try:
+                if path.stat().st_size > 1024 * 1024:
+                    continue
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            count = text.count("TODO") + text.count("FIXME") + text.count("HACK")
+            if count:
+                total += count
+                rows.append(
+                    {
+                        "path": path.relative_to(root).as_posix(),
+                        "count": count,
+                    }
+                )
+            if len(rows) >= 50:
+                break
+        if len(rows) >= 50:
+            break
+    rows.sort(key=lambda row: -row["count"])
+    status = "attention" if total else "ok"
+    return {
+        "status": status,
+        "total": total,
+        "files": rows[:10],
+    }
+
+
+def _performance_health(root: Path, profile: dict[str, Any]) -> dict[str, Any]:
+    large_text = 0
+    large_assets = 0
+    for current, dirs, files in os.walk(root):
+        dirs[:] = [
+            name
+            for name in dirs
+            if name not in {".git", ".hub", "node_modules", "dist", "build", ".next", "__pycache__"}
+        ]
+        base = Path(current)
+        for name in files:
+            path = base / name
+            try:
+                size = path.stat().st_size
+            except OSError:
+                continue
+            suffix = path.suffix.lower()
+            if suffix in {".glb", ".gltf", ".fbx", ".png", ".jpg", ".jpeg", ".webp", ".wav", ".mp3", ".ogg"} and size > 5 * 1024 * 1024:
+                large_assets += 1
+            elif suffix in {".ts", ".tsx", ".js", ".jsx", ".py", ".cs", ".gd"} and size > 200 * 1024:
+                large_text += 1
+    commands = profile.get("validation") or {}
+    perf_command = any(
+        any(word in key.lower() for word in ("lighthouse", "bundle", "perf"))
+        for key in commands
+    )
+    status = "attention" if large_assets or large_text else "ok"
+    return {
+        "status": status,
+        "large_assets": large_assets,
+        "large_text_files": large_text,
+        "performance_command": perf_command,
+    }
+
+
 def _docs_health(root: Path) -> dict[str, Any]:
     docs = [
         path.name
@@ -152,6 +233,8 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
     dependencies = _dependency_health(root)
     tests = _test_health(root, profile)
     docs = _docs_health(root)
+    todos = _todo_health(root)
+    performance = _performance_health(root, profile)
 
     tasks = list_tasks(hub)
     open_tasks = [task for task in tasks if task.status in {
@@ -200,6 +283,8 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         dependencies["status"],
         tests["status"],
         docs["status"],
+        todos["status"],
+        performance["status"],
         "blocked" if structure["secrets"] else "ok",
     )
     categories = {
@@ -209,6 +294,8 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         "dependencies": dependencies,
         "tests": tests,
         "docs": docs,
+        "todos": todos,
+        "performance": performance,
     }
     actions: list[dict[str, Any]] = []
     if structure["secrets"]:
@@ -241,6 +328,14 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         actions.append({"code": "review", "count": len(review_tasks)})
     if failed:
         actions.append({"code": "failed_runs", "count": len(failed)})
+    if todos["total"]:
+        actions.append({"code": "todos", "count": todos["total"]})
+    if performance["large_assets"]:
+        actions.append({"code": "large_assets", "count": performance["large_assets"]})
+    if performance["large_text_files"]:
+        actions.append(
+            {"code": "large_text_files", "count": performance["large_text_files"]}
+        )
     enabled = pack_library.enabled_packs(hub)
     return {
         "generated_at": _now(),

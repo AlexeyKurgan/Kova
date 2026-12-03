@@ -922,6 +922,8 @@ categories:
 | Dependencies | manifests, lockfile, package counts; audit is marked as not run. |
 | Tests | a configured test command or at least one test file. |
 | Documentation | README and docs folder. |
+| TODOs | TODO/FIXME/HACK count and the files with the most of them. |
+| Performance | large assets, large code files and an optional performance command. |
 
 The card also lists concrete next actions. It is deterministic: no AI guesses and
 no network calls.

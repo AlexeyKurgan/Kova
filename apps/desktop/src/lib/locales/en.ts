@@ -3488,4 +3488,12 @@ export const EN: Record<string, string> = {
   "Решений пока нет.": "No decisions yet.",
   "Не удалось загрузить решения": "Could not load the decisions",
   "Записать решение в журнал": "Record a decision in the log",
+  "TODO": "TODO",
+  "Производительность": "Performance",
+  "Крупные ассеты": "Large assets",
+  "Крупные файлы кода": "Large code files",
+  "Команда перфоманса": "Performance command",
+  "Разбери TODO/FIXME/HACK: {count}": "Review TODO/FIXME/HACK: {count}",
+  "Проверь крупные ассеты: {count}": "Review large assets: {count}",
+  "Разбей крупные файлы кода: {count}": "Split large code files: {count}",
 };
