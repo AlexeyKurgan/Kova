@@ -19,6 +19,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from .. import __version__
 from ..config import app_data_dir
 from ..security.secrets import delete_secret, get_secret, set_secret
 
@@ -345,7 +346,7 @@ def _handshake(row: dict[str, Any]) -> tuple[StdioSession, dict[str, Any], list[
             {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {},
-                "clientInfo": {"name": "Kova Hub", "version": "0.5.2"},
+                "clientInfo": {"name": "Kova Hub", "version": __version__},
             },
         )
         session.notify("notifications/initialized")

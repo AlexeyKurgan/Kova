@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.5.2" src="https://img.shields.io/badge/version-0.5.2-d8a657">
+  <img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-d8a657">
   <img alt="License MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <img alt="Windows 10/11" src="https://img.shields.io/badge/Windows-10%2F11-0078d4">
   <img alt="UI: English, Ukrainian, Russian" src="https://img.shields.io/badge/UI-EN%20%7C%20UK%20%7C%20RU-5cc8a1">
@@ -24,7 +24,7 @@
 </p>
 
 > [!NOTE]
-> **Kova Hub 0.5.2** is a Windows 10/11 x64 release. macOS and Linux remain
+> **Kova Hub 0.6.0** is a Windows 10/11 x64 release. macOS and Linux remain
 > source-build previews. The installer is unsigned; every release ships with a
 > SHA256 manifest.
 

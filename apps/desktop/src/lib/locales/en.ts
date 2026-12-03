@@ -3510,4 +3510,11 @@ export const EN: Record<string, string> = {
   "Дней отставания": "Days behind",
   "Обнови документацию, она отстала на {count} дн.":
     "Update the documentation; it is {count} days behind.",
+  "Решение": "Decision",
+  "Bridge": "Bridge",
+  "да": "yes",
+  "Сохранено": "Saved",
+  "npm audit": "npm audit",
+  "Production": "Production",
+  "Dev": "Dev",
 };
