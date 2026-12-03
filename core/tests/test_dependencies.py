@@ -61,6 +61,8 @@ def test_offline_dependency_policy(tmp_path: Path) -> None:
     assert report["counts"]["production"] == 3
     rows = {row["name"]: row for row in report["dependencies"]}
     assert rows["react"]["license_status"] == "ok"
+    assert rows["react"]["size_bytes"] > 0
+    assert report["counts"]["total_size_mb"] >= 0
     assert rows["gpl-thing"]["license_status"] == "attention"
     assert rows["left-pad"]["used"] is False
     kinds = {risk["kind"] for risk in report["risks"]}

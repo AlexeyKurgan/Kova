@@ -1461,6 +1461,30 @@ def apply_worktree_run(
         "skipped_paths": [],
     }
     if selected:
+        snapshot_id = str(record.get("snapshot_id") or "")
+        if snapshot_id:
+            from ..storage.snapshots import get_snapshot
+
+            snapshot = get_snapshot(hub, snapshot_id)
+            if snapshot is not None:
+                before = {item.path: item.hash for item in snapshot.files}
+                conflicts: list[str] = []
+                import hashlib
+
+                for relative in selected:
+                    current = hub.parent / relative
+                    if not current.is_file():
+                        if relative in before:
+                            conflicts.append(relative)
+                        continue
+                    digest = hashlib.sha256(current.read_bytes()).hexdigest()
+                    if before.get(relative) != digest:
+                        conflicts.append(relative)
+                if conflicts:
+                    raise RuntimeError(
+                        "конфликт: эти файлы изменены в проекте после запуска: "
+                        + ", ".join(sorted(conflicts)[:8])
+                    )
         try:
             create_snapshot(
                 hub,

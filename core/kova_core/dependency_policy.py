@@ -6,6 +6,7 @@ and does not call the network unless the explicit audit endpoint is used.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -46,11 +47,28 @@ def _license_status(license_value: str) -> str:
     return "review"
 
 
+def _dir_size(path: Path, limit: int = 5000) -> int:
+    total = 0
+    count = 0
+    for current, dirs, files in os.walk(path):
+        dirs[:] = [name for name in dirs if name != "node_modules"]
+        for name in files:
+            try:
+                total += (Path(current) / name).stat().st_size
+            except OSError:
+                continue
+            count += 1
+            if count >= limit:
+                return total
+    return total
+
+
 def _package_meta(root: Path, name: str) -> dict[str, Any]:
-    path = root / "node_modules" / name / "package.json"
+    package_dir = root / "node_modules" / name
+    path = package_dir / "package.json"
     payload = _read_json(path) if path.is_file() else None
     if payload is None:
-        return {"installed": False, "version": "", "license": ""}
+        return {"installed": False, "version": "", "license": "", "size_bytes": 0}
     license_value = payload.get("license")
     if isinstance(license_value, dict):
         license_value = license_value.get("type") or ""
@@ -58,6 +76,7 @@ def _package_meta(root: Path, name: str) -> dict[str, Any]:
         "installed": True,
         "version": str(payload.get("version") or ""),
         "license": str(license_value or ""),
+        "size_bytes": _dir_size(package_dir) if package_dir.is_dir() else 0,
     }
 
 
@@ -108,6 +127,7 @@ def analyze(root: Path) -> dict[str, Any]:
             "license_status": license_status,
             "dev": False,
             "used": used,
+            "size_bytes": int(meta.get("size_bytes") or 0),
         }
         rows.append(row)
         if license_status in {"attention", "unknown", "review"}:
@@ -138,6 +158,7 @@ def analyze(root: Path) -> dict[str, Any]:
                 "license_status": _license_status(meta.get("license", "")),
                 "dev": True,
                 "used": None,
+                "size_bytes": int(meta.get("size_bytes") or 0),
             }
         )
     missing_lock = not locks
@@ -160,6 +181,10 @@ def analyze(root: Path) -> dict[str, Any]:
             "production": len(production),
             "dev": len(dev),
             "installed": len([row for row in rows if row["installed"]]),
+            "total_size_mb": round(
+                sum(int(row.get("size_bytes") or 0) for row in rows) / 1024 / 1024,
+                2,
+            ),
         },
         "dependencies": sorted(rows, key=lambda row: (row["dev"], row["name"].lower())),
         "risks": risks[:200],

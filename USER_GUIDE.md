@@ -852,6 +852,7 @@ simply has no check for it.
 **Settings → Dependencies** reads `package.json` and installed package metadata:
 
 - production and dev counts;
+- total installed package size;
 - lockfile presence;
 - license status: permissive, copyleft or unknown;
 - production packages that are not found in the source text;

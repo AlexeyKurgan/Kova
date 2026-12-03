@@ -982,6 +982,7 @@ export type DependencyRow = {
   license_status: string;
   dev: boolean;
   used: boolean | null;
+  size_bytes: number;
 };
 
 export type DependencyReport = {
@@ -991,7 +992,12 @@ export type DependencyReport = {
   manifest: string;
   lockfile: string;
   missing_lockfile: boolean;
-  counts: { production: number; dev: number; installed: number };
+  counts: {
+    production: number;
+    dev: number;
+    installed: number;
+    total_size_mb: number;
+  };
   dependencies: DependencyRow[];
   risks: Array<{ kind: string; name: string; message: string }>;
   risk_count: number;

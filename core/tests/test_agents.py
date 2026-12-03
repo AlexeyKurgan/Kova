@@ -966,6 +966,43 @@ def test_worktree_apply_detects_conflicts(tmp_path: Path, monkeypatch) -> None:
     assert Path(run["worktree_path"]).is_dir()
 
 
+def test_sandbox_apply_detects_conflicts(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    (game / "readme.txt").write_text("base", encoding="utf-8")
+    client.post("/project/open", json={"path": str(game)})
+    client.patch("/project", json={"isolation": "sandbox"})
+    task = client.post("/tasks", json={"title": "Sandbox conflict"}).json()
+    provider = client.post(
+        "/providers",
+        json={
+            "name": "Writer",
+            "command": sys.executable,
+            "args": [
+                "-c",
+                "from pathlib import Path; Path('readme.txt').write_text('from sandbox')",
+            ],
+        },
+    ).json()
+    run = client.post(
+        "/ai/runs",
+        json={"task_id": task["id"], "provider": provider["id"]},
+    ).json()
+    final = run
+    for _ in range(300):
+        time.sleep(0.2)
+        final = client.get(f"/ai/runs/{run['id']}").json()
+        if final["status"] not in {"queued", "running"}:
+            break
+    assert final["status"] == "succeeded"
+    (game / "readme.txt").write_text("user change", encoding="utf-8")
+    applied = client.post(f"/ai/runs/{run['id']}/apply-worktree")
+    assert applied.status_code == 400
+    assert "конфликт" in applied.json()["detail"].lower()
+    assert (game / "readme.txt").read_text(encoding="utf-8") == "user change"
+
+
 def test_sandbox_copy_apply(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     game = tmp_path / "game"

@@ -121,6 +121,9 @@ export default function DependenciesCard() {
           {t("Установлено")}: {report.counts.installed}
         </span>
         <span>
+          {t("Размер")}: {report.counts.total_size_mb} MB
+        </span>
+        <span>
           {t("Lockfile")}: {report.lockfile || t("нет")}
         </span>
         <span className={report.risk_count ? "is-attention" : "is-ok"}>
