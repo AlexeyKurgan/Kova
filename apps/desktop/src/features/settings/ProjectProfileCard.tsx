@@ -28,7 +28,6 @@ export default function ProjectProfileCard() {
   const [kind, setKind] = useState("other");
   const [summary, setSummary] = useState("");
   const [stack, setStack] = useState<Pair[]>([]);
-  const [packs, setPacks] = useState("");
   const [validation, setValidation] = useState<Pair[]>([]);
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
@@ -45,7 +44,6 @@ export default function ProjectProfileCard() {
         setSummary(response.profile.summary || "");
         setStack(pairsFrom(response.profile.stack || {}));
         setValidation(pairsFrom(response.profile.validation || {}));
-        setPacks((response.profile.packs || []).join(", "));
         setNotes(response.profile.notes || "");
       })
       .catch((err) => {
@@ -75,16 +73,14 @@ export default function ProjectProfileCard() {
     setError("");
     setSaved(false);
     try {
+      const base: Record<string, unknown> = { ...(profile?.profile ?? {}) };
+      delete base.packs;
       const response = await saveProjectProfile({
-        ...(profile?.profile ?? {}),
+        ...base,
         kind,
         summary,
         stack: pairsTo(stack),
         validation: pairsTo(validation),
-        packs: packs
-          .split(/[,\n]+/)
-          .map((item) => item.trim())
-          .filter(Boolean),
         notes,
       });
       setProfile(response);
@@ -147,17 +143,6 @@ export default function ProjectProfileCard() {
               </option>
             ))}
           </select>
-        </label>
-        <label className="style-field">
-          <span>{t("Паки")}</span>
-          <input
-            value={packs}
-            onChange={(event) => {
-              setPacks(event.currentTarget.value);
-              setSaved(false);
-            }}
-            placeholder="storefront, security, godot"
-          />
         </label>
         <label className="style-field is-wide">
           <span>{t("Кратко о проекте")}</span>

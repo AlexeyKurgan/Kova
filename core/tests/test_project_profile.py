@@ -70,3 +70,17 @@ def test_profile_api_roundtrip(tmp_path: Path, monkeypatch) -> None:
     assert loaded["profile"]["summary"] == "A 2D platformer."
     assert "other" in loaded["kinds"]
     assert "game" in loaded["kinds"]
+
+    # The profile form no longer edits packs directly; an omitted packs field
+    # must keep the packs managed by the Content packs card.
+    partial = client.put(
+        "/project-profile",
+        json={
+            "kind": "game",
+            "summary": "A 2D platformer with a new summary.",
+            "stack": {"engine": "Godot"},
+            "validation": {"smoke": "godot --headless --path . --quit"},
+        },
+    )
+    assert partial.status_code == 200, partial.text
+    assert partial.json()["profile"]["packs"] == ["godot"]

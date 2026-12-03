@@ -3556,4 +3556,11 @@ export const EN: Record<string, string> = {
   "фич": "features",
   "Применить к проекту": "Apply to project",
   "AI предлагает, ты подтверждаешь.": "AI proposes, you confirm.",
+  "Не удалось загрузить карту фич": "Could not load the feature map",
+  "Карта фич": "Feature map",
+  "Что входит в MVP, что позже и что не делаем.":
+    "What is in the MVP, what comes later and what is out of scope.",
+  "Карта фич пока пустая. Пройди Grill Me, чтобы Kova предложила MVP.":
+    "The feature map is empty. Run Grill Me so Kova can propose an MVP.",
+  "Пока пусто.": "Empty for now.",
 };

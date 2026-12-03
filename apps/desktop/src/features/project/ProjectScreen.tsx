@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   FolderKanban,
   GitBranch,
+  ListChecks,
   Palette,
   ScrollText,
   ShieldCheck,
@@ -18,13 +19,15 @@ import DecisionsCard from "../settings/DecisionsCard";
 import StyleBibleCard from "../settings/StyleBibleCard";
 import ProjectSetupCard from "./ProjectSetupCard";
 import ProjectBriefCard from "./ProjectBriefCard";
+import ProjectFeatureMapCard from "./ProjectFeatureMapCard";
 import { t } from "../../lib/i18n";
 
-type TabId = "overview" | "quality" | "architecture" | "decisions" | "style";
+type TabId = "overview" | "features" | "quality" | "architecture" | "decisions" | "style";
 
 const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
-  { id: "overview", label: "Обзор", icon: FolderKanban },
-  { id: "quality", label: "Качество", icon: ShieldCheck },
+  { id: "overview", label: "Бриф", icon: FolderKanban },
+  { id: "features", label: "Фичи", icon: ListChecks },
+  { id: "quality", label: "Проверки", icon: ShieldCheck },
   { id: "architecture", label: "Архитектура", icon: GitBranch },
   { id: "decisions", label: "Решения", icon: ScrollText },
   { id: "style", label: "Стиль", icon: Palette },
@@ -80,6 +83,7 @@ export default function ProjectScreen({ onStartGrill }: Props) {
             <PacksCard />
           </>
         ) : null}
+        {active === "features" ? <ProjectFeatureMapCard /> : null}
         {active === "quality" ? (
           <>
             <QualityGateCard />

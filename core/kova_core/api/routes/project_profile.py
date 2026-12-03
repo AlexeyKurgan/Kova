@@ -27,7 +27,10 @@ def put_profile(
     payload: dict[str, Any] = Body(...),
     hub: Path = Depends(require_hub),
 ) -> dict[str, Any]:
-    profile = project_profile.save_profile(hub, payload)
+    # The profile screen no longer edits packs directly; packs are toggled in
+    # the Content packs card. Merge so an omitted field is not cleared.
+    merged = {**project_profile.load_profile(hub), **payload}
+    profile = project_profile.save_profile(hub, merged)
     append_event(
         hub,
         LedgerEvent(
