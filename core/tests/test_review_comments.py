@@ -90,6 +90,12 @@ def test_review_comment_thread(tmp_path: Path, monkeypatch) -> None:
     assert "Sword review" in prompt
     assert "Sword" in prompt
 
+    current = next(row for row in client.get("/tasks").json() if row["id"] == task["id"])
+    for item in current["definition"]:
+        client.patch(
+            f"/tasks/{task['id']}/definition/{item['id']}",
+            json={"done": True},
+        )
     accepted = client.post(f"/review/{review.id}/accept")
     assert accepted.status_code == 200, accepted.text
     assert client.get("/review").json() == []

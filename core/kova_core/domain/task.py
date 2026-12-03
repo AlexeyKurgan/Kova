@@ -14,6 +14,13 @@ class Criterion(DomainModel):
     check_id: str | None = None
 
 
+class DefinitionItem(DomainModel):
+    id: str = Field(default_factory=lambda: new_id("dod"))
+    text: str
+    done: bool = False
+    template: str = "generic"
+
+
 class Reference(DomainModel):
     label: str
     uri: str
@@ -51,6 +58,7 @@ class Task(DomainModel):
     engine: Engine = Engine.generic
     goal: str = ""
     criteria: list[Criterion] = Field(default_factory=list)
+    definition: list[DefinitionItem] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
     allowed_paths: list[str] = Field(default_factory=list)
     forbidden_paths: list[str] = Field(default_factory=list)

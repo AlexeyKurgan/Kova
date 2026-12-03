@@ -278,6 +278,18 @@ def accept_review(
     if item is not None and not force:
         task = get_task(hub, item.task_id)
         if task is not None:
+            from ...definition_of_done import pending as dod_pending
+
+            missing = dod_pending(task)
+            if missing:
+                preview = "; ".join(item.text for item in missing[:3])
+                raise HTTPException(
+                    status_code=409,
+                    detail=(
+                        "Definition of Done не закрыт: "
+                        f"{preview}. Отметь пункты или прими с обходом."
+                    ),
+                )
             from ... import quality
 
             report = quality.evaluate_task(hub, task)

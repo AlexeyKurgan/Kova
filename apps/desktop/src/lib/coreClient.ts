@@ -478,6 +478,30 @@ export async function deleteWorkflowStep(taskId: string, stepId: string): Promis
   );
 }
 
+export async function toggleTaskDefinition(
+  taskId: string,
+  itemId: string,
+  done: boolean,
+): Promise<Task> {
+  return request<Task>(
+    `/tasks/${encodeURIComponent(taskId)}/definition/${encodeURIComponent(itemId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ done }),
+    },
+  );
+}
+
+export async function applyTaskDefinition(
+  taskId: string,
+  template?: string,
+): Promise<Task> {
+  return request<Task>(`/tasks/${encodeURIComponent(taskId)}/definition/apply`, {
+    method: "POST",
+    body: JSON.stringify({ template: template ?? null }),
+  });
+}
+
 export async function updateTask(
   taskId: string,
   input: UpdateTaskInput,

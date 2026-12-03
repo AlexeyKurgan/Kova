@@ -55,6 +55,13 @@ def test_capsule_response_review_loop(tmp_path: Path, monkeypatch) -> None:
     assert preview.status_code == 200
     assert preview.json()["text"] == response_text
 
+    current = next(row for row in client.get("/tasks").json() if row["id"] == task_id)
+    for item in current["definition"]:
+        toggled = client.patch(
+            f"/tasks/{task_id}/definition/{item['id']}",
+            json={"done": True},
+        )
+        assert toggled.status_code == 200, toggled.text
     accepted = client.post(f"/review/{review_id}/accept")
     assert accepted.status_code == 200
     assert accepted.json()["status"] == "accepted"

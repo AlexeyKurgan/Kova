@@ -125,6 +125,16 @@ def capsule_text(
     ]
     if criteria:
         parts.append(f"\n## Критерии готовности\n{criteria}\n")
+    if task.definition:
+        parts.append(
+            _section(
+                "Definition of Done",
+                [
+                    f"[{'x' if item.done else ' '}] {item.text}"
+                    for item in task.definition
+                ],
+            )
+        )
     parts.append(_section("Ограничения", capsule.constraints))
     parts.append(_section("Разрешённые пути", task.allowed_paths))
     parts.append(_section("Запрещённые пути", task.forbidden_paths))

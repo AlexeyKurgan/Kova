@@ -57,6 +57,7 @@ import RunFlow from "./RunFlow";
 import {
   acceptReview,
   addReviewComment,
+  applyTaskDefinition,
   applyWorktreeRun,
   approveAiRun,
   cancelAiRun,
@@ -83,6 +84,7 @@ import {
   runQualityGates,
   runEventsUrl,
   startAiRun,
+  toggleTaskDefinition,
   updateProject,
   updateTask,
 } from "../lib/coreClient";
@@ -365,6 +367,7 @@ export default function TaskCanvas({
   const [allowedDraft, setAllowedDraft] = useState("");
   const [forbiddenDraft, setForbiddenDraft] = useState("");
   const [boundariesSaving, setBoundariesSaving] = useState(false);
+  const [definitionBusy, setDefinitionBusy] = useState("");
   const [capsuleText, setCapsuleText] = useState("");
   const [capsuleBusy, setCapsuleBusy] = useState(false);
   const [capsuleCopied, setCapsuleCopied] = useState(false);
@@ -1238,6 +1241,36 @@ export default function TaskCanvas({
       setError(err instanceof Error ? err.message : t("Не удалось обновить критерий"));
     } finally {
       setCriterionBusy("");
+    }
+  };
+
+  const toggleDefinition = async (itemId: string, done: boolean) => {
+    if (!task || definitionBusy) return;
+    setDefinitionBusy(itemId);
+    setError("");
+    try {
+      const updated = await toggleTaskDefinition(task.id, itemId, done);
+      setTask(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось обновить Definition of Done"));
+    } finally {
+      setDefinitionBusy("");
+    }
+  };
+
+  const resetDefinition = async () => {
+    if (!task || definitionBusy) return;
+    setDefinitionBusy("apply");
+    setError("");
+    try {
+      const updated = await applyTaskDefinition(task.id);
+      setTask(updated);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось применить Definition of Done"));
+    } finally {
+      setDefinitionBusy("");
     }
   };
 
@@ -2457,6 +2490,52 @@ export default function TaskCanvas({
                 {t("Отмечай критерии по мере проверки. При принятии Review закроются все.")}
               </small>
             ) : null}
+          </section>
+
+          <section className="kh-canvas-card kh-canvas-definition">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <CheckCircle2 size={15} />
+                Definition of Done
+              </h2>
+              <span className="kh-canvas-count">
+                {task.definition.filter((item) => item.done).length}/
+                {task.definition.length}
+              </span>
+            </div>
+            {task.definition.length === 0 ? (
+              <button
+                type="button"
+                className="btn btn-secondary btn-small"
+                disabled={Boolean(definitionBusy)}
+                onClick={() => void resetDefinition()}
+              >
+                {t("Применить шаблон")}
+              </button>
+            ) : (
+              <div className="kh-criteria">
+                {task.definition.map((item) => (
+                  <button
+                    type="button"
+                    className={`kh-criterion${item.done ? " is-done" : ""}`}
+                    key={item.id}
+                    aria-pressed={item.done}
+                    disabled={definitionBusy === item.id}
+                    onClick={() => void toggleDefinition(item.id, !item.done)}
+                  >
+                    {item.done ? (
+                      <CheckCircle2 size={14} />
+                    ) : (
+                      <Circle size={14} />
+                    )}
+                    <span>{item.text}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            <small className="kh-criteria-hint">
+              {t("Review не примет задачу, пока пункты не закрыты. Обход доступен вручную.")}
+            </small>
           </section>
 
           <section className="kh-canvas-card kh-canvas-boundaries">

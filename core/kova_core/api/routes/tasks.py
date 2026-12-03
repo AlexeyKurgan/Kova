@@ -11,6 +11,7 @@ from ...domain.task import Criterion, Task, ValidationCommand, WorkflowStep
 from ...agents.runner import list_runs
 from ...integrations.blender.skills import list_skills
 from ...checks.validation import list_validation_results, run_validation, suggest_validation
+from ...definition_of_done import apply_template, seed_task, summary as dod_summary
 from ...storage.assets import get_asset, link_asset_task, unlink_task_from_assets
 from ...storage.capsules import build_capsule, capsule_text, save_capsule
 from ...storage.ledger import append_event
@@ -237,6 +238,7 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         if asset is None:
             raise HTTPException(status_code=400, detail=f"asset not found: {asset_id}")
         task.asset_ids.append(asset_id)
+    seed_task(task)
     saved = save_task(hub, task)
     for asset_id in saved.asset_ids:
         asset = get_asset(hub, asset_id)
@@ -389,6 +391,57 @@ def delete_workflow_step(
     if len(remaining) == len(task.workflow):
         raise HTTPException(status_code=404, detail="step not found")
     task.workflow = remaining
+    return save_task(hub, task)
+
+
+class DefinitionToggleRequest(BaseModel):
+    done: bool = True
+
+
+class DefinitionApplyRequest(BaseModel):
+    template: str | None = None
+
+
+@router.get("/{task_id}/definition")
+def get_definition(task_id: str, hub: Path = Depends(require_hub)) -> dict:
+    task = get_task(hub, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    return {
+        "item": dod_summary(task),
+        "items": [item.model_dump(mode="json") for item in task.definition],
+    }
+
+
+@router.patch("/{task_id}/definition/{item_id}", response_model=Task)
+def toggle_definition(
+    task_id: str,
+    item_id: str,
+    payload: DefinitionToggleRequest,
+    hub: Path = Depends(require_hub),
+) -> Task:
+    task = get_task(hub, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    item = next((row for row in task.definition if row.id == item_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail="definition item not found")
+    item.done = payload.done
+    task.touch()
+    return save_task(hub, task)
+
+
+@router.post("/{task_id}/definition/apply", response_model=Task)
+def apply_definition(
+    task_id: str,
+    payload: DefinitionApplyRequest,
+    hub: Path = Depends(require_hub),
+) -> Task:
+    task = get_task(hub, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    apply_template(task, payload.template)
+    task.touch()
     return save_task(hub, task)
 
 

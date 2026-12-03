@@ -68,6 +68,12 @@ def test_quality_blocks_accept_until_forced(tmp_path: Path, monkeypatch) -> None
     assert imported.status_code == 201
     review = imported.json()["review"]
 
+    current = next(row for row in client.get("/tasks").json() if row["id"] == task["id"])
+    for item in current["definition"]:
+        client.patch(
+            f"/tasks/{task['id']}/definition/{item['id']}",
+            json={"done": True},
+        )
     report = client.post(f"/quality/run?task_id={task['id']}").json()
     assert report["status"] == "failed"
     document_gate = next(gate for gate in report["gates"] if gate["id"] == "expectation")

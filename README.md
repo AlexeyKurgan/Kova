@@ -207,6 +207,8 @@ inside the app.
   assets and probably unused files. Findings go to the recycle bin, never direct delete.
 - Diff budget: a run over the file or line limit is flagged before acceptance.
 - Dependency manifests are flagged so a new package is a conscious decision.
+- Every task gets a type-specific **Definition of Done**. Review returns 409 while
+  items are open; a human can still force acceptance explicitly.
 
 ### Project profile, packs and decisions
 

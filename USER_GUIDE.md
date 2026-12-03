@@ -748,6 +748,22 @@ Every run stores a Quality Gate report. Open a task and look at **Changed files*
 The result is also shown in **Review → Quality Gate запуска**, so you can see the
 same report at the acceptance stage.
 
+### Definition of Done
+
+Every new task gets a short checklist based on its type: code, document, design,
+model, texture, animation, effect, level or export. The checklist is shown in
+Task Canvas with a progress counter and is injected into the task capsule.
+
+Review checks the list before accepting:
+
+- while items are open, `Accept` returns **409 Definition of Done не закрыт**;
+- mark the items done as you verify the evidence;
+- **Accept anyway** is the explicit human override;
+- `Apply template` restores the default list for the task type.
+
+The checklist is evidence-oriented, not ceremonial. If an item cannot be verified,
+the task is not done yet.
+
 ### Per-file acceptance
 
 Per-file acceptance works when the project uses **worktree** or **sandbox**

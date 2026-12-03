@@ -3200,4 +3200,95 @@ export const EN: Record<string, string> = {
   "Сигналы": "Signals",
   "Не удалось прочитать сцены": "Could not read the scenes",
   "Не удалось прочитать сцену": "Could not read the scene",
+
+  // Definition of Done
+  "Не удалось обновить Definition of Done":
+    "Could not update the Definition of Done",
+  "Не удалось применить Definition of Done":
+    "Could not apply the Definition of Done",
+  "Применить шаблон": "Apply template",
+  "Review не примет задачу, пока пункты не закрыты. Обход доступен вручную.":
+    "Review will not accept the task until the items are closed. A manual override is available.",
+  "Изменение соответствует задаче и не выходит за её границы.":
+    "The change matches the task and stays inside its boundaries.",
+  "Нет мусора, временных файлов, мёртвого кода и дублей компонентов.":
+    "No junk, temporary files, dead code or duplicated components.",
+  "Тесты покрывают поведение и регрессию.":
+    "Tests cover the behavior and the regression.",
+  "Lint, typecheck, тесты и сборка проходят или исключение объяснено.":
+    "Lint, typecheck, tests and build pass, or the exception is explained.",
+  "Публичный API и документация обновлены, если менялись.":
+    "Public API and documentation are updated when they changed.",
+  "Diff небольшой и реально прочитан.":
+    "The diff is small enough and was actually read.",
+  "Документ отвечает на вопросы кто, что, зачем и как.":
+    "The document answers who, what, why and how.",
+  "Команды копируются, ссылки открываются.":
+    "Commands are copy-pasteable and links open.",
+  "Скриншоты и примеры соответствуют текущему состоянию.":
+    "Screenshots and examples match the current state.",
+  "Факты проверены, секретов и персональных данных нет.":
+    "Facts are checked; there are no secrets or personal data.",
+  "Спроектированы состояния загрузки, пустоты, ошибки и успеха.":
+    "Loading, empty, error and success states are designed.",
+  "Проверены клавиатура, фокус и экранный диктор.":
+    "Keyboard, focus and screen-reader paths are checked.",
+  "Макет работает на поддерживаемых размерах экрана.":
+    "The layout works at the supported screen sizes.",
+  "Компоненты дизайн-системы переиспользованы, а не скопированы.":
+    "Design-system components are reused, not copied.",
+  "Бюджеты треугольников, материалов и текстур соответствуют контракту движка.":
+    "Triangle, material and texture budgets match the engine contract.",
+  "Масштаб, оси и пивот корректны.": "Scale, axes and pivot are correct.",
+  "UV, нормали и тангенсы валидны.": "UVs, normals and tangents are valid.",
+  "LOD и коллизия есть, где требуется.": "LODs and collision exist where required.",
+  "Есть QA-рендер и метрики.": "A QA render and metrics are attached.",
+  "У ассета есть паспорт и лицензия.":
+    "The asset has a passport and a license.",
+  "Разрешение, формат и цветовое пространство соответствуют контракту движка.":
+    "Resolution, format and color space match the engine contract.",
+  "Нет видимых швов, бандинга и лишней альфы.":
+    "No visible seams, banding or unintended alpha.",
+  "Текстура используется нужным материалом.":
+    "The texture is used by the intended material.",
+  "У клипа понятные начало, конец и поведение зацикливания.":
+    "The clip has a clear start, end and loop behavior.",
+  "Root motion намеренный.": "Root motion is intentional.",
+  "События и окна попадания задокументированы.":
+    "Events and hit windows are documented.",
+  "Риг и профиль ретаргета соответствуют целевому движку.":
+    "The rig and retarget profile match the target engine.",
+  "Анимация просмотрена и прошла QA.": "The animation is previewed and QA-checked.",
+  "У эффекта есть понятная игровая или визуальная цель.":
+    "The effect has a clear gameplay or presentation purpose.",
+  "Overdraw, количество частиц и бюджет текстур приемлемы.":
+    "Overdraw, particle count and texture budget are acceptable.",
+  "Эффект работает на целевой дистанции камеры.":
+    "The effect works at the target camera distance.",
+  "Эффект просмотрен и прошёл QA.": "The effect is previewed and QA-checked.",
+  "Путь игрока и метрики проверены.": "The player path and metrics are validated.",
+  "Коллизия и навигация завершены.": "Collision and navigation are complete.",
+  "Освещение и производительность в бюджете.":
+    "Lighting and performance are within budget.",
+  "Уровень открывается без ошибок и проходит smoke-проверку.":
+    "The level opens without errors and passes a smoke check.",
+  "Изменение проверено в редакторе движка.":
+    "The change is verified in the engine editor.",
+  "Пресет экспорта закоммичен и проверен.":
+    "The export preset is committed and reviewed.",
+  "Сборка запускается на чистом checkout.":
+    "The build runs on a clean checkout.",
+  "Целевая платформа стартует и доходит до главного экрана.":
+    "The target platform boots and reaches the main screen.",
+  "Версия, иконка и метаданные корректны.":
+    "Version, icon and metadata are correct.",
+  "Артефакт проверен на целевом устройстве.":
+    "The artifact is tested on the target device.",
+  "Результат соответствует критериям задачи.":
+    "The result matches the task criteria.",
+  "Изменение проверено, а не просто сгенерировано.":
+    "The change was reviewed, not just generated.",
+  "Не добавлены мусор и посторонние файлы.":
+    "No junk or unrelated files were added.",
+  "Есть доказательства проверки.": "Validation evidence is attached.",
 };

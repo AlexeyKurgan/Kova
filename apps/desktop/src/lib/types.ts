@@ -271,6 +271,13 @@ export type DuplicateProjectInput = {
   parent?: string;
 };
 
+export type DefinitionItem = {
+  id: string;
+  text: string;
+  done: boolean;
+  template: string;
+};
+
 export type Criterion = {
   id: string;
   text: string;
@@ -338,6 +345,7 @@ export type Task = {
   engine: Engine;
   goal: string;
   criteria: Criterion[];
+  definition: DefinitionItem[];
   constraints: string[];
   allowed_paths: string[];
   forbidden_paths: string[];
