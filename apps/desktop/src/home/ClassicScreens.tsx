@@ -10,14 +10,12 @@ import SettingsScreen from "../features/settings/SettingsScreen";
 import SkillsScreen from "../features/skills/SkillsScreen";
 import {
   createProject,
-  createSnapshot,
   deleteProjectCard,
   duplicateProjectCard,
   getDoctor,
   getRobloxStatus,
   listBlenderSkills,
   listProjects,
-  listSnapshots,
   openDemoProject,
   openProjectCard,
   repairDoctor,
@@ -48,7 +46,6 @@ import type {
   ProjectCard,
   ProviderInfo,
   Skill,
-  Snapshot,
   Task,
 } from "../lib/types";
 import { t } from "../lib/i18n";
@@ -316,30 +313,15 @@ export function ProjectsPage({
 
 type SettingsProps = {
   onChatPreferences: (value: ChatPreferences) => void;
-  onOpenSnapshots: () => void;
   onOpenHelp: () => void;
 };
 
 export function SettingsPage({
   onChatPreferences,
-  onOpenSnapshots,
   onOpenHelp,
 }: SettingsProps) {
   const [preferences, setPreferences] = useState<ChatPreferences>(loadChatPreferences);
   const [appPreferences, setAppPreferences] = useState<AppPreferences>(loadAppPreferences);
-  const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
-
-  const refreshSnapshots = useCallback(async () => {
-    try {
-      setSnapshots(await listSnapshots());
-    } catch {
-      setSnapshots([]);
-    }
-  }, []);
-
-  useEffect(() => {
-    void refreshSnapshots();
-  }, [refreshSnapshots]);
 
   const updateChat = (value: ChatPreferences) => {
     setPreferences(value);
@@ -370,11 +352,6 @@ export function SettingsPage({
           updateApp(DEFAULT_APP_PREFERENCES);
         }}
         onOnboarding={onOpenHelp}
-        snapshots={snapshots}
-        onCreateSnapshot={() => {
-          void createSnapshot(t("Резервная копия из настроек")).then(refreshSnapshots);
-        }}
-        onOpenSnapshots={onOpenSnapshots}
       />
     </Frame>
   );

@@ -117,6 +117,7 @@ import {
 } from "./ClassicScreens";
 import FilesScreen from "./FilesScreen";
 import MemoryScreen from "./MemoryScreen";
+import ProjectScreen from "../features/project/ProjectScreen";
 import ReviewScreen from "./ReviewScreen";
 import DocsScreen from "./DocsScreen";
 import ProjectReadinessCard from "./ProjectReadinessCard";
@@ -252,6 +253,15 @@ const TOOLS: ToolDef[] = [
     category: "control",
   },
   {
+    id: "project",
+    label: "Проект",
+    hint: "Профиль, качество, архитектура",
+    icon: FolderKanban,
+    target: "Проект",
+    kind: "screen",
+    category: "work",
+  },
+  {
     id: "safety",
     label: "Защита",
     hint: "Доступы и ограничения",
@@ -384,12 +394,12 @@ const PRESETS: { id: string; label: string; tools: string[] }[] = [
   {
     id: "game",
     label: "Игровая студия",
-    tools: ["review", "snapshots", "editor", "team"],
+    tools: ["project", "review", "snapshots", "editor", "team"],
   },
   {
     id: "web",
     label: "Веб",
-    tools: ["review", "snapshots", "editor", "doctor"],
+    tools: ["project", "review", "snapshots", "editor", "doctor"],
   },
   {
     id: "3d",
@@ -399,7 +409,7 @@ const PRESETS: { id: string; label: string; tools: string[] }[] = [
   {
     id: "code",
     label: "Код",
-    tools: ["review", "editor", "packages", "doctor"],
+    tools: ["project", "review", "editor", "packages", "doctor"],
   },
   {
     id: "team",
@@ -499,7 +509,8 @@ type NavId =
   | "Memory"
   | "Agents"
   | "Safety"
-  | "Docs";
+  | "Docs"
+  | "Проект";
 
 const CORE_NAV: { id: NavId; label: string; icon: LucideIcon }[] = [
   { id: "Home", label: "Главная", icon: Layers },
@@ -518,7 +529,8 @@ type ExtraPage =
   | "night"
   | "projects"
   | "doctor"
-  | "docs";
+  | "docs"
+  | "project";
 
 const EXTRA_LABELS: Record<Exclude<ExtraPage, "">, string> = {
   skills: "Скиллы",
@@ -530,6 +542,7 @@ const EXTRA_LABELS: Record<Exclude<ExtraPage, "">, string> = {
   projects: "Проекты",
   doctor: "Doctor",
   docs: "Документация",
+  project: "Проект",
 };
 
 function extraForSection(id: NavId): ExtraPage {
@@ -542,6 +555,7 @@ function extraForSection(id: NavId): ExtraPage {
   if (id === "Проекты") return "projects";
   if (id === "Doctor") return "doctor";
   if (id === "Docs") return "docs";
+  if (id === "Проект") return "project";
   return "";
 }
 
@@ -1352,6 +1366,7 @@ export default function HomePreview() {
       if (id === "workflows") return openWorkflows();
       if (id === "docs") return openDocs();
       if (id === "projects") return openExtraPage("projects");
+      if (id === "project") return openExtraPage("project");
       if (id === "settings") return openExtraPage("settings");
       if (id === "night") return openExtraPage("night");
       if (id === "doctor") return openExtraPage("doctor");
@@ -2108,6 +2123,14 @@ export default function HomePreview() {
             <Menu.Item leftSection={<Layers size={14} />} onClick={() => openExtraPage("projects")}>
               {t("Все проекты")}
             </Menu.Item>
+            {project ? (
+              <Menu.Item
+                leftSection={<SlidersHorizontal size={14} />}
+                onClick={() => openExtraPage("project")}
+              >
+                {t("Настройки проекта")}
+              </Menu.Item>
+            ) : null}
           </Menu.Dropdown>
         </Menu>
 
@@ -2464,6 +2487,8 @@ export default function HomePreview() {
                   onChanged={() => void load()}
                   onOpenSnapshots={openSnapshots}
                 />
+              ) : extraPage === "project" ? (
+                <ProjectScreen />
               ) : extraPage === "skills" ? (
                 <SkillsPage tasks={tasks} onOpenTask={(taskId) => openTaskCanvas(taskId, "home")} />
               ) : extraPage === "packages" ? (
@@ -2493,7 +2518,6 @@ export default function HomePreview() {
               ) : extraPage === "settings" ? (
                 <SettingsPage
                   onChatPreferences={setChatPreferences}
-                  onOpenSnapshots={openSnapshots}
                   onOpenHelp={() => openDocs()}
                 />
               ) : tasksOpen ? (

@@ -1202,3 +1202,69 @@ html[data-density="compact"] .settings-grid {
   font-size: calc(8px * var(--kh-font-scale, 1));
   line-height: 1.5;
 }
+
+.kh-project {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 1020px;
+}
+
+.kh-project-head h1 {
+  margin: 8px 0 4px;
+  color: var(--kh-text-strong, var(--text-primary));
+  font-size: calc(var(--kh-fs) * 1.75);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.kh-project-head p {
+  max-width: 680px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: calc(var(--kh-fs) * 0.9375);
+  line-height: 1.55;
+}
+
+.kh-project-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-raised);
+}
+
+.kh-project-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: calc(10px * var(--kh-font-scale, 1));
+  cursor: pointer;
+}
+
+.kh-project-tabs button:hover {
+  background: rgba(var(--accent-rgb), 0.08);
+  color: var(--text-secondary);
+}
+
+.kh-project-tabs button.is-active {
+  background: rgba(var(--accent-rgb), 0.14);
+  color: var(--accent-strong);
+}
+
+.kh-project-grid {
+  max-width: 100%;
+}
+
+.kh-safety-tools {
+  margin-top: 14px;
+  max-width: 980px;
+}

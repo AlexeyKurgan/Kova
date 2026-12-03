@@ -3519,4 +3519,11 @@ export const EN: Record<string, string> = {
   "Dev": "Dev",
   "дочерняя задача": "child task",
   "тот же модуль": "same module",
+  "ИНСТРУМЕНТЫ ПРОЕКТА": "PROJECT TOOLS",
+  "Профиль, качество, архитектура и решения. Всё, что относится к этому проекту, а не к самой Kova.":
+    "Profile, quality, architecture and decisions. Everything that belongs to this project, not to Kova itself.",
+  "Разделы проекта": "Project sections",
+  "Внешний вид, язык и поведение Kova. Инструменты проекта — в разделе «Проект».":
+    "Kova appearance, language and behaviour. Project tools live in the Project section.",
+  "Профиль, качество, архитектура": "Profile, quality, architecture",
 };

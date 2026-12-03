@@ -1,11 +1,9 @@
 import { useState } from "react";
 import {
-  DatabaseBackup,
   GraduationCap,
   Languages,
   MessageSquareText,
   RotateCcw,
-  ShieldCheck,
   SlidersHorizontal,
   Type,
   UserRound,
@@ -22,19 +20,7 @@ import {
   loadHomeFontSize,
   saveHomeFontSize,
 } from "../../lib/homePreferences";
-import { formatDate } from "../../lib/format";
-import type { Snapshot } from "../../lib/types";
 import AboutCard from "./AboutCard";
-import ArchitectureCard from "./ArchitectureCard";
-import CodeGraphCard from "./CodeGraphCard";
-import DecisionsCard from "./DecisionsCard";
-import DependenciesCard from "./DependenciesCard";
-import PacksCard from "./PacksCard";
-import ProjectHealthCard from "./ProjectHealthCard";
-import ProjectProfileCard from "./ProjectProfileCard";
-import QualityGateCard from "./QualityGateCard";
-import SandboxCard from "./SandboxCard";
-import StyleBibleCard from "./StyleBibleCard";
 import { t } from "../../lib/i18n";
 
 type Props = {
@@ -44,9 +30,6 @@ type Props = {
   onAppPreferences: (value: AppPreferences) => void;
   onReset: () => void;
   onOnboarding: () => void;
-  snapshots: Snapshot[];
-  onCreateSnapshot: () => void;
-  onOpenSnapshots: () => void;
 };
 
 function update(
@@ -63,14 +46,8 @@ export default function SettingsScreen({
   onAppPreferences,
   onReset,
   onOnboarding,
-  snapshots,
-  onCreateSnapshot,
-  onOpenSnapshots,
 }: Props) {
   const [homeFontSize, setHomeFontSize] = useState(loadHomeFontSize);
-  const latestSnapshot = [...snapshots].sort((left, right) =>
-    (right.created_at || "").localeCompare(left.created_at || ""),
-  )[0];
   return (
     <section className="settings-screen">
       <div className="assets-heading">
@@ -78,7 +55,7 @@ export default function SettingsScreen({
         <div className="assets-heading-copy">
           <h1>{t("Настройки")}</h1>
           <p className="subtitle">
-            {t("Внешний вид, язык и поведение. Настройки проекта — в «Агентах».")}
+            {t("Внешний вид, язык и поведение Kova. Инструменты проекта — в разделе «Проект».")}
           </p>
         </div>
         <div className="header-actions">
@@ -309,73 +286,6 @@ export default function SettingsScreen({
           </div>
         </article>
 
-        <article className="settings-card is-wide">
-          <div className="settings-card-head">
-            <span className="settings-icon">
-              <DatabaseBackup size={16} />
-            </span>
-            <div>
-              <b>{t("Резервные копии")}</b>
-              <small>{t("Снапшоты проекта и быстрый откат")}</small>
-            </div>
-          </div>
-          <div className="settings-backup">
-            <div className="settings-backup-stat">
-              <b>{snapshots.length}</b>
-              <span>{t("снапшотов")}</span>
-              <small>
-                {latestSnapshot
-                  ? t("Последний · {reason} · {date}", {
-                      reason: latestSnapshot.reason || t("без описания"),
-                      date: formatDate(latestSnapshot.created_at),
-                    })
-                  : t("Резервных копий ещё нет")}
-              </small>
-            </div>
-            <div className="settings-backup-actions">
-              <button type="button" className="btn btn-secondary" onClick={onCreateSnapshot}>
-                <DatabaseBackup size={14} />
-                {t("Создать снапшот")}
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={onOpenSnapshots}>
-                {t("Открыть снапшоты")}
-              </button>
-            </div>
-          </div>
-          <div className="settings-checks">
-            <label className="agent-check">
-              <input type="checkbox" checked readOnly />
-              {t("Снапшот создаётся перед применением изменений worktree")}
-            </label>
-            <span className="settings-note">
-              <ShieldCheck size={12} />{" "}
-              {t("Все копии хранятся локально в папке проекта.")}
-            </span>
-          </div>
-        </article>
-
-        <ProjectProfileCard />
-
-        <PacksCard />
-
-        <ProjectHealthCard />
-
-        <ArchitectureCard />
-
-        <CodeGraphCard />
-
-        <DecisionsCard />
-
-        <DependenciesCard />
-
-        <QualityGateCard />
-
-        <StyleBibleCard />
-
-        <SandboxCard />
-
-        <AboutCard />
-
         <article className="settings-card">
           <div className="settings-card-head">
             <span className="settings-icon">
@@ -432,6 +342,8 @@ export default function SettingsScreen({
             {t("Уменьшить анимации")}
           </label>
         </article>
+
+        <AboutCard />
       </div>
 
       <div className="settings-footer">

@@ -12,6 +12,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@mantine/core";
+import SandboxCard from "../features/settings/SandboxCard";
 import {
   backupProject,
   createSnapshot,
@@ -368,6 +369,10 @@ export default function SafetyScreen({ project, onChanged, onOpenSnapshots }: Pr
             </p>
           )}
         </section>
+      </div>
+
+      <div className="kh-safety-tools">
+        <SandboxCard />
       </div>
     </section>
   );

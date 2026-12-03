@@ -571,7 +571,12 @@ does not show the new commands, reload the editor window.
 
 ## 22. Settings and languages
 
-Open **Settings** from the top bar or the tool list.
+Open **Settings** from the gear in the top bar. Settings contains only Kova
+preferences: appearance, chat, work mode, language, accessibility and updates.
+
+Project tools live in the **Project** screen, available from the project menu or
+from the customizable Home tools. It contains Profile, Quality, Architecture,
+Decisions and Style tabs.
 
 - **Appearance** — dark/light, density, font scale.
 - **Language** — English, Ukrainian, Russian.
@@ -708,7 +713,7 @@ questions before you accept a result:
 3. Did the run stay inside the task boundaries and the diff budget?
 
 The rules live in `project.rules.json` at the project root. Open
-**Settings → Quality Gate** to edit them:
+**Project → Quality → Quality Gate** to edit them:
 
 ```json
 {
@@ -796,7 +801,7 @@ folder except the forbidden ones.
 
 ### Project hygiene scan
 
-**Settings → Quality Gate → Check project** scans the whole project for:
+**Project → Quality → Quality Gate → Check project** scans the whole project for:
 
 - backups, temporary files, copies, logs and local databases;
 - empty files and empty folders;
@@ -840,7 +845,7 @@ catch accidental node deletion, duplicated signals or a moved root before accept
 
 ### Validation commands
 
-Project validation commands live in **Settings → Project profile** as label/command
+Project validation commands live in **Project → Overview → Project profile** as label/command
 pairs: `lint`, `typecheck`, `test`, `build`, `e2e`, `audit`, `smoke` or anything the
 project needs.
 
@@ -855,7 +860,7 @@ simply has no check for it.
 
 ### Dependencies
 
-**Settings → Dependencies** reads `package.json` and installed package metadata:
+**Project → Quality → Dependencies** reads `package.json` and installed package metadata:
 
 - production and dev counts;
 - total installed package size;
@@ -888,7 +893,7 @@ moves or rewrites project files.
 
 ### Code graph
 
-**Settings → Code graph** scans JS/TS files and shows:
+**Project → Architecture → Code graph** scans JS/TS files and shows:
 
 - files and import edges;
 - components with usage counts;
@@ -925,18 +930,18 @@ sees what already exists before creating a new component.
 }
 ```
 
-Open **Settings → Architecture**, paste or edit the JSON, save, and press
+Open **Project → Architecture**, paste or edit the JSON, save, and press
 **Check imports**. Kova maps each changed file to a layer, follows the import graph and
 reports every forbidden edge. The rules and current violations are also injected into
 web agent prompts.
 
 The rules are opt-in. If the file is absent, nothing is enforced. Violations are
-shown in Settings, included in the agent prompt and added to the run Quality Gate and
+shown in **Project → Architecture**, included in the agent prompt and added to the run Quality Gate and
 Review.
 
 ### Project health
 
-**Settings → Project health** scans the project and returns a 0–100 score across six
+**Project → Quality → Project health** scans the project and returns a 0–100 score across six
 categories:
 
 | Category | What it checks |
@@ -963,7 +968,7 @@ no network calls.
 - enabled content packs;
 - notes and constraints.
 
-Edit it in **Settings → Project profile**. Kova does not assume a stack. A profile
+Edit it in **Project → Overview → Project profile**. Kova does not assume a stack. A profile
 is a project decision and can change; record a significant change in the decision
 log.
 
@@ -972,7 +977,7 @@ log.
 Packs are optional markdown knowledge: skills, task templates, workflow recipes and
 checklists. They do not add code dependencies and can be disabled at any time.
 
-Open **Settings → Content packs** and enable what the project needs:
+Open **Project → Overview → Content packs** and enable what the project needs:
 
 | Pack | Use it for |
 | --- | --- |
@@ -1011,7 +1016,7 @@ Use it for stack choices, module boundaries, payment providers, auth strategy an
 other expensive-to-reverse decisions. It is intentionally simpler than a separate
 Decision Mode: no blocking cards, no extra directory.
 
-Record a decision in **Settings → Decision log** or with `/decision` in chat. The
+Record a decision in **Project → Decisions** or with `/decision` in chat. The
 form asks for title, context, decision and consequences; the entry is appended to
 `.hub/decisions.md`.
 
