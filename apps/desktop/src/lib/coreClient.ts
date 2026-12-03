@@ -1007,6 +1007,13 @@ export async function getAsset(assetId: string): Promise<AssetPassport> {
   return request<AssetPassport>(`/assets/${encodeURIComponent(assetId)}`);
 }
 
+export async function syncValidationFromProfile(taskId: string): Promise<Task> {
+  return request<Task>(
+    `/tasks/${encodeURIComponent(taskId)}/validation/from-profile`,
+    { method: "POST" },
+  );
+}
+
 export async function addValidationCommand(
   taskId: string,
   input: { label: string; command: string; timeout?: number },

@@ -83,7 +83,10 @@ import {
   reworkReview,
   runQualityGates,
   runEventsUrl,
+  listValidationResults,
+  runTaskValidation,
   startAiRun,
+  syncValidationFromProfile,
   toggleTaskDefinition,
   updateProject,
   updateTask,
@@ -112,6 +115,7 @@ import type {
   QualityReport,
   Snapshot,
   Task,
+  ValidationResult,
 } from "../lib/types";
 
 const AssetViewer3D = lazy(() => import("../features/assets/AssetViewer3D"));
@@ -368,6 +372,8 @@ export default function TaskCanvas({
   const [forbiddenDraft, setForbiddenDraft] = useState("");
   const [boundariesSaving, setBoundariesSaving] = useState(false);
   const [definitionBusy, setDefinitionBusy] = useState("");
+  const [validationBusy, setValidationBusy] = useState("");
+  const [validationResults, setValidationResults] = useState<ValidationResult[]>([]);
   const [capsuleText, setCapsuleText] = useState("");
   const [capsuleBusy, setCapsuleBusy] = useState(false);
   const [capsuleCopied, setCapsuleCopied] = useState(false);
@@ -646,6 +652,14 @@ export default function TaskCanvas({
     selectedChanges.has(change.path),
   );
   const isolatedRun = Boolean(run && run.isolation !== "direct");
+  const validationStatus = (commandId: string): ValidationResult | null => {
+    for (let index = validationResults.length - 1; index >= 0; index -= 1) {
+      if (validationResults[index].command_id === commandId) {
+        return validationResults[index];
+      }
+    }
+    return null;
+  };
   const selectionKeyValue = run
     ? `${run.id}:${(run.worktree_applied_paths ?? []).length}:${
         (run.worktree_rejected_paths ?? []).length
@@ -916,6 +930,21 @@ export default function TaskCanvas({
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (!task) return;
+    let alive = true;
+    void listValidationResults(task.id)
+      .then((rows) => {
+        if (alive) setValidationResults(rows);
+      })
+      .catch(() => {
+        if (alive) setValidationResults([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [task?.id]);
 
   useEffect(() => {
     if (!task) return;
@@ -1271,6 +1300,43 @@ export default function TaskCanvas({
       setError(err instanceof Error ? err.message : t("Не удалось применить Definition of Done"));
     } finally {
       setDefinitionBusy("");
+    }
+  };
+
+  const syncValidation = async () => {
+    if (!task || validationBusy) return;
+    setValidationBusy("sync");
+    setError("");
+    try {
+      const updated = await syncValidationFromProfile(task.id);
+      setTask(updated);
+      setNotice(t("Проверки из профиля добавлены."));
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось добавить проверки"));
+    } finally {
+      setValidationBusy("");
+    }
+  };
+
+  const runValidation = async () => {
+    if (!task || validationBusy || !task.validation.length) return;
+    setValidationBusy("run");
+    setError("");
+    setNotice("");
+    try {
+      const rows = await runTaskValidation(task.id);
+      setValidationResults(rows);
+      setNotice(
+        rows.every((row) => row.status === "passed")
+          ? t("Все проверки пройдены.")
+          : t("Есть непройденные проверки."),
+      );
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось запустить проверки"));
+    } finally {
+      setValidationBusy("");
     }
   };
 
@@ -2535,6 +2601,70 @@ export default function TaskCanvas({
             )}
             <small className="kh-criteria-hint">
               {t("Review не примет задачу, пока пункты не закрыты. Обход доступен вручную.")}
+            </small>
+          </section>
+
+          <section className="kh-canvas-card kh-canvas-validation">
+            <div className="kh-canvas-card-head">
+              <h2>
+                <ListChecks size={15} />
+                {t("Проверки")}
+              </h2>
+              <span className="kh-canvas-count">{task.validation.length}</span>
+            </div>
+            {task.validation.length === 0 ? (
+              <small className="kh-canvas-muted">
+                {t("Проверки не заданы. Добавь команды из профиля проекта.")}
+              </small>
+            ) : (
+              <div className="kh-validation-list">
+                {task.validation.map((command) => {
+                  const result = validationStatus(command.id);
+                  return (
+                    <div className="kh-validation-row" key={command.id}>
+                      <span
+                        className={`kh-validation-dot is-${
+                          result?.status ?? "pending"
+                        }`}
+                      />
+                      <b>{command.label}</b>
+                      <code>{command.command}</code>
+                      {result ? (
+                        <span className={`kh-validation-status is-${result.status}`}>
+                          {result.status === "passed"
+                            ? t("пройдено")
+                            : result.status === "failed"
+                              ? t("ошибка")
+                              : result.status}
+                        </span>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="kh-worktree-actions">
+              <Button
+                variant="default"
+                size="xs"
+                loading={validationBusy === "sync"}
+                disabled={Boolean(validationBusy)}
+                onClick={() => void syncValidation()}
+              >
+                {t("Из профиля")}
+              </Button>
+              <Button
+                color="kova"
+                size="xs"
+                loading={validationBusy === "run"}
+                disabled={Boolean(validationBusy) || !task.validation.length}
+                onClick={() => void runValidation()}
+              >
+                {t("Запустить проверки")}
+              </Button>
+            </div>
+            <small className="kh-criteria-hint">
+              {t("Команды из профиля проекта. Результаты сохраняются в задаче.")}
             </small>
           </section>
 

@@ -3383,4 +3383,18 @@ export const EN: Record<string, string> = {
   "npm audit не выполнен": "npm audit did not run",
   "Не используется": "Not used",
   "Неизвестно": "Unknown",
+
+  // Validation
+  "Проверки из профиля добавлены.": "Checks from the profile were added.",
+  "Не удалось добавить проверки": "Could not add the checks",
+  "Все проверки пройдены.": "All checks passed.",
+  "Есть непройденные проверки.": "Some checks did not pass.",
+  "Не удалось запустить проверки": "Could not run the checks",
+  "Проверки не заданы. Добавь команды из профиля проекта.":
+    "No checks yet. Add commands from the project profile.",
+  "пройдено": "passed",
+  "Из профиля": "From profile",
+  "Запустить проверки": "Run checks",
+  "Команды из профиля проекта. Результаты сохраняются в задаче.":
+    "Commands from the project profile. Results are stored on the task.",
 };

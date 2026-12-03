@@ -71,6 +71,33 @@ def test_task_validation_commands(tmp_path: Path, monkeypatch) -> None:
     assert all(item["id"] != fail_id for item in deleted.json()["validation"])
 
 
+def test_validation_syncs_from_project_profile(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game)})
+    client.put(
+        "/project-profile",
+        json={
+            "kind": "web",
+            "validation": {
+                "test": "npm test",
+                "build": "npm run build",
+            },
+        },
+    )
+    task = client.post("/tasks", json={"title": "Profile checks"}).json()
+    synced = client.post(f"/tasks/{task['id']}/validation/from-profile")
+    assert synced.status_code == 200, synced.text
+    labels = {item["label"] for item in synced.json()["validation"]}
+    assert labels == {"test", "build"}
+    again = client.post(f"/tasks/{task['id']}/validation/from-profile").json()
+    assert len(again["validation"]) == 2
+    capsule = client.post(f"/tasks/{task['id']}/capsule").json()["text"]
+    assert "npm test" in capsule
+    assert "npm run build" in capsule
+
+
 def test_validation_suggestions(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     game = tmp_path / "game"

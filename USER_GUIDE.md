@@ -805,6 +805,21 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Validation commands
+
+Project validation commands live in **Settings → Project profile** as label/command
+pairs: `lint`, `typecheck`, `test`, `build`, `e2e`, `audit`, `smoke` or anything the
+project needs.
+
+In Task Canvas, open **Checks**:
+
+- **From profile** copies missing commands into the task;
+- **Run checks** executes them in the project;
+- the latest status per command is stored with the task and visible in Review.
+
+Kova does not invent commands. If the project has no command for a category, the task
+simply has no check for it.
+
 ### Dependencies
 
 **Settings → Dependencies** reads `package.json` and installed package metadata:

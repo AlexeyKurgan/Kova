@@ -1500,3 +1500,59 @@
   display: flex;
   gap: 7px;
 }
+
+/* Validation */
+.kh-validation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kh-validation-row {
+  display: grid;
+  grid-template-columns: 8px minmax(60px, 0.7fr) minmax(0, 1.4fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: var(--kh-bg-inset);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
+.kh-validation-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--kh-text-faint);
+}
+
+.kh-validation-dot.is-passed {
+  background: var(--kh-success);
+}
+
+.kh-validation-dot.is-failed {
+  background: var(--kh-danger);
+}
+
+.kh-validation-row b {
+  overflow: hidden;
+  color: var(--kh-text-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-validation-row code {
+  overflow: hidden;
+  color: var(--kh-text-faint);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-validation-status.is-passed {
+  color: var(--kh-success);
+}
+
+.kh-validation-status.is-failed {
+  color: var(--kh-danger);
+}

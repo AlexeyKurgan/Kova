@@ -135,6 +135,12 @@ def capsule_text(
                 ],
             )
         )
+    parts.append(
+        _section(
+            "Проверки",
+            [f"{item.label}: {item.command}" for item in task.validation],
+        )
+    )
     parts.append(_section("Ограничения", capsule.constraints))
     parts.append(_section("Разрешённые пути", task.allowed_paths))
     parts.append(_section("Запрещённые пути", task.forbidden_paths))

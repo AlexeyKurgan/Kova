@@ -445,6 +445,40 @@ def apply_definition(
     return save_task(hub, task)
 
 
+@router.post("/{task_id}/validation/from-profile", response_model=Task)
+def sync_validation_from_profile(
+    task_id: str,
+    hub: Path = Depends(require_hub),
+) -> Task:
+    task = get_task(hub, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="task not found")
+    from ... import project_profile
+
+    validation = (project_profile.load_profile(hub).get("validation") or {})
+    existing = {(item.label.strip().lower(), item.command.strip()) for item in task.validation}
+    added = 0
+    for label, command in validation.items():
+        key = (str(label).strip().lower(), str(command).strip())
+        if not key[0] or not key[1] or key in existing:
+            continue
+        task.validation.append(
+            ValidationCommand(label=str(label).strip()[:80], command=str(command).strip()[:1000])
+        )
+        existing.add(key)
+        added += 1
+    if added:
+        append_event(
+            hub,
+            LedgerEvent(
+                type="task.validation.synced",
+                subject=task.id,
+                data={"added": added},
+            ),
+        )
+    return save_task(hub, task)
+
+
 @router.post("/{task_id}/validation", response_model=Task, status_code=201)
 def add_validation_command(
     task_id: str,

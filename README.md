@@ -217,6 +217,8 @@ inside the app.
   against the project index; one click refreshes the index.
 - **Dependencies** in Settings: licenses, missing lockfile, unused production
   packages and an explicit `npm audit` run.
+- **Validation commands** from the project profile are copied into a task, run from
+  Task Canvas and stored with the task.
 
 ### Project profile, packs and decisions
 
