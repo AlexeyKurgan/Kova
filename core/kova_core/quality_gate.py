@@ -581,6 +581,34 @@ def build_run_report(
     max_lines = int(budgets.get("maxLines") or 2000)
     max_binary_mb = int(budgets.get("maxBinaryMb") or 25)
 
+    task_text = ""
+    if task is not None:
+        task_text = " ".join(
+            [
+                str(getattr(task, "title", "") or ""),
+                str(getattr(task, "goal", "") or ""),
+                " ".join(str(item) for item in getattr(task, "constraints", None) or []),
+                " ".join(
+                    str(getattr(item, "text", "") or "")
+                    for item in getattr(task, "criteria", None) or []
+                ),
+            ]
+        ).lower()
+    removal_words = (
+        "delete",
+        "remove",
+        "cleanup",
+        "clean up",
+        "refactor",
+        "rename",
+        "удал",
+        "убрать",
+        "уборк",
+        "рефактор",
+        "переимен",
+        "чистк",
+    )
+    allows_removal = any(word in task_text for word in removal_words)
     change_paths = [str(row.get("path") or "") for row in rows if row.get("path")]
     duplicate_groups = _duplicate_map(scan_root, change_paths)
     duplicate_of: dict[str, str] = {}
@@ -648,6 +676,14 @@ def build_run_report(
             entry_violations.append({"kind": "naming", "severity": "attention", "message": naming})
         if duplicate:
             entry_violations.append({"kind": "duplicate", "severity": "attention", "message": f"duplicate of {duplicate}"})
+        if row.get("status") == "deleted" and not allows_removal:
+            entry_violations.append(
+                {
+                    "kind": "unrequested_deletion",
+                    "severity": "attention",
+                    "message": "the task does not mention deleting a file",
+                }
+            )
         if Path(path).name.lower() in DEPENDENCY_FILES and row.get("status") != "deleted":
             entry_violations.append(
                 {
@@ -724,6 +760,15 @@ def build_run_report(
             }
         )
         budget_exceeded = True
+    if len(rows) > max_files * 2 or line_count > max_lines * 2:
+        violations.append(
+            {
+                "path": "",
+                "kind": "split_task",
+                "severity": "attention",
+                "message": "the diff is much larger than the budget; split the task before reviewing",
+            }
+        )
 
     blocked = [item for item in violations if item["severity"] == "blocked"]
     attention = [item for item in violations if item["severity"] == "attention"]

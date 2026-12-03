@@ -62,6 +62,57 @@ def test_run_report_flags_junk_boundaries_and_budget(tmp_path: Path) -> None:
     assert report["rules_exists"] is False
 
 
+def test_unrequested_deletions_and_split_task(tmp_path: Path) -> None:
+    root = tmp_path / "project"
+    (root / "src").mkdir(parents=True)
+    hub = root / ".hub"
+    hub.mkdir()
+    task = Task(title="Update the hero card", allowed_paths=["src/"])
+    changes = [
+        {
+            "path": f"src/file{index}.ts",
+            "status": "modified",
+            "size": 10,
+            "additions": 1,
+            "deletions": 0,
+        }
+        for index in range(5)
+    ]
+    changes.append(
+        {
+            "path": "src/old.ts",
+            "status": "deleted",
+            "size": 0,
+            "previous_size": 10,
+            "additions": 0,
+            "deletions": 10,
+        }
+    )
+    report = quality_gate.build_run_report(
+        hub,
+        task,
+        {"id": "run_delete", "task_id": task.id, "changes": changes},
+    )
+    kinds = {item["kind"] for item in report["violations"]}
+    assert "unrequested_deletion" in kinds
+    quality_gate.save_rules(root, {"budgets": {"maxFiles": 2, "maxLines": 10}})
+    split = quality_gate.build_run_report(
+        hub,
+        task,
+        {"id": "run_split", "task_id": task.id, "changes": changes},
+    )
+    assert "split_task" in {item["kind"] for item in split["violations"]}
+    removing = Task(title="Remove the old hero card", allowed_paths=["src/"])
+    allowed = quality_gate.build_run_report(
+        hub,
+        removing,
+        {"id": "run_remove", "task_id": removing.id, "changes": changes},
+    )
+    assert "unrequested_deletion" not in {
+        item["kind"] for item in allowed["violations"]
+    }
+
+
 def test_rules_roundtrip_and_prompt_context(tmp_path: Path) -> None:
     root = tmp_path / "project"
     root.mkdir()

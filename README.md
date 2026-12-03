@@ -202,7 +202,7 @@ inside the app.
 - `allowed_paths` and `forbidden_paths` on every task are injected into the agent
   prompt and checked against the diff.
 - Junk report: `.bak`, `.orig`, `.tmp`, copies, logs, dumps, empty files and duplicate
-  hashes.
+  hashes. Unrequested deletions and far-over-budget diffs are flagged too.
 - Project hygiene scan in Settings: duplicates, empty folders, naming issues, unmanaged
   assets and probably unused files. Findings go to the recycle bin, never direct delete.
 - Diff budget: a run over the file or line limit is flagged before acceptance.

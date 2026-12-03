@@ -3132,6 +3132,8 @@ export const EN: Record<string, string> = {
   "Превышен лимит бинарных файлов": "Binary budget exceeded",
   "Возможный секрет": "Possible secret",
   "Изменены зависимости проекта": "Project dependencies changed",
+  "Удаление, которого не было в задаче": "Deletion that was not in the task",
+  "Задача слишком большая — разбей её": "The task is too large — split it",
 
   // Roles
   "Роль": "Role",

@@ -741,6 +741,8 @@ The file is optional. Kova uses safe defaults until you save your own rules.
 Every run stores a Quality Gate report. Open a task and look at **Changed files**:
 
 - **Quality Gate** summarizes junk, duplicates, boundary issues and the budget.
+  Deleting a file that the task never mentioned is flagged, and a diff far over the
+  budget gets a "split the task" warning.
 - Each file has a severity: clean, attention or blocked.
 - Blocked files are not selected automatically.
 - Click a file name to open its diff.
