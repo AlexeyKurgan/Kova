@@ -818,6 +818,10 @@ name from `export_presets.cfg` and the output path, then press **Export**. Kova 
 `godot --headless --export-release <preset> <output>` and reports the artifact size.
 Export presets and templates are still your project's responsibility.
 
+If Godot is portable and not on PATH, open **Packages → Godot Core → Scenes**, enter
+the full executable path and press **Save path**. Kova stores it in
+`.hub/engine-paths.json` for this project.
+
 ### Godot scene diff
 
 When a run changes a `.tscn` file, the file row in Task Canvas gets a **Scene**

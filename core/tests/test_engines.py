@@ -4,6 +4,8 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from kova_core.api.server import create_app
+from kova_core.domain.enums import Engine
+from kova_core.integrations.engines import detect_engine
 
 
 def make_client(tmp_path: Path, monkeypatch) -> TestClient:
@@ -84,6 +86,21 @@ def test_engine_import_rejects_wrong_format(tmp_path: Path, monkeypatch) -> None
     response = client.post(f"/engines/rpgmaker/import/{asset['id']}")
     assert response.status_code == 400
     assert "не поддерживается" in response.json()["detail"]
+
+
+def test_engine_path_override(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    game.mkdir()
+    client.post("/project/open", json={"path": str(game)})
+    saved = client.put("/engines/paths", json={"godot": sys.executable})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["paths"]["godot"] == sys.executable
+    loaded = client.get("/engines/paths").json()
+    assert loaded["paths"]["godot"] == sys.executable
+    info = detect_engine(Engine.godot, game)
+    assert info.executable == str(Path(sys.executable).resolve())
+    assert info.installed is True
 
 
 def test_reimport_requires_supported_engine_and_package(tmp_path: Path, monkeypatch) -> None:

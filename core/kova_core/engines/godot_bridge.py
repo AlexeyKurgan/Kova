@@ -37,17 +37,15 @@ func _initialize() -> void:
         _write(output_path, {"ok": false, "error": "scene not found: " + scene_path})
         quit(1)
         return
-    var state := packed.get_state()
+    var state: SceneState = packed.get_state()
     var nodes: Array = []
     for index in range(state.get_node_count()):
         var properties: Dictionary = {}
         for prop_index in range(state.get_node_property_count(index)):
-            var prop_name := state.get_node_property_name(index, prop_index)
-            var prop_value := state.get_node_property_value(index, prop_index)
+            var prop_name: StringName = state.get_node_property_name(index, prop_index)
+            var prop_value: Variant = state.get_node_property_value(index, prop_index)
             properties[str(prop_name)] = str(prop_value)
-        var groups: Array = []
-        for group_index in range(state.get_node_group_count(index)):
-            groups.append(str(state.get_node_group_name(index, group_index)))
+        var groups: Array = state.get_node_groups(index)
         nodes.append({
             "name": str(state.get_node_name(index)),
             "type": str(state.get_node_type(index)),

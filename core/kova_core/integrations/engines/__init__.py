@@ -207,6 +207,8 @@ def _project_file(root: Path, engine: Engine) -> Path | None:
 
 
 def detect_engine(engine: Engine, root: Path) -> EngineInfo:
+    from ...engines import paths as engine_paths
+
     name = ENGINE_NAMES.get(engine, engine.value)
     if engine in (Engine.generic, Engine.blender, Engine.roblox):
         return EngineInfo(
@@ -218,7 +220,13 @@ def detect_engine(engine: Engine, root: Path) -> EngineInfo:
 
     executable = ""
     version = ""
-    if engine == Engine.godot:
+    override = engine_paths.override(root / ".hub", engine.value)
+    if override and Path(override).expanduser().is_file():
+        executable = str(Path(override).expanduser().resolve())
+    if executable:
+        if engine == Engine.godot:
+            version = _run_version(executable, ["--version"])
+    elif engine == Engine.godot:
         executable = _find_godot()
         if executable:
             version = _run_version(executable, ["--version"])

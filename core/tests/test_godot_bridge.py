@@ -36,6 +36,9 @@ def test_godot_bridge_install_and_args(tmp_path: Path) -> None:
     text = path.read_text(encoding="utf-8")
     assert "SceneState" in text
     assert "get_state" in text
+    assert "get_node_groups" in text
+    assert "get_node_group_count" not in text
+    assert "var state: SceneState" in text
     args = godot_bridge.build_scene_args(
         "godot.exe", root, path, "res://scenes/main.tscn", tmp_path / "out.json"
     )

@@ -1455,6 +1455,22 @@ export async function getGodotScenes(): Promise<import("./types").GodotSceneInde
   return request<import("./types").GodotSceneIndex>("/engines/godot/scenes");
 }
 
+export async function getEnginePaths(): Promise<
+  import("./types").EnginePathsResponse
+> {
+  return request<import("./types").EnginePathsResponse>("/engines/paths");
+}
+
+export async function saveEnginePath(
+  engine: string,
+  path: string,
+): Promise<import("./types").EnginePathsResponse> {
+  return request<import("./types").EnginePathsResponse>("/engines/paths", {
+    method: "PUT",
+    body: JSON.stringify({ [engine]: path }),
+  });
+}
+
 export async function exportGodotProject(
   preset: string,
   output: string,

@@ -68,6 +68,29 @@ def task_pipeline(
     return adapters.public_pipeline(hub, task, load_project(hub))
 
 
+@router.get("/paths")
+def get_engine_paths(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...engines import paths as engine_paths
+
+    return {
+        "path": str(engine_paths.path(hub)),
+        "paths": engine_paths.load(hub),
+    }
+
+
+@router.put("/paths")
+def save_engine_paths(
+    payload: dict[str, str],
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...engines import paths as engine_paths
+
+    return {
+        "path": str(engine_paths.path(hub)),
+        "paths": engine_paths.save(hub, payload),
+    }
+
+
 @router.get("/godot/bridge")
 def godot_bridge_status(hub: Path = Depends(require_hub)) -> dict[str, object]:
     from ...engines import godot_bridge

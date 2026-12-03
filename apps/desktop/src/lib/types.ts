@@ -822,6 +822,11 @@ export type GodotScene = {
   instanced_scenes: string[];
 };
 
+export type EnginePathsResponse = {
+  path: string;
+  paths: Record<string, string>;
+};
+
 export type GodotExportResult = {
   ok: boolean;
   exit_code: number;

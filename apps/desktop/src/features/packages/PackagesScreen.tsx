@@ -23,6 +23,7 @@ import {
 import { Modal } from "@mantine/core";
 import {
   exportGodotProject,
+  getEnginePaths,
   getGodotScene,
   getGodotScenes,
   getPackageMarketplace,
@@ -37,6 +38,7 @@ import {
   listPackages,
   runUnrealBridge,
   runUnityBridge,
+  saveEnginePath,
   setPackageEnabled,
   uninstallPackage,
 } from "../../lib/coreClient";
@@ -160,6 +162,9 @@ export default function PackagesScreen({
   const [godotExportBusy, setGodotExportBusy] = useState(false);
   const [godotExportResult, setGodotExportResult] = useState("");
   const [godotExportError, setGodotExportError] = useState("");
+  const [godotPath, setGodotPath] = useState("");
+  const [godotPathBusy, setGodotPathBusy] = useState(false);
+  const [godotPathSaved, setGodotPathSaved] = useState("");
   const [unityOpen, setUnityOpen] = useState(false);
   const [unityStatus, setUnityStatus] = useState<UnityBridgeStatus | null>(null);
   const [unityPath, setUnityPath] = useState("");
@@ -361,6 +366,9 @@ export default function PackagesScreen({
     setSceneBusy(true);
     try {
       setScenes(await getGodotScenes());
+      const paths = await getEnginePaths();
+      setGodotPath(paths.paths.godot || "");
+      setGodotPathSaved("");
     } catch (err) {
       setSceneError(err instanceof Error ? err.message : t("Не удалось прочитать сцены"));
     } finally {
@@ -457,6 +465,21 @@ export default function PackagesScreen({
       setUnrealError(err instanceof Error ? err.message : t("Unreal bridge не ответил"));
     } finally {
       setUnrealBusy("");
+    }
+  };
+
+  const saveGodotPath = async () => {
+    setGodotPathBusy(true);
+    setGodotPathSaved("");
+    setSceneError("");
+    try {
+      await saveEnginePath("godot", godotPath.trim());
+      setGodotPathSaved(t("Путь сохранён."));
+      setScenes(await getGodotScenes());
+    } catch (err) {
+      setSceneError(err instanceof Error ? err.message : t("Не удалось сохранить путь Godot"));
+    } finally {
+      setGodotPathBusy(false);
     }
   };
 
@@ -1028,6 +1051,25 @@ export default function PackagesScreen({
         size="xl"
         classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
       >
+        <div className="godot-path">
+          <label>
+            <span>{t("Путь к Godot")}</span>
+            <input
+              value={godotPath}
+              onChange={(event) => setGodotPath(event.currentTarget.value)}
+              placeholder="C:\\Tools\\Godot\\Godot.exe"
+            />
+          </label>
+          <button
+            type="button"
+            className="btn btn-secondary btn-small"
+            disabled={godotPathBusy || !godotPath.trim()}
+            onClick={() => void saveGodotPath()}
+          >
+            {godotPathBusy ? t("Сохраняю…") : t("Сохранить путь")}
+          </button>
+          {godotPathSaved ? <small>{godotPathSaved}</small> : null}
+        </div>
         {sceneError ? <div className="kh-assets-error">{sceneError}</div> : null}
         {sceneBusy ? (
           <div className="kh-assets-empty">
