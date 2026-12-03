@@ -21,6 +21,7 @@ CATEGORIES = {
     "godot": "Godot",
     "unreal": "Unreal",
     "general": "Общее",
+    "pack": "Паки",
 }
 
 
@@ -96,7 +97,53 @@ def _user_entry(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def list_skills() -> list[dict[str, Any]]:
+def _pack_rows(hub: Path | None) -> list[dict[str, Any]]:
+    if hub is None:
+        return []
+    from . import pack_library
+
+    rows: list[dict[str, Any]] = []
+    for pack in pack_library.enabled_packs(hub):
+        for relative in pack.get("files", {}).get("skills") or []:
+            path = Path(pack["path"]) / relative
+            try:
+                text = path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            title = ""
+            for line in text.splitlines():
+                if line.startswith("# "):
+                    title = line[2:].strip()
+                    break
+            description = ""
+            for line in text.splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#"):
+                    continue
+                description = stripped[:240]
+                break
+            skill_id = f"pack:{pack['id']}:{relative.replace('/', '~')}"
+            rows.append(
+                {
+                    "id": skill_id,
+                    "name": title or Path(relative).parent.name.replace("-", " ").title(),
+                    "description": description,
+                    "category": "pack",
+                    "category_label": CATEGORIES["pack"],
+                    "group": pack["id"],
+                    "group_label": pack.get("name") or pack["id"],
+                    "path": skill_id,
+                    "source": "pack",
+                    "locked": True,
+                    "pack_id": pack["id"],
+                    "files": [relative],
+                    "scripts": [],
+                }
+            )
+    return rows
+
+
+def list_skills(hub: Path | None = None) -> list[dict[str, Any]]:
     store = _read()
     overrides = store["overrides"]
     rows: list[dict[str, Any]] = []
@@ -110,11 +157,15 @@ def list_skills() -> list[dict[str, Any]]:
         rows.append(base)
     for item in store["user"]:
         rows.append(_user_entry(item))
+    rows.extend(_pack_rows(hub))
     rows.sort(key=lambda row: (row["category"] != "blender", row["category"], row["name"]))
     return rows
 
 
-def _find_row(skill_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+def _find_row(
+    skill_id: str,
+    hub: Path | None = None,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     store = _read()
     for item in store["user"]:
         if str(item.get("id")) == skill_id or str(item.get("name")) == skill_id:
@@ -123,11 +174,14 @@ def _find_row(skill_id: str) -> tuple[dict[str, Any] | None, dict[str, Any] | No
         if row["id"] == skill_id or row["name"] == skill_id:
             override = store["overrides"].get(row["id"])
             return row, override if isinstance(override, dict) else None
+    for row in _pack_rows(hub):
+        if row["id"] == skill_id or row["name"] == skill_id:
+            return row, None
     return None, None
 
 
-def get_skill(skill_id: str) -> dict[str, Any] | None:
-    row, override = _find_row(skill_id)
+def get_skill(skill_id: str, hub: Path | None = None) -> dict[str, Any] | None:
+    row, override = _find_row(skill_id, hub)
     if row is None:
         return None
     if row.get("source") == "user":
@@ -135,6 +189,18 @@ def get_skill(skill_id: str) -> dict[str, Any] | None:
             **_user_entry(row),
             "content": str(row.get("content") or ""),
         }
+    if row.get("source") == "pack":
+        from . import pack_library
+
+        pack = pack_library.get_pack(str(row.get("pack_id") or ""))
+        content = ""
+        if pack is not None and row.get("files"):
+            content_path = Path(pack["path"]) / str(row["files"][0])
+            try:
+                content = content_path.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                content = ""
+        return {**row, "content": content}
     content_path = blender_skills.SKILLS_DIR / str(row["path"]) / "SKILL.md"
     try:
         content = content_path.read_text(encoding="utf-8", errors="replace")
@@ -250,15 +316,20 @@ def delete_skill(skill_id: str, unlock: bool = False) -> bool:
     return True
 
 
-def skill_prompt(names: list[str]) -> str:
+def skill_prompt(names: list[str], hub: Path | None = None) -> str:
     if not names:
         return ""
     wanted = {str(name).strip().lower() for name in names if str(name).strip()}
     parts: list[str] = ["## Скиллы задачи\n"]
     used = 0
     for skill_id in names:
-        skill = get_skill(str(skill_id))
-        if skill is None or str(skill.get("name", "")).lower() not in wanted:
+        skill = get_skill(str(skill_id), hub)
+        if skill is None:
+            continue
+        if (
+            str(skill.get("name", "")).lower() not in wanted
+            and str(skill_id).lower() not in wanted
+        ):
             continue
         content = str(skill.get("content") or "").strip()
         if not content:

@@ -1292,8 +1292,9 @@ export type Skill = {
   group: string;
   group_label: string;
   path: string;
-  source: "builtin" | "user";
+  source: "builtin" | "user" | "pack";
   locked: boolean;
+  pack_id?: string;
   scripts: string[];
   files: string[];
   updated_at?: string;

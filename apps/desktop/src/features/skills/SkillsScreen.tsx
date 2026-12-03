@@ -329,6 +329,7 @@ export default function SkillsScreen({
   const pageRows = sorted.slice(currentPage * PAGE_SIZE, currentPage * PAGE_SIZE + PAGE_SIZE);
 
   const statusFor = (skill: Skill) => {
+    if (skill.source === "pack") return { label: "Пак", tone: "system" };
     if (skill.locked) return { label: "Защищён", tone: "locked" };
     if (skill.source === "builtin") return { label: "Системный", tone: "system" };
     return { label: "Активный", tone: "active" };
@@ -950,7 +951,13 @@ export default function SkillsScreen({
 
               <div className="sk-chips">
                 <span className={`sk-cat is-${detail.category}`}>{t(detail.category_label)}</span>
-                <span className="sk-chip">{detail.source === "builtin" ? t("Системный") : t("Свой")}</span>
+                <span className="sk-chip">
+                  {detail.source === "builtin"
+                    ? t("Системный")
+                    : detail.source === "pack"
+                      ? t("Пак")
+                      : t("Свой")}
+                </span>
                 {counts.get(detail.name) ? (
                   <span className="sk-chip">{counts.get(detail.name)}  {t("задач")}</span>
                 ) : null}
@@ -1081,7 +1088,11 @@ export default function SkillsScreen({
                   </div>
                 </>
               )}
-              {detail.source === "builtin" ? (
+              {detail.source === "pack" ? (
+                <small className="sk-source">
+                  {t("Скилл из контент-пака. Включи или выключи пак в настройках, чтобы управлять им.")}
+                </small>
+              ) : detail.source === "builtin" ? (
                 <small className="sk-source">
                   
                   {t("Встроенный скилл. Изменения хранятся как переопределение проекта.")}

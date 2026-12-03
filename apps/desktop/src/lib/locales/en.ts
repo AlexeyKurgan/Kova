@@ -3406,4 +3406,7 @@ export const EN: Record<string, string> = {
   "сигналов": "signals",
   "Не удалось сравнить сцены": "Could not compare the scenes",
   "Загружаю diff сцены…": "Loading the scene diff…",
+  "Пак": "Pack",
+  "Скилл из контент-пака. Включи или выключи пак в настройках, чтобы управлять им.":
+    "A skill from a content pack. Enable or disable the pack in Settings to manage it.",
 };

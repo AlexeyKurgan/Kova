@@ -791,7 +791,7 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
     if chat_skills:
         from . import skills as skill_store
 
-        skill_text = skill_store.skill_prompt(chat_skills)
+        skill_text = skill_store.skill_prompt(chat_skills, hub)
     from . import architecture, code_graph, decisions, handoff, pack_library, project_profile
 
     profile_text = project_profile.context_text(hub, max_chars=1600)

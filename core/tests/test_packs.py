@@ -87,3 +87,19 @@ def test_packs_api_and_file_reader(tmp_path: Path, monkeypatch) -> None:
     client.post("/packs/godot/enable")
     templates = client.get("/packs/templates/tasks").json()
     assert any(row["pack_id"] == "godot" for row in templates)
+
+    skills = client.get("/skills").json()
+    godot = next(row for row in skills if row["name"] == "Godot architecture")
+    assert godot["source"] == "pack"
+    detail = client.get(f"/skills/{godot['id']}").json()
+    assert "typed GDScript" in detail["content"]
+    task = client.post(
+        "/tasks",
+        json={"title": "Scene task", "skills": [godot["id"]]},
+    )
+    assert task.status_code == 201, task.text
+    assert task.json()["skills"] == [godot["id"]]
+    client.post("/packs/godot/disable")
+    assert all(
+        row["name"] != "Godot architecture" for row in client.get("/skills").json()
+    )

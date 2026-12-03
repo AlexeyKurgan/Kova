@@ -1,9 +1,10 @@
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from ... import skills as skill_store
+from ..deps import optional_hub, require_hub
 
 router = APIRouter(prefix="/skills", tags=["skills"])
 
@@ -25,13 +26,16 @@ class SkillUpdateRequest(BaseModel):
 
 
 @router.get("")
-def list_skills() -> list[dict]:
-    return skill_store.list_skills()
+def list_skills(hub: Path | None = Depends(optional_hub)) -> list[dict]:
+    return skill_store.list_skills(hub)
 
 
 @router.get("/{skill_id}")
-def get_skill(skill_id: str) -> dict:
-    row = skill_store.get_skill(skill_id)
+def get_skill(
+    skill_id: str,
+    hub: Path | None = Depends(optional_hub),
+) -> dict:
+    row = skill_store.get_skill(skill_id, hub)
     if row is None:
         raise HTTPException(status_code=404, detail="skill not found")
     return row

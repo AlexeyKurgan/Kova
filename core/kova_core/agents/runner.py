@@ -307,7 +307,7 @@ def _prompt_for(
             "которые что-то записывают. Верни анализ и план.\n"
         )
     prompt = header + text
-    skill_text = skill_store.skill_prompt(list(task.skills or []))
+    skill_text = skill_store.skill_prompt(list(task.skills or []), hub)
     if skill_text:
         prompt += "\n" + skill_text
     if handoff_text:

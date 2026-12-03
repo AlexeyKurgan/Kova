@@ -9,7 +9,7 @@ from ...domain.ledger import LedgerEvent
 from ...domain.review import ReviewItem
 from ...domain.task import Criterion, Task, ValidationCommand, WorkflowStep
 from ...agents.runner import list_runs
-from ...integrations.blender.skills import list_skills
+from ... import skills as skill_store
 from ...checks.validation import list_validation_results, run_validation, suggest_validation
 from ...definition_of_done import apply_template, seed_task, summary as dod_summary
 from ...storage.assets import get_asset, link_asset_task, unlink_task_from_assets
@@ -181,8 +181,13 @@ def _clean_dependencies(
     return cleaned
 
 
-def _validate_skills(names: list[str]) -> list[str]:
-    known = {str(row["path"]) for row in list_skills()}
+def _validate_skills(names: list[str], hub: Path) -> list[str]:
+    known = {
+        str(value)
+        for row in skill_store.list_skills(hub)
+        for value in (row.get("path"), row.get("id"), row.get("name"))
+        if value
+    }
     unknown = [name for name in names if name not in known]
     if unknown:
         raise HTTPException(
@@ -221,7 +226,7 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         tags=payload.tags,
         mode=payload.mode,
         assigned_agent=payload.assigned_agent,
-        skills=_validate_skills(payload.skills),
+        skills=_validate_skills(payload.skills, hub),
         asset_ids=[],
         module=payload.module,
         run_provider=payload.run_provider,
@@ -267,7 +272,7 @@ def update_task(
     if "criteria" in updates:
         updates["criteria"] = [Criterion(text=text) for text in updates["criteria"]]
     if "skills" in updates:
-        updates["skills"] = _validate_skills(updates["skills"] or [])
+        updates["skills"] = _validate_skills(updates["skills"] or [], hub)
     if "depends_on" in updates:
         updates["depends_on"] = _clean_dependencies(hub, updates["depends_on"], task_id)
 

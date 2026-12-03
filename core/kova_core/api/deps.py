@@ -10,3 +10,7 @@ def require_hub() -> Path:
     if hub is None:
         raise HTTPException(status_code=404, detail="no active project")
     return hub
+
+
+def optional_hub() -> Path | None:
+    return read_active_hub()
