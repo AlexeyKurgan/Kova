@@ -320,9 +320,12 @@ Kova Hub can launch **Kova Editor**, a local code editor with the **Kova Chat**
 extension:
 
 - project-aware chat inside the editor;
-- `/skill`, `/skills`, `/plan`, `/summary`, `/review`, `/model`, `/task` and
-  `/help`;
+- `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`, `/model`,
+  `/task` and `/help`;
 - skill picker and removable skill chips;
+- web links read in the background, with **Open in browser** on the attachment;
+- **Apply to project** for Grill Me proposals: brief, profile, packs, features
+  and first tasks;
 - Russian, English and Ukrainian UI language in Kova Chat settings;
 - a reload of the editor window picks up extension updates.
 

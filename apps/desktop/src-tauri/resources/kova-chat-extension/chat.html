@@ -265,6 +265,23 @@ button:disabled { opacity: 0.45; cursor: default; }
 .file-card span { display: flex; min-width: 0; flex: 1; flex-direction: column; }
 .file-card b { overflow: hidden; font-size: 10.5px; text-overflow: ellipsis; white-space: nowrap; }
 .file-card small { color: var(--muted); font-size: 9px; }
+.web-card { display: flex; flex-direction: column; gap: 3px; }
+.web-card .file-card { width: 100%; }
+.web-open { padding-left: 2px; }
+.project-apply { display: flex; flex-direction: column; gap: 7px; margin: 4px 0; padding: 10px; border: 1px solid var(--gold-line); border-radius: 9px; background: var(--gold-soft); }
+.project-apply-head { display: flex; align-items: flex-start; gap: 7px; }
+.project-apply-mark { display: grid; width: 24px; height: 24px; flex: none; place-items: center; border-radius: 6px; background: rgba(217, 164, 65, 0.16); color: var(--gold); }
+.project-apply-head > div { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.project-apply-head b { color: var(--strong); font-size: 11px; }
+.project-apply-head small { color: var(--muted); font-size: 9.5px; }
+.project-apply-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.project-apply-chips span { padding: 2px 6px; border: 1px solid var(--border); border-radius: 999px; background: var(--inset); color: var(--muted); font-size: 8.5px; }
+.project-apply-error { color: var(--danger); font-size: 9.5px; overflow-wrap: anywhere; }
+.project-apply-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.project-apply-actions button { height: 28px; padding: 0 10px; border: 1px solid var(--gold); border-radius: 5px; background: var(--gold); color: #1a1409; font-size: 9.5px; font-weight: 650; }
+.project-apply-actions button:disabled { opacity: 0.6; }
+.project-apply-actions span { color: var(--muted); font-size: 9px; }
+.project-applied { color: var(--success) !important; font-weight: 650; }
 
 .action { display: flex; flex-direction: column; gap: 6px; padding: 9px; border: 1px solid var(--gold-line); border-radius: 8px; background: var(--gold-soft); }
 .action.is-approved { border-color: rgba(92, 200, 161, 0.4); background: rgba(92, 200, 161, 0.07); }
@@ -997,6 +1014,9 @@ let defaultProviderId = '';
 let contextOpen = false;
 let menuSelection = new Set();
 let collapsedTaskGroups = new Set();
+const appliedProjects = new Set();
+const applyingProjects = new Set();
+const applyErrors = new Map();
 
 const EDITOR_LANG_KEY = 'kova.editor.lang';
 let editorLang = (() => {
@@ -1094,6 +1114,26 @@ const EDITOR_I18N = {
     "Проверка": "Checking",
     "Блок": "Blocked",
     "Архив": "Archived",
+    "Открыть в браузере": "Open in browser",
+    "Grill Me: интервью по проекту": "Grill Me: project interview",
+    "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.": "Run Grill Me for this project. Do not write code. Ask one question at a time, offer options, and finish with a Project Brief, Feature Map, stack, architecture, packs and first tasks. Do not write anything without confirmation.",
+    "Kova предлагает проект": "Kova proposes a project",
+    "Проверь и примени то, что подходит.": "Review and apply what fits.",
+    "фич": "features",
+    "задач": "tasks",
+    "Паки": "Packs",
+    "Применить к проекту": "Apply to project",
+    "Применяю…": "Applying…",
+    "Применено": "Applied",
+    "AI предлагает, ты подтверждаешь.": "AI proposes, you confirm.",
+    "Не удалось применить проект": "Could not apply the project",
+    "Игра": "Game",
+    "Веб": "Web",
+    "Магазин": "Store",
+    "Приложение": "App",
+    "Инструмент": "Tool",
+    "Библиотека": "Library",
+    "Другое": "Other",
   },
   uk: {
     'Проект и задачи': 'Проєкт і завдання',
@@ -1180,6 +1220,26 @@ const EDITOR_I18N = {
     "Проверка": "Перевірка",
     "Блок": "Блок",
     "Архив": "Архів",
+    "Открыть в браузере": "Відкрити в браузері",
+    "Grill Me: интервью по проекту": "Grill Me: інтерв'ю проєкту",
+    "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.": "Проведи Grill Me для цього проєкту. Не пиши код. Став запитання по одному, пропонуй варіанти й наприкінці збери Project Brief, Feature Map, стек, архітектуру, паки та перші завдання. Нічого не записуй без підтвердження.",
+    "Kova предлагает проект": "Kova пропонує проєкт",
+    "Проверь и примени то, что подходит.": "Перевір і застосуй те, що підходить.",
+    "фич": "фіч",
+    "задач": "завдань",
+    "Паки": "Паки",
+    "Применить к проекту": "Застосувати до проєкту",
+    "Применяю…": "Застосовую…",
+    "Применено": "Застосовано",
+    "AI предлагает, ты подтверждаешь.": "AI пропонує, ти підтверджуєш.",
+    "Не удалось применить проект": "Не вдалося застосувати проєкт",
+    "Игра": "Гра",
+    "Веб": "Веб",
+    "Магазин": "Магазин",
+    "Приложение": "Застосунок",
+    "Инструмент": "Інструмент",
+    "Библиотека": "Бібліотека",
+    "Другое": "Інше",
   },
 };
 
@@ -1708,12 +1768,214 @@ function actionDetail(action) {
   return parts.filter(Boolean).join(' · ');
 }
 
+const PROJECT_KIND_LABELS = {
+  game: 'Игра',
+  web: 'Веб',
+  ecommerce: 'Магазин',
+  app: 'Приложение',
+  tool: 'Инструмент',
+  library: 'Библиотека',
+  other: 'Другое',
+};
+const PROJECT_TASK_TYPES = new Set(['model', 'animation', 'effect', 'texture', 'code', 'level', 'export', 'design', 'document']);
+const PROJECT_ENGINES = new Set(['generic', 'blender', 'roblox', 'godot', 'unity', 'unreal', 'rpgmaker', 'web']);
+
+function asObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+}
+
+function asStringMap(value) {
+  const row = asObject(value);
+  if (!row) return undefined;
+  const result = {};
+  Object.keys(row).forEach((key) => {
+    const item = row[key];
+    if (typeof item === 'string' && key.trim()) result[key.trim()] = item.trim();
+  });
+  return result;
+}
+
+function asStringList(value) {
+  return Array.isArray(value)
+    ? value.map((item) => String(item == null ? '' : item).trim()).filter(Boolean)
+    : [];
+}
+
+function normalizeSetupFeatures(value) {
+  if (!Array.isArray(value)) return [];
+  const rows = [];
+  value.forEach((item) => {
+    const row = asObject(item);
+    if (!row) return;
+    const title = String(row.title == null ? '' : row.title).trim();
+    if (!title) return;
+    const priority = String(row.priority == null ? 'mvp' : row.priority).toLowerCase();
+    rows.push({
+      title,
+      description: String(row.description == null ? '' : row.description).trim(),
+      priority: priority === 'later' || priority === 'never' ? priority : 'mvp',
+    });
+  });
+  return rows;
+}
+
+function normalizeSetupTasks(value) {
+  if (!Array.isArray(value)) return [];
+  const rows = [];
+  value.forEach((item) => {
+    const row = asObject(item);
+    if (!row) return;
+    const title = String(row.title == null ? '' : row.title).trim();
+    if (!title) return;
+    const type = String(row.type == null ? '' : row.type).trim();
+    rows.push({
+      title,
+      goal: String(row.goal == null ? '' : row.goal).trim(),
+      criteria: asStringList(row.criteria),
+      type: type || undefined,
+    });
+  });
+  return rows;
+}
+
+function stripProjectSetup(text) {
+  return String(text || '').replace(/```kova-project\s*[\s\S]*?```/gi, '').trim();
+}
+
+function extractProjectSetup(text) {
+  const blocks = String(text || '').matchAll(/```kova-project\s*([\s\S]*?)```/gi);
+  let result = null;
+  for (const match of blocks) {
+    try {
+      const row = asObject(JSON.parse(match[1]));
+      if (!row) continue;
+      const profile = asObject(row.profile);
+      result = {
+        brief: asObject(row.brief) || undefined,
+        profile: profile
+          ? {
+              kind: String(profile.kind == null ? '' : profile.kind).trim(),
+              summary: String(profile.summary == null ? '' : profile.summary).trim(),
+              stack: asStringMap(profile.stack),
+              validation: asStringMap(profile.validation),
+              packs: asStringList(profile.packs),
+              notes: String(profile.notes == null ? '' : profile.notes).trim(),
+            }
+          : undefined,
+        features: normalizeSetupFeatures(row.features),
+        tasks: normalizeSetupTasks(row.tasks),
+        engine: typeof row.engine === 'string' ? row.engine : undefined,
+      };
+    } catch {
+      // Ignore a malformed proposal; the message itself stays readable.
+    }
+  }
+  return result;
+}
+
+function projectSetupApplyHtml(setup, messageId) {
+  if (!setup) return '';
+  const profile = setup.profile || {};
+  const features = (setup.features && setup.features.length)
+    ? setup.features
+    : ((setup.brief && setup.brief.features) || []);
+  const tasks = setup.tasks || [];
+  const packs = profile.packs || [];
+  const applied = appliedProjects.has(messageId);
+  const applying = applyingProjects.has(messageId);
+  const error = applyErrors.get(messageId) || '';
+  const chips = [];
+  if (profile.kind) chips.push(esc(tr(PROJECT_KIND_LABELS[profile.kind] || profile.kind)));
+  if (profile.stack) {
+    Object.keys(profile.stack).slice(0, 4).forEach((key) => {
+      chips.push(esc(key) + ': ' + esc(profile.stack[key]));
+    });
+  }
+  if (packs.length) chips.push(esc(tr('Паки')) + ': ' + esc(packs.join(', ')));
+  return '<div class="project-apply">'
+    + '<div class="project-apply-head"><span class="project-apply-mark">✦</span><div><b>' + esc(tr('Kova предлагает проект')) + '</b>'
+    + '<small>' + esc(tr('Проверь и примени то, что подходит.'))
+    + (features.length ? ' · ' + features.length + ' ' + esc(tr('фич')) : '')
+    + (tasks.length ? ' · ' + tasks.length + ' ' + esc(tr('задач')) : '')
+    + '</small></div></div>'
+    + (chips.length ? '<div class="project-apply-chips">' + chips.map((chip) => '<span>' + chip + '</span>').join('') + '</div>' : '')
+    + (error ? '<div class="project-apply-error">' + esc(error) + '</div>' : '')
+    + '<div class="project-apply-actions">'
+    + (applied
+      ? '<span class="project-applied">✓ ' + esc(tr('Применено')) + '</span>'
+      : '<button type="button" class="primary" data-apply-project="' + esc(messageId) + '"' + (applying ? ' disabled' : '') + '>'
+        + esc(applying ? tr('Применяю…') : tr('Применить к проекту')) + '</button>'
+        + '<span>' + esc(tr('AI предлагает, ты подтверждаешь.')) + '</span>')
+    + '</div></div>';
+}
+
+async function applyProjectSetup(messageId) {
+  if (!chat || applyingProjects.has(messageId)) return;
+  const message = (chat.messages || []).find((item) => item.id === messageId);
+  const setup = message && extractProjectSetup(message.content || '');
+  if (!setup) return;
+  applyingProjects.add(messageId);
+  applyErrors.delete(messageId);
+  render();
+  try {
+    const profile = setup.profile || {};
+    const packs = profile.packs || [];
+    const features = (setup.features && setup.features.length)
+      ? setup.features
+      : ((setup.brief && setup.brief.features) || []);
+    await api('/project-profile', 'PUT', {
+      kind: profile.kind || 'other',
+      summary: profile.summary || (setup.brief && setup.brief.vision) || '',
+      stack: profile.stack || {},
+      validation: profile.validation || {},
+      packs,
+      notes: profile.notes || '',
+    });
+    for (const pack of packs) {
+      try {
+        await api('/packs/' + encodeURIComponent(pack) + '/enable', 'POST');
+      } catch {
+        // A pack may be unavailable in this build; the profile is still usable.
+      }
+    }
+    const brief = Object.assign({}, setup.brief || {});
+    brief.features = features;
+    await api('/project/brief', 'PUT', brief);
+    const engine = PROJECT_ENGINES.has(setup.engine) ? setup.engine : (projectEngine || 'generic');
+    for (const task of setup.tasks || []) {
+      await api('/tasks', 'POST', {
+        title: task.title,
+        type: PROJECT_TASK_TYPES.has(task.type) ? task.type : 'code',
+        engine,
+        goal: task.goal,
+        criteria: task.criteria,
+      });
+    }
+    appliedProjects.add(messageId);
+    try {
+      tasks = await api('/tasks');
+      renderTasks();
+    } catch {
+      // The project was applied; a stale task list can refresh later.
+    }
+  } catch (error) {
+    applyErrors.set(messageId, error.message || String(error));
+  } finally {
+    applyingProjects.delete(messageId);
+    render();
+  }
+}
+
 function attachmentsHtml(message) {
   if (!message.attachments || !message.attachments.length || !chat) return '';
   return '<div class="media">' + message.attachments.map((item) => {
     const url = API + '/chats/' + encodeURIComponent(chat.id) + '/attachments/' + encodeURIComponent(item.id) + tokenQuery();
     if (item.kind === 'image') return '<a href="' + url + '" target="_blank" rel="noreferrer" title="' + esc(item.name) + '"><img src="' + url + '" alt="' + esc(item.name) + '"/></a>';
     if (item.kind === 'video') return '<video controls preload="metadata" src="' + url + '"></video>';
+    if (item.kind === 'text' && item.source_url) {
+      return '<div class="web-card"><a class="file-card" href="' + url + '" download="' + esc(item.name) + '"><span class="action-icon">▣</span><span><b>' + esc(item.name) + '</b><small>' + formatBytes(item.size) + '</small></span></a>'
+        + '<button type="button" class="link-btn web-open" data-open-url="' + esc(item.source_url) + '">↗ ' + esc(tr('Открыть в браузере')) + '</button></div>';
+    }
     return '<a class="file-card" href="' + url + '" download="' + esc(item.name) + '"><span class="action-icon">▣</span><span><b>' + esc(item.name) + '</b><small>' + formatBytes(item.size) + '</small></span></a>';
   }).join('') + '</div>';
 }
@@ -1874,12 +2136,15 @@ function render() {
 
   const messages = (chat.messages || []).map((message) => {
     const isUser = message.role === 'user';
-    const canTask = !isUser && message.content && !(message.actions && message.actions.length);
+    const text = stripProjectSetup(message.content || '');
+    const setup = isUser ? null : extractProjectSetup(message.content || '');
+    const canTask = !isUser && text && !(message.actions && message.actions.length);
     return '<article class="msg ' + (isUser ? 'user' : 'assistant') + '">'
       + '<div class="msg-head"><span class="msg-avatar">' + (isUser ? '●' : avatarHtml(activityState(message.activity || [], false, String(message.content || '').startsWith('Ошибка')), 24)) + '</span><span class="msg-name">' + (isUser ? tr('Вы') : 'Kova') + '</span></div>'
       + (isUser ? '' : activityHtml(message.activity || [], false) + egressHtml(message.egress))
-      + '<div class="msg-body">' + renderMarkdown(message.content) + '</div>'
+      + '<div class="msg-body">' + renderMarkdown(text) + '</div>'
       + attachmentsHtml(message)
+      + (setup ? projectSetupApplyHtml(setup, message.id) : '')
       + actionsHtml(message)
       + '<div class="msg-foot"><small>' + esc(new Date(message.created_at).toLocaleString()) + '</small>'
       + (isUser ? '' : '<span class="msg-actions"><button class="link-btn" data-copy-message="' + esc(message.id) + '">' + tr('Копировать') + '</button>'
@@ -2054,6 +2319,7 @@ function resizeComposer() {
 const EDITOR_COMMANDS = [
   { id: 'skill', label: '/skill', hint: 'Подключить скилл' },
   { id: 'skills', label: '/skills', hint: 'Активные скиллы' },
+  { id: 'grill', label: '/grill-me', hint: 'Grill Me: интервью по проекту' },
   { id: 'plan', label: '/plan', hint: 'Составить план' },
   { id: 'summary', label: '/summary', hint: 'Краткое резюме чата' },
   { id: 'review', label: '/review', hint: 'Разобрать результат' },
@@ -2156,6 +2422,18 @@ async function executeCommand(id) {
   $('text').value = '';
   resizeComposer();
   if (id === 'skill' || id === 'skills') { await openSkills(); return; }
+  if (id === 'grill') {
+    await ensureSkills();
+    const skill = editorSkills.find((item) => String(item.name || '').toLowerCase() === 'grill-me');
+    if (skill && selectedSkills.indexOf(skill.name) < 0) {
+      selectedSkills.push(skill.name);
+      renderSkillChips();
+    }
+    $('text').value = tr('Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.');
+    $('text').focus();
+    resizeComposer();
+    return;
+  }
   if (id === 'model') { $('settingsPanel').classList.add('is-open'); return; }
   if (id === 'task') {
     $('text').value = tr('Создай задачу из этого обсуждения: сформулируй цель, критерии и следующий шаг.');
@@ -2356,9 +2634,10 @@ async function makeTask(messageId) {
   if (!chat) return;
   const message = (chat.messages || []).find((item) => item.id === messageId);
   if (!message) return;
-  const title = message.content.split('\n').map((line) => line.replace(/^#+\s*/, '').trim()).find(Boolean)?.slice(0, 80) || 'Задача из чата';
+  const content = stripProjectSetup(message.content || '');
+  const title = content.split('\n').map((line) => line.replace(/^#+\s*/, '').trim()).find(Boolean)?.slice(0, 80) || 'Задача из чата';
   try {
-    await api('/tasks', 'POST', { title, type: 'code', engine: projectEngine, goal: message.content, criteria: [] });
+    await api('/tasks', 'POST', { title, type: 'code', engine: projectEngine, goal: content, criteria: [] });
     tasks = await api('/tasks');
     vscode.postMessage({ type: 'refreshTrees' });
     renderTasks();
@@ -2555,6 +2834,27 @@ applyLanguage();
 renderSkillChips();
 
 $('thread').addEventListener('click', (event) => {
+  const openButton = event.target.closest('[data-open-url]');
+  if (openButton) {
+    event.preventDefault();
+    vscode.postMessage({ type: 'openExternal', url: openButton.dataset.openUrl });
+    return;
+  }
+  const external = event.target.closest('a[href^="http"]');
+  if (external) {
+    const href = external.getAttribute('href') || '';
+    if (href && href.indexOf(API) !== 0) {
+      event.preventDefault();
+      vscode.postMessage({ type: 'openExternal', url: href });
+      return;
+    }
+  }
+  const applyButton = event.target.closest('[data-apply-project]');
+  if (applyButton && !applyButton.disabled) {
+    event.preventDefault();
+    void applyProjectSetup(applyButton.dataset.applyProject);
+    return;
+  }
   const copyButton = event.target.closest('[data-copy-message]');
   if (copyButton && chat) {
     const message = (chat.messages || []).find((item) => item.id === copyButton.dataset.copyMessage);

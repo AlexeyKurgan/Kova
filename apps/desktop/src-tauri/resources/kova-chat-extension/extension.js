@@ -3,6 +3,7 @@ const http = require("http");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { spawn } = require("child_process");
 
 const API = "http://127.0.0.1:8765";
 const CHAT_VIEW = "kova.chatView";
@@ -87,6 +88,31 @@ function safeJson(value) {
   return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
+function openInBrowser(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
+    const command =
+      process.platform === "win32"
+        ? "rundll32.exe"
+        : process.platform === "darwin"
+          ? "open"
+          : "xdg-open";
+    const args =
+      process.platform === "win32"
+        ? ["url.dll,FileProtocolHandler", parsed.toString()]
+        : [parsed.toString()];
+    const child = spawn(command, args, {
+      detached: true,
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    child.unref();
+  } catch {
+    // Ignore malformed or unsupported URLs.
+  }
+}
+
 function attachmentFromEditor() {
   const editor =
     vscode.window.activeTextEditor ||
@@ -158,6 +184,8 @@ class ChatViewProvider {
         void openRunPanel(this.context, String(message.taskId || ""));
       } else if (message.type === "refreshTrees") {
         this.refresh();
+      } else if (message.type === "openExternal") {
+        openInBrowser(message.url);
       }
     });
     view.onDidDispose(() => {

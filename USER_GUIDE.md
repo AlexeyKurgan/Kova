@@ -569,9 +569,13 @@ Open **Agents** to manage providers and routing.
 Kova Hub can launch **Kova Editor**. Its **Kova Chat** panel includes:
 
 - project-aware chat;
-- `/skill`, `/skills`, `/plan`, `/summary`, `/review`, `/model`, `/task`,
-  `/help`;
+- `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`, `/model`,
+  `/task`, `/help`;
 - skill picker and removable chips;
+- web links read in the background; **Open in browser** on the attachment opens
+  the page externally;
+- Grill Me proposals show an **Apply to project** card for the brief, profile,
+  packs, features and first tasks;
 - **Settings → Language**: Russian, English, Ukrainian.
 
 The editor extension is updated by Kova Hub when the editor starts. If the panel
@@ -583,8 +587,8 @@ Open **Settings** from the gear in the top bar. Settings contains only Kova
 preferences: appearance, chat, work mode, language, accessibility and updates.
 
 Project tools live in the **Project** screen, available from the project menu or
-from the customizable Home tools. It contains Profile, Quality, Architecture,
-Decisions and Style tabs.
+from the customizable Home tools. It contains Brief, Features, Checks,
+Architecture, Decisions and Style tabs.
 
 If the profile is empty, the **Quick project start** card offers **Grill Me**:
 a short interview that turns the idea into a project brief, feature map, stack,
