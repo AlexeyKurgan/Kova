@@ -40,23 +40,29 @@ export default function SandboxCard() {
       </div>
       {status ? (
         <>
-          <div className="sandbox-grid">
-            {status.backends.map((backend) => (
-              <div className={`sandbox-backend${backend.available ? " is-ready" : ""}`} key={backend.id}>
-                <i />
-                <b>{backend.label}</b>
-                <small title={backend.detail}>
-                  {backend.available ? t("доступен") : backend.detail}
-                </small>
-              </div>
-            ))}
+          <div className={`sandbox-summary${status.default === "copy" ? " is-warn" : " is-ready"}`}>
+            <i />
+            <div>
+              <b>
+                {t("Sandbox")}: {status.fallback}
+              </b>
+              <small>{status.message}</small>
+            </div>
           </div>
-          <p className={`sandbox-message${status.default === "copy" ? " is-warn" : ""}`}>
-            {status.message}
-          </p>
-          <p className="sandbox-fallback">
-            {t("Fallback")}: <b>{status.fallback}</b>
-          </p>
+          <details className="sandbox-details">
+            <summary>{t("Проверка бэкендов")}</summary>
+            <div className="sandbox-grid">
+              {status.backends.map((backend) => (
+                <div className={`sandbox-backend${backend.available ? " is-ready" : ""}`} key={backend.id}>
+                  <i />
+                  <b>{backend.label}</b>
+                  <small title={backend.detail}>
+                    {backend.available ? t("доступен") : backend.detail}
+                  </small>
+                </div>
+              ))}
+            </div>
+          </details>
           <p className="sandbox-fallback">
             {t(
               "Kova не запускает CLI провайдера внутри Docker/WSL: бинарник и авторизация должны быть установлены в контейнере. Это ограничение указано явно, а не маскируется под готовую изоляцию.",

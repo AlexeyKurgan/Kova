@@ -3526,4 +3526,6 @@ export const EN: Record<string, string> = {
   "Внешний вид, язык и поведение Kova. Инструменты проекта — в разделе «Проект».":
     "Kova appearance, language and behaviour. Project tools live in the Project section.",
   "Профиль, качество, архитектура": "Profile, quality, architecture",
+  "Sandbox": "Sandbox",
+  "Проверка бэкендов": "Backend check",
 };

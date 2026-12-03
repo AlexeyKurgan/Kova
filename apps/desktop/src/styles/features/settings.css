@@ -18,10 +18,9 @@
   flex-direction: column;
   gap: 14px;
   padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg-card);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+  border: 1px solid var(--kh-border);
+  border-radius: 9px;
+  background: var(--kh-bg-raised);
 }
 
 .settings-card.is-wide {
@@ -481,6 +480,54 @@ html[data-density="compact"] .settings-grid {
   max-width: 420px;
   color: var(--text-secondary);
   font-size: calc(7.5px * var(--kh-font-scale, 1));
+}
+
+.sandbox-summary {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 2px 0 4px;
+}
+
+.sandbox-summary i {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.sandbox-summary.is-warn i {
+  background: var(--warning-text);
+}
+
+.sandbox-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sandbox-summary b {
+  color: var(--text-secondary);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+}
+
+.sandbox-summary small {
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.45;
+}
+
+.sandbox-details {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+.sandbox-details summary {
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  cursor: pointer;
 }
 
 .sandbox-grid {
@@ -1230,35 +1277,35 @@ html[data-density="compact"] .settings-grid {
 .kh-project-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg-card);
+  gap: 4px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--kh-border);
 }
 
 .kh-project-tabs button {
   display: inline-flex;
+  height: 32px;
   align-items: center;
   gap: 6px;
-  padding: 7px 11px;
-  border: 0;
-  border-radius: 8px;
+  padding: 0 11px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 7px;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--kh-text-muted);
   font: inherit;
-  font-size: calc(10px * var(--kh-font-scale, 1));
+  font-size: calc(10.5px * var(--kh-font-scale, 1));
   cursor: pointer;
 }
 
 .kh-project-tabs button:hover {
-  background: rgba(var(--accent-rgb), 0.08);
-  color: var(--text-secondary);
+  background: var(--kh-bg-hover);
+  color: var(--kh-text);
 }
 
 .kh-project-tabs button.is-active {
-  background: rgba(var(--accent-rgb), 0.14);
-  color: var(--accent-strong);
+  border-color: rgba(224, 164, 92, 0.28);
+  background: rgba(224, 164, 92, 0.08);
+  color: var(--kh-gold-strong);
 }
 
 .kh-project-grid {
