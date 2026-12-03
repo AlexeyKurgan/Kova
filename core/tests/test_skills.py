@@ -16,8 +16,16 @@ def test_builtin_skills_and_user_crud(tmp_path: Path, monkeypatch) -> None:
     listed = client.get("/skills")
     assert listed.status_code == 200
     rows = listed.json()
-    assert len(rows) >= 28
-    assert all(row["category"] == "blender" for row in rows)
+    assert len(rows) >= 29
+    assert all(row["category"] in {"blender", "general"} for row in rows)
+    grill = next(row for row in rows if row["name"] == "grill-me")
+    assert grill["source"] == "builtin"
+    assert "interview" in client.get(f"/skills/{grill['id']}").json()["content"].lower()
+    from kova_core.skills import skill_prompt
+
+    prompt = skill_prompt(["grill-me"])
+    assert "Project Brief" in prompt
+    assert "Feature Map" in prompt
 
     created = client.post(
         "/skills",

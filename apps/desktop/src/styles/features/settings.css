@@ -1345,3 +1345,33 @@ html[data-density="compact"] .settings-grid {
   background: rgba(224, 164, 92, 0.06);
   color: var(--kh-gold-muted);
 }
+
+.project-setup-card .settings-card-head {
+  align-items: flex-start;
+}
+
+.project-setup-card .settings-card-head .btn {
+  margin-left: auto;
+  flex: none;
+}
+
+.project-setup-summary {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  line-height: 1.55;
+}
+
+.project-setup-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.project-setup-chips span {
+  padding: 3px 7px;
+  border: 1px solid var(--kh-border-soft);
+  border-radius: 6px;
+  color: var(--kh-text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}

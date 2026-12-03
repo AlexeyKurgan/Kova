@@ -1680,7 +1680,6 @@ export default function HomePreview() {
   };
 
   useEffect(() => {
-    if (!homeSkillOpen) return;
     let alive = true;
     listSkills()
       .then((rows) => {
@@ -1692,7 +1691,7 @@ export default function HomePreview() {
     return () => {
       alive = false;
     };
-  }, [homeSkillOpen]);
+  }, []);
 
   const homeFilteredSkills = homeSkillList.filter((skill) =>
     `${skill.name} ${skill.description} ${skill.category_label}`
@@ -1724,7 +1723,16 @@ export default function HomePreview() {
       openTasks();
       return;
     }
-    if (id === "plan") {
+    if (id === "grill") {
+      setHomeSkills((current) =>
+        current.includes("grill-me") ? current : [...current, "grill-me"],
+      );
+      setComposer(
+        t(
+          "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.",
+        ),
+      );
+    } else if (id === "plan") {
       setComposer(t("Составь план: шаги, риски и критерии проверки."));
     } else if (id === "summary") {
       setComposer(t("Сделай краткое резюме этого чата: решения, открытые вопросы и следующий шаг."));
@@ -2488,7 +2496,17 @@ export default function HomePreview() {
                   onOpenSnapshots={openSnapshots}
                 />
               ) : extraPage === "project" ? (
-                <ProjectScreen />
+                <ProjectScreen
+                  onStartGrill={() =>
+                    void beginChat(
+                      t(
+                        "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.",
+                      ),
+                      [],
+                      ["grill-me"],
+                    )
+                  }
+                />
               ) : extraPage === "skills" ? (
                 <SkillsPage tasks={tasks} onOpenTask={(taskId) => openTaskCanvas(taskId, "home")} />
               ) : extraPage === "packages" ? (

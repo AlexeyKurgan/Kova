@@ -3528,4 +3528,17 @@ export const EN: Record<string, string> = {
   "Профиль, качество, архитектура": "Profile, quality, architecture",
   "Sandbox": "Sandbox",
   "Проверка бэкендов": "Backend check",
+  "Grill Me: интервью по проекту": "Grill Me: project interview",
+  "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.":
+    "Run Grill Me for this project. Do not write code. Ask one question at a time, offer options, and finish with a Project Brief, Feature Map, stack, architecture, packs and first tasks. Do not write anything without confirmation.",
+  "Не удалось загрузить профиль проекта": "Could not load the project profile",
+  "Проект уже описан": "Project is already described",
+  "Быстрый старт проекта": "Quick project start",
+  "Grill Me обновит бриф и предложит следующие шаги.":
+    "Grill Me will refresh the brief and suggest the next steps.",
+  "Kova пока не знает, что это за проект.": "Kova does not know this project yet.",
+  "Обновить с Grill Me": "Refresh with Grill Me",
+  "Пройти Grill Me": "Start Grill Me",
+  "Пройди короткое интервью: Kova предложит стек, паки, проверки и первые задачи. Всё можно поправить вручную ниже.":
+    "Run a short interview: Kova will suggest the stack, packs, checks and first tasks. You can correct everything manually below.",
 };

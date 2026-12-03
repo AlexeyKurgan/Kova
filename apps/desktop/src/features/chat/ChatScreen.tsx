@@ -1441,6 +1441,20 @@ ${t(prompt)}` : t(prompt)));
       if (lastAssistant) openBriefFromContent(lastAssistant.content);
       return;
     }
+    if (id === "grill") {
+      const skill = skillList.find((row) => row.name.toLowerCase() === "grill-me");
+      if (skill) {
+        setSelectedSkills((current) =>
+          current.includes(skill.name) ? current : [...current, skill.name],
+        );
+      }
+      insertPrompt(
+        t(
+          "Проведи Grill Me для этого проекта. Не пиши код. Задавай вопросы по одному, предлагай варианты и в конце собери Project Brief, Feature Map, стек, архитектуру, паки и первые задачи. Ничего не записывай без подтверждения.",
+        ),
+      );
+      return;
+    }
     if (id === "plan") {
       insertPrompt("Составь план: шаги, риски и критерии проверки.");
       return;

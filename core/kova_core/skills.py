@@ -4,6 +4,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .agents.grill_me import (
+    SKILL_CONTENT as GRILL_ME_CONTENT,
+    SKILL_DESCRIPTION as GRILL_ME_DESCRIPTION,
+    SKILL_NAME as GRILL_ME_NAME,
+)
 from .config import app_data_dir
 from .domain.ids import new_id
 from .integrations.blender import skills as blender_skills
@@ -75,6 +80,22 @@ def _builtin_rows() -> list[dict[str, Any]]:
                 "scripts": list(row.get("scripts") or []),
             }
         )
+    rows.append(
+        {
+            "id": f"builtin:{GRILL_ME_NAME}",
+            "name": GRILL_ME_NAME,
+            "description": GRILL_ME_DESCRIPTION,
+            "category": "general",
+            "category_label": CATEGORIES["general"],
+            "group": "discovery",
+            "group_label": "Discovery",
+            "path": f"builtin:{GRILL_ME_NAME}",
+            "source": "builtin",
+            "locked": False,
+            "files": [],
+            "scripts": [],
+        }
+    )
     return rows
 
 
@@ -201,6 +222,17 @@ def get_skill(skill_id: str, hub: Path | None = None) -> dict[str, Any] | None:
             except OSError:
                 content = ""
         return {**row, "content": content}
+    if row.get("id") == f"builtin:{GRILL_ME_NAME}":
+        return {
+            **row,
+            "description": str(override.get("description", row["description"]))
+            if override
+            else row["description"],
+            "locked": bool(override.get("locked", False)) if override else bool(row["locked"]),
+            "content": str(override.get("content") or GRILL_ME_CONTENT)
+            if override
+            else GRILL_ME_CONTENT,
+        }
     content_path = blender_skills.SKILLS_DIR / str(row["path"]) / "SKILL.md"
     try:
         content = content_path.read_text(encoding="utf-8", errors="replace")

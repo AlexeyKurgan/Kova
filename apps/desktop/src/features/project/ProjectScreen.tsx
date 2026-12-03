@@ -16,6 +16,7 @@ import ArchitectureCard from "../settings/ArchitectureCard";
 import CodeGraphCard from "../settings/CodeGraphCard";
 import DecisionsCard from "../settings/DecisionsCard";
 import StyleBibleCard from "../settings/StyleBibleCard";
+import ProjectSetupCard from "./ProjectSetupCard";
 import { t } from "../../lib/i18n";
 
 type TabId = "overview" | "quality" | "architecture" | "decisions" | "style";
@@ -28,7 +29,11 @@ const TABS: { id: TabId; label: string; icon: LucideIcon }[] = [
   { id: "style", label: "Стиль", icon: Palette },
 ];
 
-export default function ProjectScreen() {
+type Props = {
+  onStartGrill: () => void;
+};
+
+export default function ProjectScreen({ onStartGrill }: Props) {
   const [active, setActive] = useState<TabId>("overview");
 
   return (
@@ -68,6 +73,7 @@ export default function ProjectScreen() {
       <div className="settings-grid kh-project-grid">
         {active === "overview" ? (
           <>
+            <ProjectSetupCard onStartGrill={onStartGrill} />
             <ProjectProfileCard />
             <PacksCard />
           </>

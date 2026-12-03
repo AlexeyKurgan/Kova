@@ -157,7 +157,7 @@ inside the app.
 
 - Project-aware chat with a model/effort picker and attachments.
 - **Skills** — pick one or several, see chips and an approximate token cost.
-- **Slash commands** — `/skill`, `/skills`, `/plan`, `/summary`, `/review`,
+- **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/plan`, `/summary`, `/review`,
   `/model`, `/task`, `/help`.
 - **`@` context** — mention a task, asset or project file and send it with the
   message.

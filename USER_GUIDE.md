@@ -204,9 +204,12 @@ Type `/` at the start of an empty composer:
 | --- | --- |
 | `/skill` | Open the skill picker. |
 | `/skills` | Open the active skills and context panel. |
+| `/grill-me` | Start the project discovery interview before coding. |
 | `/plan` | Insert a planning prompt. |
 | `/summary` | Insert a chat summary prompt. |
 | `/review` | Insert a criteria/quality-gate review prompt. |
+| `/resume` | Build a factual project handoff. |
+| `/decision` | Record a project decision. |
 | `/model` | Open the model picker. |
 | `/task` | Turn the last answer into an editable task brief. |
 | `/help` | Show all commands. |
@@ -577,6 +580,11 @@ preferences: appearance, chat, work mode, language, accessibility and updates.
 Project tools live in the **Project** screen, available from the project menu or
 from the customizable Home tools. It contains Profile, Quality, Architecture,
 Decisions and Style tabs.
+
+If the profile is empty, the **Quick project start** card offers **Grill Me**:
+a short interview that turns the idea into a project brief, feature map, stack,
+packs and first tasks. You can start it from any chat with `/grill-me` and
+review or correct the structured result in the conversation.
 
 - **Appearance** — dark/light, density, font scale.
 - **Language** — English, Ukrainian, Russian.
