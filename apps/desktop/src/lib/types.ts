@@ -834,6 +834,37 @@ export type ProjectHealthCategory = {
   [key: string]: unknown;
 };
 
+export type ArchitectureRules = {
+  version: number;
+  layers: Record<string, string[]>;
+  forbidden: Array<{ from: string; to: string; reason?: string }>;
+  ignore: string[];
+  updated_at: string;
+};
+
+export type ArchitectureResponse = {
+  path: string;
+  exists: boolean;
+  rules: ArchitectureRules;
+};
+
+export type ArchitectureCheck = {
+  enabled: boolean;
+  layers: Record<string, string[]>;
+  forbidden: Array<{ from: string; to: string; reason?: string }>;
+  violations: Array<{
+    path: string;
+    source_layer: string;
+    target: string;
+    target_layer: string;
+    reason: string;
+  }>;
+  count: number;
+  files: number;
+  edges: number;
+  checked_at: string;
+};
+
 export type ProjectHealth = {
   generated_at: string;
   status: "ok" | "attention" | "blocked";

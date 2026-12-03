@@ -3344,4 +3344,20 @@ export const EN: Record<string, string> = {
     "Accept or rework tasks in Review: {count}",
   "Проверь упавшие или прерванные запуски: {count}":
     "Check failed or interrupted runs: {count}",
+  "Исправь нарушения архитектуры: {count}":
+    "Fix architecture violations: {count}",
+
+  // Architecture
+  "Не удалось загрузить архитектуру": "Could not load the architecture rules",
+  "Не удалось сохранить архитектуру": "Could not save the architecture rules",
+  "Не удалось проверить архитектуру": "Could not check the architecture",
+  "Архитектура": "Architecture",
+  "Слои и запрещённые зависимости. Проверяется по графу импортов.":
+    "Layers and forbidden dependencies. Checked against the import graph.",
+  "Сохранить архитектуру": "Save architecture",
+  "Проверить импорты": "Check imports",
+  "Пример": "Example",
+  "Нарушений: {count}": "Violations: {count}",
+  "Нарушений нет": "No violations",
+  "Правила не заданы": "Rules are not set",
 };

@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import code_graph, pack_library, project_profile, quality_gate
+from . import architecture, code_graph, pack_library, project_profile, quality_gate
 from .domain.enums import TaskStatus
 from .storage.tasks import list_tasks
 
@@ -130,6 +130,7 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
     profile = project_profile.load_profile(hub)
     hygiene = quality_gate.hygiene_scan(hub, include_unused=include_unused)
     graph = code_graph.summary(root)
+    arch = architecture.check(root)
     dependencies = _dependency_health(root)
     tests = _test_health(root, profile)
     docs = _docs_health(root)
@@ -158,12 +159,15 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         "secrets": hygiene["summary"].get("secrets", 0),
     }
     code = {
-        "status": "attention" if graph["cycles"] or graph["duplicate_components"] else "ok",
+        "status": "attention"
+        if graph["cycles"] or graph["duplicate_components"] or arch["violations"]
+        else "ok",
         "files": graph["files"],
         "edges": graph["edges"],
         "components": len(graph["components"]),
         "duplicate_components": len(graph["duplicate_components"]),
         "cycles": len(graph["cycles"]),
+        "architecture_violations": len(arch["violations"]),
     }
     workflow = {
         "status": "attention" if failed or review_tasks else "ok",
@@ -203,6 +207,10 @@ def build_health(hub: Path, include_unused: bool = False) -> dict[str, Any]:
         actions.append({"code": "duplicate_components", "count": code["duplicate_components"]})
     if code["cycles"]:
         actions.append({"code": "cycles", "count": code["cycles"]})
+    if code["architecture_violations"]:
+        actions.append(
+            {"code": "architecture", "count": code["architecture_violations"]}
+        )
     if dependencies["missing_lockfile"]:
         actions.append({"code": "lockfile", "count": 0})
     if tests["status"] != "ok":

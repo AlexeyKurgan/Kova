@@ -932,3 +932,55 @@ html[data-density="compact"] .settings-grid {
   font-size: calc(8.5px * var(--kh-font-scale, 1));
   line-height: 1.6;
 }
+
+/* Architecture */
+.architecture-editor {
+  width: 100%;
+  min-height: 220px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--text);
+  font: calc(8.5px * var(--kh-font-scale, 1)) / 1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+  resize: vertical;
+}
+
+.architecture-report {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.architecture-violation {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.8fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 7px;
+  padding: 4px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.025);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.architecture-violation b {
+  color: var(--warning-text);
+}
+
+.architecture-violation code {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.architecture-violation span {
+  overflow: hidden;
+  color: var(--text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

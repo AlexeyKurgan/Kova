@@ -9,6 +9,7 @@ from .. import __version__
 
 from .routes import (
     agents,
+    architecture,
     assets,
     blender,
     chats,
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.include_router(health.router)
+    app.include_router(architecture.router)
     app.include_router(project.router)
     app.include_router(project_health.router)
     app.include_router(project_profile.router)

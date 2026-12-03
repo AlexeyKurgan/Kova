@@ -48,6 +48,7 @@ const ACTION_LABELS: Record<string, string> = {
   unmanaged_assets: "Заведи паспорт для ассетов: {count}",
   duplicate_components: "Сведи дубли компонентов: {count}",
   cycles: "Разорви циклические импорты: {count}",
+  architecture: "Исправь нарушения архитектуры: {count}",
   lockfile: "Добавь и закоммить lockfile зависимостей.",
   tests: "Добавь тестовую команду или хотя бы один тест.",
   docs: "Добавь README и короткий гайд по проекту.",

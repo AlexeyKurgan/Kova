@@ -211,6 +211,8 @@ inside the app.
   items are open; a human can still force acceptance explicitly.
 - **Project health** in Settings: a score across structure, code, tasks, dependencies,
   tests and docs, with a short list of what to do next.
+- **Architecture rules** in Settings: declare layers and forbidden import edges; Kova
+  checks the import graph and shows violations.
 
 ### Project profile, packs and decisions
 

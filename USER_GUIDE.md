@@ -805,6 +805,33 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Architecture rules
+
+`.hub/architecture.json` declares layers and forbidden import edges:
+
+```json
+{
+  "layers": {
+    "app": ["src/app"],
+    "features": ["src/features"],
+    "shared": ["src/shared", "src/components"],
+    "db": ["src/db", "prisma"]
+  },
+  "forbidden": [
+    { "from": "shared", "to": "features", "reason": "shared must not depend on a feature" },
+    { "from": "features", "to": "db", "reason": "use a repository, not the DB directly" }
+  ],
+  "ignore": ["**/*.test.*", "**/*.spec.*"]
+}
+```
+
+Open **Settings → Architecture**, paste or edit the JSON, save, and press
+**Check imports**. Kova maps each changed file to a layer, follows the import graph and
+reports every forbidden edge. The rules and current violations are also injected into
+web agent prompts.
+
+The rules are opt-in. If the file is absent, nothing is enforced.
+
 ### Project health
 
 **Settings → Project health** scans the project and returns a 0–100 score across six

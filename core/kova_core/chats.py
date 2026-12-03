@@ -792,15 +792,17 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         from . import skills as skill_store
 
         skill_text = skill_store.skill_prompt(chat_skills)
-    from . import code_graph, decisions, handoff, pack_library, project_profile
+    from . import architecture, code_graph, decisions, handoff, pack_library, project_profile
 
     profile_text = project_profile.context_text(hub, max_chars=1600)
     pack_text = pack_library.context_text(hub, max_chars=2400)
     handoff_text = handoff.context_text(hub, max_chars=2600)
     decision_text = decisions.context_text(hub, max_chars=2400)
     graph_text = ""
+    architecture_text = ""
     if (hub.parent / "package.json").is_file():
         graph_text = code_graph.context_text(hub.parent, max_chars=2200)
+        architecture_text = architecture.context_text(hub, max_chars=1800)
     context = (
         _task_context(hub, chat)
         + nl * 2
@@ -808,6 +810,7 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         + (nl * 2 + profile_text if profile_text else "")
         + (nl * 2 + pack_text if pack_text else "")
         + (nl * 2 + graph_text if graph_text else "")
+        + (nl * 2 + architecture_text if architecture_text else "")
         + (nl * 2 + handoff_text if handoff_text else "")
         + (nl * 2 + decision_text if decision_text else "")
         + (nl * 2 + materials if materials else "")

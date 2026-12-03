@@ -1472,6 +1472,27 @@ export async function setPackEnabled(
   );
 }
 
+export async function getArchitecture(): Promise<
+  import("./types").ArchitectureResponse
+> {
+  return request<import("./types").ArchitectureResponse>("/architecture");
+}
+
+export async function saveArchitecture(
+  rules: Record<string, unknown>,
+): Promise<import("./types").ArchitectureResponse> {
+  return request<import("./types").ArchitectureResponse>("/architecture", {
+    method: "PUT",
+    body: JSON.stringify(rules),
+  });
+}
+
+export async function checkArchitecture(): Promise<
+  import("./types").ArchitectureCheck
+> {
+  return request<import("./types").ArchitectureCheck>("/architecture/check");
+}
+
 export async function getProjectHealth(): Promise<import("./types").ProjectHealth> {
   return request<import("./types").ProjectHealth>("/project-health");
 }
