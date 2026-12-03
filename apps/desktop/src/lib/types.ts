@@ -131,44 +131,6 @@ export type ProviderLimits = {
     day: { tokens: number; chats: number; runs: number };
     month: { tokens: number; chats: number; runs: number };
   };
-  opencode?: {
-    available: boolean;
-    path?: string;
-    windows?: {
-      hour: { tokens: number; cost: number; messages: number };
-      day: { tokens: number; cost: number; messages: number };
-      month: { tokens: number; cost: number; messages: number };
-    };
-    providers?: Array<{
-      id: string;
-      tokens: number;
-      cost: number;
-      messages: number;
-      models: string[];
-    }>;
-    updated_at?: string;
-    note?: string;
-  };
-  quotas?: Array<{
-    source: string;
-    label: string;
-    used: number;
-    reset?: string | number;
-  }>;
-  remote: {
-    kind: string;
-    label?: string;
-    used?: number | null;
-    limit?: number | null;
-    remaining?: number | null;
-    free?: boolean;
-    note?: string;
-    available?: boolean;
-    balances?: Array<Record<string, unknown>>;
-    observed?: Record<string, unknown>;
-  } | null;
-  links: Array<{ label: string; url: string }>;
-  note: string;
 };
 
 export type Project = {

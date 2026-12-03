@@ -1638,11 +1638,11 @@ ${t(prompt)}` : t(prompt)));
               <button
                 type="button"
                 className="chat-limits-badge"
-                title={t("Лимиты и расход")}
+                title={t("Расход")}
                 onClick={() => setLimitsOpen(true)}
               >
                 <Gauge size={12} />
-                {t("Лимиты")}
+                {t("Расход")}
               </button>
               <button
                 type="button"

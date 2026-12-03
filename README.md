@@ -184,10 +184,8 @@ inside the app.
 - **Import a skill** — `/skill-import <url>` previews a public `SKILL.md` or
   skill page, shows the detected license, and saves it after confirmation. The
   downloaded text is never executed.
-- **Limits** — the badge shows Kova usage for 1 hour, today and 30 days,
-  project budget, provider rate-limit headers, and OpenCode local usage/quota
-  snapshots. Remaining subscription limits are shown only when the provider
-  exposes them locally or via an API.
+- **Usage** — the chat header shows token usage for 1 hour, today and 30 days,
+  plus the project budget and its remaining amount.
 - **Skills** — pick one or several, see chips and an approximate token cost.
 - **Slash commands** — `/skill`, `/skills`, `/grill-me`, `/research`,
   `/skill-import`, `/plan`, `/summary`, `/review`, `/model`, `/task`, `/help`.

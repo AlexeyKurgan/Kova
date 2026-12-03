@@ -11,7 +11,6 @@ from ...agents.api_provider import last_limits
 from ...agents.usage import token_total, usage_summary
 from ...agents.capabilities import clear_capabilities, get_capabilities, probe_provider
 from ...agents.model_catalog import catalog_for_provider
-from ... import opencode_usage
 from ...agents.providers import (
     PRESETS,
     catalog as provider_catalog,
@@ -455,12 +454,6 @@ def provider_limits_route(
         },
         "remote": _remote_limits(provider),
         "windows": _usage_windows(hub, provider_id, chats),
-        "opencode": (
-            opencode_usage.usage_summary()
-            if provider_id.startswith("opencode")
-            else {"available": False}
-        ),
-        "quotas": opencode_usage.quota_snapshots() if provider_id.startswith("opencode") else [],
         "links": links,
         "note": note,
     }
