@@ -220,7 +220,8 @@ inside the app.
 - **Validation commands** from the project profile are copied into a task, run from
   Task Canvas and stored with the task.
 - **Godot scene diff** shows added, removed and changed nodes, properties and signals
-  against the run snapshot.
+  against the run snapshot. A headless bridge reads scenes with `SceneState`, and
+  export runs `godot --headless --export-release` with a project preset.
 
 ### Project profile, packs and decisions
 

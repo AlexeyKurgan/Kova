@@ -3451,4 +3451,9 @@ export const EN: Record<string, string> = {
     "The bridge only reads the level and assets. Verify Blueprints and levels in the Unreal Editor.",
   "Акторы уровня": "Level actors",
   "Ассеты /Game": "Assets /Game",
+  "Экспорт готов: {path} ({size} байт)": "Export ready: {path} ({size} bytes)",
+  "Экспорт завершился с кодом {code}": "Export finished with code {code}",
+  "Не удалось экспортировать Godot": "Could not export Godot",
+  "Экспорт Godot": "Godot export",
+  "Пресет": "Preset",
 };

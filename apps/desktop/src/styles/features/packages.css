@@ -1190,3 +1190,32 @@
   font: calc(8px * var(--kh-font-scale, 1)) / 1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: pre-wrap;
 }
+
+.godot-export {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.godot-export > b {
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+}
+
+.godot-export .project-profile-pair {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr auto;
+  gap: 5px;
+}
+
+.godot-export input {
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+  color: var(--text);
+  font: inherit;
+  font-size: calc(9px * var(--kh-font-scale, 1));
+}

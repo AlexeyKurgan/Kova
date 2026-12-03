@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { Modal } from "@mantine/core";
 import {
+  exportGodotProject,
   getGodotScene,
   getGodotScenes,
   getPackageMarketplace,
@@ -154,6 +155,11 @@ export default function PackagesScreen({
   const [sceneDetail, setSceneDetail] = useState<GodotScene | null>(null);
   const [sceneBusy, setSceneBusy] = useState(false);
   const [sceneError, setSceneError] = useState("");
+  const [godotPreset, setGodotPreset] = useState("Windows Desktop");
+  const [godotOutput, setGodotOutput] = useState("build/game.exe");
+  const [godotExportBusy, setGodotExportBusy] = useState(false);
+  const [godotExportResult, setGodotExportResult] = useState("");
+  const [godotExportError, setGodotExportError] = useState("");
   const [unityOpen, setUnityOpen] = useState(false);
   const [unityStatus, setUnityStatus] = useState<UnityBridgeStatus | null>(null);
   const [unityPath, setUnityPath] = useState("");
@@ -451,6 +457,27 @@ export default function PackagesScreen({
       setUnrealError(err instanceof Error ? err.message : t("Unreal bridge не ответил"));
     } finally {
       setUnrealBusy("");
+    }
+  };
+
+  const exportGodot = async () => {
+    setGodotExportBusy(true);
+    setGodotExportError("");
+    setGodotExportResult("");
+    try {
+      const result = await exportGodotProject(godotPreset.trim(), godotOutput.trim());
+      setGodotExportResult(
+        result.ok
+          ? t("Экспорт готов: {path} ({size} байт)", {
+              path: result.output,
+              size: result.size,
+            })
+          : t("Экспорт завершился с кодом {code}", { code: result.exit_code }),
+      );
+    } catch (err) {
+      setGodotExportError(err instanceof Error ? err.message : t("Не удалось экспортировать Godot"));
+    } finally {
+      setGodotExportBusy(false);
     }
   };
 
@@ -1061,6 +1088,31 @@ export default function PackagesScreen({
             ) : null}
           </div>
         ) : null}
+        <div className="godot-export">
+          <b>{t("Экспорт Godot")}</b>
+          <div className="project-profile-pair">
+            <input
+              value={godotPreset}
+              onChange={(event) => setGodotPreset(event.currentTarget.value)}
+              placeholder={t("Пресет")}
+            />
+            <input
+              value={godotOutput}
+              onChange={(event) => setGodotOutput(event.currentTarget.value)}
+              placeholder="build/game.exe"
+            />
+            <button
+              type="button"
+              className="btn btn-secondary btn-small"
+              disabled={godotExportBusy || !godotPreset.trim() || !godotOutput.trim()}
+              onClick={() => void exportGodot()}
+            >
+              {godotExportBusy ? t("Экспортирую…") : t("Экспорт")}
+            </button>
+          </div>
+          {godotExportError ? <div className="kh-assets-error">{godotExportError}</div> : null}
+          {godotExportResult ? <small>{godotExportResult}</small> : null}
+        </div>
       </Modal>
 
       <Modal

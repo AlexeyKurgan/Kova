@@ -822,6 +822,17 @@ export type GodotScene = {
   instanced_scenes: string[];
 };
 
+export type GodotExportResult = {
+  ok: boolean;
+  exit_code: number;
+  duration_ms: number;
+  preset: string;
+  output: string;
+  exists: boolean;
+  size: number;
+  log_tail: string;
+};
+
 export type UnityBridgeStatus = {
   beta: boolean;
   bridge_version: string;

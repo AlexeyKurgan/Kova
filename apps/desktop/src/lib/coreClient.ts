@@ -1455,6 +1455,16 @@ export async function getGodotScenes(): Promise<import("./types").GodotSceneInde
   return request<import("./types").GodotSceneIndex>("/engines/godot/scenes");
 }
 
+export async function exportGodotProject(
+  preset: string,
+  output: string,
+): Promise<import("./types").GodotExportResult> {
+  return request<import("./types").GodotExportResult>("/engines/godot/export", {
+    method: "POST",
+    body: JSON.stringify({ preset, output, timeout: 600 }),
+  });
+}
+
 export async function getUnityBridge(): Promise<
   import("./types").UnityBridgeStatus
 > {

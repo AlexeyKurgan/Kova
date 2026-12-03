@@ -38,6 +38,17 @@ class BridgeRunRequest(BaseModel):
     timeout: int = 180
 
 
+class GodotBridgeSceneRequest(BaseModel):
+    path: str
+    timeout: int = 120
+
+
+class GodotExportRequest(BaseModel):
+    preset: str
+    output: str
+    timeout: int = 600
+
+
 @router.get("")
 def list_engines(hub: Path = Depends(require_hub)) -> list[dict[str, object]]:
     return [
@@ -55,6 +66,52 @@ def task_pipeline(
     if task is None:
         raise HTTPException(status_code=404, detail="task not found")
     return adapters.public_pipeline(hub, task, load_project(hub))
+
+
+@router.get("/godot/bridge")
+def godot_bridge_status(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...engines import godot_bridge
+
+    return godot_bridge.status(hub.parent)
+
+
+@router.post("/godot/bridge/install")
+def godot_bridge_install(hub: Path = Depends(require_hub)) -> dict[str, object]:
+    from ...engines import godot_bridge
+
+    return godot_bridge.ensure_bridge(hub.parent)
+
+
+@router.post("/godot/bridge/scene")
+def godot_bridge_scene(
+    payload: GodotBridgeSceneRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...engines import godot_bridge
+
+    if not payload.path.strip():
+        raise HTTPException(status_code=400, detail="scene path is empty")
+    try:
+        return godot_bridge.read_scene(
+            hub.parent, payload.path.strip(), timeout=payload.timeout
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/godot/export")
+def godot_export(
+    payload: GodotExportRequest,
+    hub: Path = Depends(require_hub),
+) -> dict[str, object]:
+    from ...engines import godot_bridge
+
+    try:
+        return godot_bridge.export_project(
+            hub.parent, payload.preset, payload.output, timeout=payload.timeout
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/godot/scenes")

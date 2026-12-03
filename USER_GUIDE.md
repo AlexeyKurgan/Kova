@@ -807,6 +807,17 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Godot bridge and export
+
+Kova can install a read-only Godot bridge at `addons/kova_bridge/kova_bridge.gd`. It
+runs headless and reads the scene with `PackedScene.get_state()` without instantiating
+it or running gameplay code.
+
+**Packages → Godot Core → Scenes** also contains an export block: choose the preset
+name from `export_presets.cfg` and the output path, then press **Export**. Kova runs
+`godot --headless --export-release <preset> <output>` and reports the artifact size.
+Export presets and templates are still your project's responsibility.
+
 ### Godot scene diff
 
 When a run changes a `.tscn` file, the file row in Task Canvas gets a **Scene**
