@@ -14,6 +14,8 @@ import {
   Search,
 } from "lucide-react";
 import {
+  acknowledgeChanges,
+  getExternalChanges,
   listProjectFiles,
   projectFileUrl,
   readProjectFile,
@@ -21,6 +23,7 @@ import {
 import { formatDate } from "../lib/format";
 import { renderMarkdown } from "../lib/markdown";
 import type {
+  ExternalChanges,
   ProjectFileContent,
   ProjectFileEntry,
   ProjectFileTree,
@@ -67,6 +70,8 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
   const [notice, setNotice] = useState("");
   const [query, setQuery] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const [external, setExternal] = useState<ExternalChanges | null>(null);
+  const [ackBusy, setAckBusy] = useState(false);
 
   useEffect(() => {
     if (!initialPath) return;
@@ -79,6 +84,20 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     const timer = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timer);
   }, [notice]);
+
+  useEffect(() => {
+    let alive = true;
+    void getExternalChanges()
+      .then((next) => {
+        if (alive) setExternal(next);
+      })
+      .catch(() => {
+        if (alive) setExternal(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
 
   useEffect(() => {
     let alive = true;
@@ -184,6 +203,33 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
     setRefreshKey((value) => value + 1);
   };
 
+  const acknowledge = async () => {
+    if (ackBusy) return;
+    setAckBusy(true);
+    setError("");
+    try {
+      await acknowledgeChanges();
+      setExternal((current) =>
+        current
+          ? {
+              ...current,
+              total: 0,
+              added: [],
+              modified: [],
+              deleted: [],
+              counts: { added: 0, modified: 0, deleted: 0 },
+            }
+          : current,
+      );
+      setNotice(t("Индекс проекта обновлён."));
+      setRefreshKey((value) => value + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось обновить индекс"));
+    } finally {
+      setAckBusy(false);
+    }
+  };
+
   const segments = dir ? dir.split("/") : [];
   const title = selected ? basename(selected) : dir ? basename(dir) : project.project.name;
 
@@ -229,6 +275,38 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
           ) : null}
         </div>
       </header>
+
+      {external && external.total > 0 ? (
+        <div className="kh-files-external">
+          <div>
+            <b>
+              {t("Изменено вне Kova: {count}", { count: external.total })}
+            </b>
+            <span>
+              +{external.counts.added} · ~{external.counts.modified} · −
+              {external.counts.deleted}
+            </span>
+            <small>
+              {[
+                ...external.added,
+                ...external.modified,
+                ...external.deleted,
+              ]
+                .slice(0, 3)
+                .map((row) => row.path)
+                .join(" · ")}
+            </small>
+          </div>
+          <Button
+            variant="default"
+            size="xs"
+            loading={ackBusy}
+            onClick={() => void acknowledge()}
+          >
+            {t("Обновить индекс")}
+          </Button>
+        </div>
+      ) : null}
 
       <div className="kh-files-toolbar">
         <div className="kh-files-crumbs">

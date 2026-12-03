@@ -834,6 +834,22 @@ export type ProjectHealthCategory = {
   [key: string]: unknown;
 };
 
+export type ExternalChange = {
+  path: string;
+  size: number;
+  modified_at?: string;
+};
+
+export type ExternalChanges = {
+  generated_at: string;
+  initialized: boolean;
+  total: number;
+  added: ExternalChange[];
+  modified: ExternalChange[];
+  deleted: ExternalChange[];
+  counts: { added: number; modified: number; deleted: number };
+};
+
 export type ArchitectureRules = {
   version: number;
   layers: Record<string, string[]>;

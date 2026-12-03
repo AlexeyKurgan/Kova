@@ -12,6 +12,7 @@ from .routes import (
     architecture,
     assets,
     blender,
+    changes,
     chats,
     code_graph,
     decisions,
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(skills.router)
     app.include_router(agents.router)
     app.include_router(chats.router)
+    app.include_router(changes.router)
     app.include_router(code_graph.router)
     app.include_router(decisions.router)
     app.include_router(handoff.router)

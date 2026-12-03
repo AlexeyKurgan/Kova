@@ -805,6 +805,16 @@ Review the list, untick anything you want to keep, and press **Move to bin**. Ko
 never deletes project files directly. Secrets are reported but not selected for
 deletion.
 
+### Changed outside Kova
+
+The Files screen compares the project with the local index and shows a banner when
+files were added, modified or deleted outside Kova. This is how changes made in
+Godot, Unity, Unreal, an IDE or a terminal become visible without a full rescan.
+
+Press **Refresh index** to acknowledge the changes. The index is deterministic; it
+uses file size and nanosecond modification time, ignores generated folders and never
+moves or rewrites project files.
+
 ### Architecture rules
 
 `.hub/architecture.json` declares layers and forbidden import edges:

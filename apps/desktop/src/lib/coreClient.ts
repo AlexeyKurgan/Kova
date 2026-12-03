@@ -1472,6 +1472,20 @@ export async function setPackEnabled(
   );
 }
 
+export async function getExternalChanges(): Promise<
+  import("./types").ExternalChanges
+> {
+  return request<import("./types").ExternalChanges>("/changes");
+}
+
+export async function acknowledgeChanges(): Promise<{
+  acknowledged_at: string;
+  files: number;
+  updated_at: string;
+}> {
+  return request("/changes/ack", { method: "POST" });
+}
+
 export async function getArchitecture(): Promise<
   import("./types").ArchitectureResponse
 > {

@@ -2217,3 +2217,40 @@
 .kh-capsule-response:focus {
   border-color: rgba(224, 164, 92, 0.4);
 }
+
+.kh-files-external {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border: 1px solid color-mix(in srgb, var(--kh-gold) 35%, var(--kh-border));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--kh-gold) 7%, var(--kh-bg-inset));
+}
+
+.kh-files-external > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kh-files-external b {
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.75);
+}
+
+.kh-files-external span {
+  color: var(--kh-gold);
+  font-size: calc(var(--kh-fs) * 0.6875);
+}
+
+.kh-files-external small {
+  overflow: hidden;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.625);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -213,6 +213,8 @@ inside the app.
   tests and docs, with a short list of what to do next.
 - **Architecture rules** in Settings: declare layers and forbidden import edges; Kova
   checks the import graph and shows violations.
+- **Changed outside Kova** in Files: added, modified and deleted files are detected
+  against the project index; one click refreshes the index.
 
 ### Project profile, packs and decisions
 

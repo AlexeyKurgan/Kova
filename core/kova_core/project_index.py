@@ -189,6 +189,7 @@ def scan(hub: Path) -> dict[str, Any]:
                     "kind": _kind(path),
                     "ext": path.suffix.lower(),
                     "size": stat.st_size,
+                    "mtime_ns": stat.st_mtime_ns,
                     "modified_at": datetime.fromtimestamp(
                         stat.st_mtime, tz=timezone.utc
                     ).astimezone().isoformat(timespec="seconds"),

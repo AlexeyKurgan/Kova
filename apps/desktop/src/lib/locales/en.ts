@@ -3360,4 +3360,9 @@ export const EN: Record<string, string> = {
   "Нарушений: {count}": "Violations: {count}",
   "Нарушений нет": "No violations",
   "Правила не заданы": "Rules are not set",
+
+  // External changes
+  "Изменено вне Kova: {count}": "Changed outside Kova: {count}",
+  "Индекс проекта обновлён.": "The project index is updated.",
+  "Не удалось обновить индекс": "Could not update the index",
 };
