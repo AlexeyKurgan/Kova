@@ -99,7 +99,7 @@ compare the SHA256 with the same release manifest.
 ## Your first project
 
 1. **Create a project** or open an existing folder.
-2. Pick the engine: Blender, Roblox, Godot, Unity, Unreal, RPG Maker, Web or
+2. Pick the engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker, Web or
    **No engine**.
 3. Open **Agents** and connect one AI provider: a CLI, an API key, a local
    endpoint or Clipboard mode.
@@ -170,7 +170,7 @@ inside the app.
 
 ### Skills
 
-- Categories for Blender, Code, Roblox, Unity, Godot, Unreal and General.
+- Categories for Blender, Code, Roblox, Unity, Godot and General.
 - Built-in and user skills, protected skills and project overrides.
 - Attach skills to a task or to a chat message.
 - Skill instructions are injected into the run or chat context, visible in the
@@ -234,17 +234,17 @@ inside the app.
   appear in the Skills screen and chat picker as read-only pack skills. Tasks can be
   created from pack templates, and workflows can be imported from pack recipes.
 - Built-in packs: Web Core, Storefront, Security, DevOps, Godot, Unity (BETA),
-  Unreal (BETA), Roblox, Blender Game Art, Definition of Done and Module Planning.
+  Roblox, Blender Game Art, Definition of Done and Module Planning.
 - 22 workflow recipes: auth, catalog, cart, checkout, payments, orders, admin, security
   audit, deploy, migration, bugfix, refactor, Godot scene/character/environment/UI/save/
-  level/performance/export, Unity/Unreal/Roblox features and module planning.
+  level/performance/export, Unity/Roblox features and module planning.
 - `.hub/decisions.md` is an append-only decision log. The latest decisions are injected
   into agent and chat prompts. Record one from Settings or with `/decision` in chat.
-- Unity and Unreal bridges are **beta** and read-only. Unity exposes project info, scene
-  trees and prefab trees; Unreal exposes project info, level actors and the asset
-  registry. They may behave incorrectly. File import and batch commands remain the
-  fallback. Unreal is hidden from the default package catalog; it remains available for
-  projects that need it.
+- The Unity bridge is **beta** and read-only: it exposes project info, scene trees and
+  prefab trees, and may behave incorrectly. File import and batch commands remain the
+  fallback. Unreal support is temporarily hidden from the product UI: engine pickers,
+  the package catalog, content packs, skills, editor extensions and MCP presets do not
+  show it. The code and the read-only beta bridge remain for a future release.
 
 ### Assets and Blender
 
@@ -252,7 +252,7 @@ inside the app.
   export profiles.
 - 3D viewer for GLB/glTF; Blender converts `.blend`, `.fbx` and `.obj`.
 - Blender inspection, QA, preview renders and viewport screenshots.
-- Engine contracts and import into Godot, Unity, Unreal, RPG Maker and Web.
+- Engine contracts and import into Godot, Unity, RPG Maker and Web.
 - Version comparison by metrics and scene changes.
 
 ### Memory and Diary
@@ -273,7 +273,9 @@ inside the app.
 
 - Package catalog with permissions, tools, checks and engine coverage.
 - Built-in and marketplace packages with pinned downloads.
-- Engine packages for Blender, Roblox, Godot, Unity, Unreal, RPG Maker and Web.
+- Engine packages for Blender, Roblox, Godot, Unity, RPG Maker and Web.
+- Godot 4.7 import, scene bridge and Windows export, plus the Roblox Studio bridge,
+  are validated live. Unity remains BETA; Unreal is hidden from the UI.
 - Workflows create linked tasks with steps, roles, skills and criteria.
 
 ### Safety, Snapshots, Night Shift and Doctor
@@ -364,9 +366,9 @@ and `scripts/build.ps1`.
 - Real paid-provider smoke tests require your own API keys and are not part of
   the default CI.
 - A clean Windows machine install/update pass is still a release gate.
-- Unity and Unreal bridges are **BETA**. They may behave incorrectly; verify scene,
-  prefab, actor and Blueprint changes in the engine editor. File import and batch
-  commands are the fallback.
+- The Unity bridge is **BETA** and may behave incorrectly; verify scene and prefab
+  changes in the Unity editor. The Unreal bridge is hidden from the UI and is not part
+  of the current support matrix. File import and batch commands are the fallback.
 - Project hygiene and dependency reports are advisory. Kova never deletes project files
   directly; findings go to the recycle bin.
 - Kova is an early preview: the data model and UI can still change.
