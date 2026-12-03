@@ -105,6 +105,61 @@ fit one review cycle.
 ## Decisions
 Important choices already made, with one-line context and consequence.
 
+## Machine-readable proposal
+After the human-readable sections, include exactly one fenced block tagged
+`kova-project`. It must be valid JSON and must contain no comments. The Kova UI
+will show an "Apply to project" button; do not claim that you already wrote it.
+
+```kova-project
+{
+  "brief": {
+    "vision": "one sentence",
+    "audience": "who it is for",
+    "problem": "what pain it solves",
+    "mvp": ["must-have feature"],
+    "later": ["postponed feature"],
+    "never": ["explicit non-goal"],
+    "success": ["how we know the MVP is done"]
+  },
+  "profile": {
+    "kind": "web",
+    "summary": "one short project summary",
+    "stack": {
+      "framework": "unknown",
+      "language": "unknown",
+      "database": "unknown"
+    },
+    "validation": {
+      "lint": "TBD",
+      "test": "TBD",
+      "build": "TBD"
+    },
+    "packs": ["web-core", "definition-of-done"],
+    "notes": ""
+  },
+  "features": [
+    {
+      "title": "Feature name",
+      "description": "What it does",
+      "priority": "mvp"
+    }
+  ],
+  "tasks": [
+    {
+      "title": "First task",
+      "goal": "Concrete outcome",
+      "criteria": ["Observable acceptance criterion"],
+      "type": "code"
+    }
+  ]
+}
+```
+
+Use only these project kinds: game, web, ecommerce, app, tool, library, other.
+Use only these feature priorities: mvp, later, never.
+Use only these task types: model, animation, effect, texture, code, level,
+export, design, document. Keep the proposal small: 3-7 features and 3-7 tasks.
+
 At the end ask: "Записать это в проект?" Do not write to `.hub/` until the user
 confirms. If the user wants changes, revise the structured sections instead of
 starting the interview again.

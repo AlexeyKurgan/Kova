@@ -1116,6 +1116,31 @@ export type ProjectProfileResponse = {
   kinds: string[];
 };
 
+export type ProjectBriefFeature = {
+  title: string;
+  description: string;
+  priority: "mvp" | "later" | "never";
+};
+
+export type ProjectBrief = {
+  version: number;
+  vision: string;
+  audience: string;
+  problem: string;
+  mvp: string[];
+  later: string[];
+  never: string[];
+  success: string[];
+  features: ProjectBriefFeature[];
+  updated_at: string;
+};
+
+export type ProjectBriefResponse = {
+  path: string;
+  exists: boolean;
+  brief: ProjectBrief;
+};
+
 export type QualityRulesResponse = {
   path: string;
   exists: boolean;

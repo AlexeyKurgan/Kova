@@ -1693,6 +1693,21 @@ export async function saveProjectProfile(
   });
 }
 
+export async function getProjectBrief(): Promise<
+  import("./types").ProjectBriefResponse
+> {
+  return request<import("./types").ProjectBriefResponse>("/project/brief");
+}
+
+export async function saveProjectBrief(
+  brief: Record<string, unknown>,
+): Promise<import("./types").ProjectBriefResponse> {
+  return request<import("./types").ProjectBriefResponse>("/project/brief", {
+    method: "PUT",
+    body: JSON.stringify(brief),
+  });
+}
+
 export async function getQualityGateRules(): Promise<
   import("./types").QualityRulesResponse
 > {

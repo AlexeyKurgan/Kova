@@ -45,6 +45,8 @@ import KovaAvatar from "../../components/KovaAvatar";
 import AttachmentPreviewModal, { type PreviewAttachment } from "../../components/AttachmentPreviewModal";
 import { useConfirm } from "../../components/ConfirmProvider";
 import { renderMarkdown } from "../../lib/markdown";
+import { extractProjectSetup, stripProjectSetup } from "../../lib/projectSetup";
+import ProjectSetupApply from "../project/ProjectSetupApply";
 import { engineBrand } from "../../lib/brands";
 import type { ChatAttachmentInput, ChatContextRefInput } from "../../lib/coreClient";
 import {
@@ -1765,8 +1767,26 @@ ${t(prompt)}` : t(prompt)));
                         const href = anchor.getAttribute("data-kova-link");
                         if (href) onInternalLink(href);
                       }}
-                      dangerouslySetInnerHTML={{ __html: renderMarkdown(message.content) }}
+                      dangerouslySetInnerHTML={{
+                        __html: renderMarkdown(stripProjectSetup(message.content)),
+                      }}
                     />
+                    {message.role === "assistant"
+                      ? (() => {
+                          const setup = extractProjectSetup(message.content);
+                          return setup ? (
+                            <ProjectSetupApply
+                              setup={setup}
+                              engine={engine}
+                              onOpenProject={
+                                onInternalLink
+                                  ? () => onInternalLink("kova:screen/project")
+                                  : undefined
+                              }
+                            />
+                          ) : null;
+                        })()
+                      : null}
                     {message.attachments?.length ? (
                       <div className="chat-media">
                         {message.attachments.map((item) => {

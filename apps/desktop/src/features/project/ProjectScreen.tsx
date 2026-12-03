@@ -17,6 +17,7 @@ import CodeGraphCard from "../settings/CodeGraphCard";
 import DecisionsCard from "../settings/DecisionsCard";
 import StyleBibleCard from "../settings/StyleBibleCard";
 import ProjectSetupCard from "./ProjectSetupCard";
+import ProjectBriefCard from "./ProjectBriefCard";
 import { t } from "../../lib/i18n";
 
 type TabId = "overview" | "quality" | "architecture" | "decisions" | "style";
@@ -74,6 +75,7 @@ export default function ProjectScreen({ onStartGrill }: Props) {
         {active === "overview" ? (
           <>
             <ProjectSetupCard onStartGrill={onStartGrill} />
+            <ProjectBriefCard />
             <ProjectProfileCard />
             <PacksCard />
           </>
