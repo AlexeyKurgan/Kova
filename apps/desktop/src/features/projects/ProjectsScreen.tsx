@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import BrandIcon from "../../components/BrandIcon";
+import { useConfirm } from "../../components/ConfirmProvider";
 import { engineBrand } from "../../lib/brands";
 import {
   cleanupProjectTrash,
@@ -111,6 +112,7 @@ export default function ProjectsScreen({
   const [trashLoading, setTrashLoading] = useState(false);
   const [trashBusy, setTrashBusy] = useState<string | null>(null);
   const [trashError, setTrashError] = useState<string | null>(null);
+  const confirm = useConfirm();
   const [coverEditor, setCoverEditor] = useState<{
     project: ProjectCard;
     x: number;
@@ -403,7 +405,15 @@ export default function ProjectsScreen({
   };
 
   const cleanupTrash = async () => {
-    if (!window.confirm(t("Удалить из корзины проекты старше 30 дней?"))) return;
+    const allowed = await confirm({
+      title: t("Удалить из корзины проекты старше 30 дней?"),
+      message: t(
+        "Старые записи корзины будут удалены с диска без возможности восстановления.",
+      ),
+      confirmLabel: t("Очистить"),
+      danger: true,
+    });
+    if (!allowed) return;
     setTrashBusy("cleanup");
     setTrashError(null);
     try {
@@ -418,7 +428,13 @@ export default function ProjectsScreen({
   };
 
   const purgeTrash = async (item: TrashProject) => {
-    if (!window.confirm(t("Удалить «{name}» из корзины навсегда?", { name: item.name }))) return;
+    const allowed = await confirm({
+      title: t("Удалить «{name}» из корзины навсегда?", { name: item.name }),
+      message: t("Проект будет удалён с диска без возможности восстановления."),
+      confirmLabel: t("Удалить навсегда"),
+      danger: true,
+    });
+    if (!allowed) return;
     setTrashBusy(item.id);
     setTrashError(null);
     try {

@@ -3587,6 +3587,8 @@ export const EN: Record<string, string> = {
   "Пока пусто.": "Empty for now.",
 
   // Run diff viewer
+  "Проект будет удалён с диска без возможности восстановления.": "The project will be deleted from disk permanently.",
+  "Старые записи корзины будут удалены с диска без возможности восстановления.": "Old trash entries will be deleted from disk permanently.",
   Diff: "Diff",
   Split: "Split",
   Unified: "Unified",
