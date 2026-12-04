@@ -57,6 +57,19 @@ def save_project(hub: Path, project: Project) -> Project:
     return project
 
 
+
+
+def _detect_project_engine(root: Path) -> Engine | None:
+    try:
+        from ..project_readiness import detect_project
+
+        stack = detect_project(root, "en").get("stack") or {}
+        value = Engine(str(stack.get("engine") or "generic"))
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    return value if value != Engine.generic else None
+
+
 def open_project(
     project_dir: Path,
     name: str | None = None,
@@ -84,6 +97,11 @@ def open_project(
     if engine is not None and project.engine != engine:
         project.engine = engine
         changed = True
+    elif engine is None and project.engine == Engine.generic:
+        detected = _detect_project_engine(root)
+        if detected is not None:
+            project.engine = detected
+            changed = True
 
     if changed:
         save_project(hub, project)

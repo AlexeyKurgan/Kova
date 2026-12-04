@@ -242,10 +242,11 @@ def open_project_by_id(project: str) -> dict[str, object] | None:
     root = Path(str(row["path"]))
     if find_hub(root) is None:
         return None
+    stored = Engine(str(row.get("engine") or "generic"))
     project_data, hub = open_project(
         root,
         str(row.get("name") or root.name),
-        Engine(str(row.get("engine") or "generic")),
+        None if stored == Engine.generic else stored,
     )
     row = register(hub.parent, project_data.name, project_data.engine)
     return summary(row)

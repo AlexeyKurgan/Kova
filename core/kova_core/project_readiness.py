@@ -171,6 +171,7 @@ STACK_LABELS = {
     "roblox": "Roblox",
     "blender": "Blender",
     "rpgmaker": "RPG Maker",
+    "web": "Web",
     "rust": "Rust",
     "go": "Go",
     "generic": "Без движка",
@@ -196,6 +197,7 @@ STACK_ENGINES = {
     "roblox": "roblox",
     "blender": "blender",
     "rpgmaker": "rpgmaker",
+    "web": "web",
     "rust": "generic",
     "go": "generic",
     "generic": "generic",
@@ -580,6 +582,24 @@ def _detect_stack(root: Path) -> dict[str, Any] | None:
                 {"id": "install", "label": "Скачать модули", "command": "go mod download", "kind": "setup"},
                 {"id": "build", "label": "Собрать проект", "command": "go build ./...", "kind": "run"},
             ],
+        }
+
+    web_markers = [
+        name
+        for name in ("index.html", "vite.config.ts", "vite.config.js", "next.config.js", "next.config.mjs")
+        if (root / name).is_file()
+    ]
+    if web_markers:
+        return {
+            "id": "web",
+            "label": STACK_LABELS["web"],
+            "engine": "web",
+            "language": "HTML / CSS / JavaScript",
+            "framework": "",
+            "version": "",
+            "markers": web_markers[:3],
+            "tools": [],
+            "commands": [],
         }
 
     return None

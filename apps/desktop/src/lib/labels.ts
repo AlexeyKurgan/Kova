@@ -31,7 +31,7 @@ const ENGINE_LABELS_BASE: Record<Engine, string> = {
 export const ENGINE_LABELS = translated(ENGINE_LABELS_BASE);
 
 /** Engines intentionally hidden from creation and filters until support returns. */
-export const HIDDEN_ENGINES: Engine[] = ["unreal"];
+export const HIDDEN_ENGINES: Engine[] = ["unreal", "rpgmaker"];
 export const VISIBLE_ENGINES: Engine[] = (
   Object.keys(ENGINE_LABELS_BASE) as Engine[]
 ).filter((engine) => !HIDDEN_ENGINES.includes(engine));

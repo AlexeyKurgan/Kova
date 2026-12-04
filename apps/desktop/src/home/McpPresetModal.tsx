@@ -93,6 +93,7 @@ export default function McpPresetModal({ opened, onClose, onPick }: Props) {
       rows: MCP_PRESETS.filter(
         (preset) =>
           preset.id !== "unreal" &&
+          preset.id !== "rpgmaker-native" &&
           preset.category === id &&
           `${preset.name} ${preset.description}`.toLowerCase().includes(value),
       ),

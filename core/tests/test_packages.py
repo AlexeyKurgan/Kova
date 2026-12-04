@@ -32,7 +32,9 @@ def test_packages_catalog_and_install(client: TestClient) -> None:
     assert ids["unity-core"]["available"] is True
     assert ids["web-core"]["available"] is True
     assert "unreal-core" not in ids
+    assert "rpgmaker-core" not in ids
     assert client.get("/packages/unreal-core").status_code == 200
+    assert client.get("/packages/rpgmaker-core").status_code == 200
     english = {
         row["id"]: row
         for row in client.get(

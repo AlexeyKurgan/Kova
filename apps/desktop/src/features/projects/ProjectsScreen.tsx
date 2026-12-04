@@ -34,7 +34,7 @@ import {
 import { t, tp } from "../../lib/i18n";
 import { pickFile, pickFolder, pickImage, pickSaveFile } from "../../lib/dialogs";
 import { formatBytes } from "../../lib/format";
-import { ENGINE_LABELS } from "../../lib/labels";
+import { ENGINE_LABELS, VISIBLE_ENGINES } from "../../lib/labels";
 import type {
   CreateProjectInput,
   DuplicateProjectInput,
@@ -64,13 +64,9 @@ type DialogState =
   | { kind: "delete"; project: ProjectCard }
   | null;
 
-const ENGINE_OPTIONS: { value: Engine; label: string }[] = [
-  { value: "roblox", label: "Roblox" },
-  { value: "blender", label: "Blender" },
-  { value: "godot", label: "Godot" },
-  { value: "unity", label: "Unity" },
-  { value: "generic", label: "Без движка" },
-];
+const ENGINE_OPTIONS: { value: Engine; label: string }[] = VISIBLE_ENGINES.map(
+  (engine) => ({ value: engine, label: ENGINE_LABELS[engine] }),
+);
 
 function shortPath(path: string) {
   const parts = path.split(/[\\/]/).filter(Boolean);

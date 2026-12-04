@@ -34,7 +34,7 @@ import {
   listWorkflows,
   updateWorkflow,
 } from "../lib/coreClient";
-import { ENGINE_LABELS, TASK_TYPE_LABELS } from "../lib/labels";
+import { ENGINE_LABELS, TASK_TYPE_LABELS, VISIBLE_ENGINES } from "../lib/labels";
 import type {
   Engine,
   PackWorkflowTemplate,
@@ -65,9 +65,10 @@ type Draft = {
   tags: string;
 };
 
-const ENGINE_OPTIONS = (
-  ["generic", "blender", "roblox", "godot", "unity", "rpgmaker", "web"] as Engine[]
-).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
+const ENGINE_OPTIONS = VISIBLE_ENGINES.map((engine) => ({
+  value: engine,
+  label: ENGINE_LABELS[engine],
+}));
 
 const TYPE_OPTIONS = (
   [

@@ -112,8 +112,7 @@ compare the SHA256 with the same release manifest.
 ## Your first project
 
 1. **Create a project** or open an existing folder.
-2. Pick the engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker (BETA), Web or
-   **No engine**.
+2. Pick the engine: Blender, Roblox, Godot, Unity (BETA), Web or **No engine**.
 3. Open **Agents** and connect one AI provider: a CLI, an API key, a local
    endpoint or Clipboard mode.
 4. Create a task with a clear goal and measurable criteria, or start from a
@@ -284,7 +283,7 @@ inside the app.
   export profiles.
 - 3D viewer for GLB/glTF; Blender converts `.blend`, `.fbx` and `.obj`.
 - Blender inspection, QA, preview renders and viewport screenshots.
-- Engine contracts and import into Godot, Unity, RPG Maker and Web.
+- Engine contracts and import into Godot, Unity and Web.
 - Version comparison by metrics and scene changes.
 
 ### Memory and Diary
@@ -305,7 +304,7 @@ inside the app.
 
 - Package catalog with permissions, tools, checks and engine coverage.
 - Built-in and marketplace packages with pinned downloads.
-- Engine packages for Blender, Roblox, Godot, Unity, RPG Maker and Web.
+- Engine packages for Blender, Roblox, Godot, Unity and Web.
 - Godot 4.7 import, scene bridge and Windows export, plus the Roblox Studio bridge,
   are validated live. Unity remains BETA; Unreal is hidden from the UI.
 - Workflows create linked tasks with steps, roles, skills and criteria.

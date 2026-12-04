@@ -43,6 +43,7 @@ import {
   ASSET_TYPE_LABELS,
   ASSET_VERSION_STATUS_LABELS,
   ENGINE_LABELS,
+  HIDDEN_ENGINES,
 } from "../lib/labels";
 import type {
   AssetDependency,
@@ -1146,7 +1147,7 @@ export default function AssetsScreen({
                     }
                   >
                     {Object.entries(ENGINE_LABELS)
-                      .filter(([value]) => value !== "unreal")
+                      .filter(([value]) => !HIDDEN_ENGINES.includes(value as Engine))
                       .map(([value, label]) => (
                         <option value={value} key={value}>
                           {label}

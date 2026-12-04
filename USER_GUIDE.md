@@ -106,8 +106,7 @@ upgrade if the project matters.
 ## 3. First launch
 
 1. **Create project** or **Open folder**.
-2. Choose an engine: Blender, Roblox, Godot, Unity (BETA), RPG Maker, Web or
-   **No engine**.
+2. Choose an engine: Blender, Roblox, Godot, Unity (BETA), Web or **No engine**.
 3. Open **Agents** and connect a provider.
 4. Create a task with a goal and criteria, or pick a template.
 5. Open the task in **Task Canvas** and run it.

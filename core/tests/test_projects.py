@@ -13,6 +13,40 @@ def make_client(tmp_path: Path, monkeypatch) -> TestClient:
     return TestClient(create_app())
 
 
+def test_open_detects_web_and_godot_engines(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+
+    web = tmp_path / "web-game"
+    web.mkdir()
+    (web / "package.json").write_text('{"name": "web-game"}', encoding="utf-8")
+    opened = client.post("/project/open", json={"path": str(web)})
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["project"]["engine"] == "web"
+
+    godot = tmp_path / "godot-game"
+    godot.mkdir()
+    (godot / "project.godot").write_text("config_version=5\n", encoding="utf-8")
+    opened = client.post(
+        "/project/open", json={"path": str(godot), "engine": "generic"}
+    )
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["project"]["engine"] == "generic"
+    card = next(
+        row for row in client.get("/projects").json()["projects"]
+        if row["path"] == str(godot.resolve())
+    )
+    reopened = client.post(f"/projects/{card['id']}/open")
+    assert reopened.status_code == 200, reopened.text
+    assert reopened.json()["engine"] == "godot"
+
+    static = tmp_path / "static-site"
+    static.mkdir()
+    (static / "index.html").write_text("<!doctype html>", encoding="utf-8")
+    opened = client.post("/project/open", json={"path": str(static)})
+    assert opened.status_code == 200, opened.text
+    assert opened.json()["project"]["engine"] == "web"
+
+
 def test_project_lifecycle(tmp_path: Path, monkeypatch) -> None:
     client = make_client(tmp_path, monkeypatch)
     listed = client.get("/projects")

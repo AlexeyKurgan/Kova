@@ -135,6 +135,7 @@ CATALOG: list[dict[str, Any]] = [
         "description_en": "RPG Maker project checks and PNG/audio placement into img and audio folders.",
         "installed_by_default": False,
         "available": True,
+        "hidden": True,
     },
     {
         "id": "web-core",

@@ -165,7 +165,7 @@ import {
 import { useSpeechRecognition } from "../lib/useSpeechRecognition";
 import { engineBrand } from "../lib/brands";
 import { pickFolder } from "../lib/dialogs";
-import { ENGINE_LABELS } from "../lib/labels";
+import { ENGINE_LABELS, VISIBLE_ENGINES } from "../lib/labels";
 import { t, tp } from "../lib/i18n";
 import { SLASH_COMMANDS } from "../lib/chatCommands";
 
@@ -497,9 +497,9 @@ function shortModelName(value: string): string {
   return value.split("/").pop() || value;
 }
 
-const ENGINES: { value: Engine; label: string }[] = (
-  ["generic", "blender", "roblox", "godot", "unity", "rpgmaker", "web"] as Engine[]
-).map((engine) => ({ value: engine, label: ENGINE_LABELS[engine] }));
+const ENGINES: { value: Engine; label: string }[] = VISIBLE_ENGINES.map(
+  (engine) => ({ value: engine, label: ENGINE_LABELS[engine] }),
+);
 
 type NavId =
   | Section
