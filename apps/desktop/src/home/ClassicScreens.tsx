@@ -233,8 +233,10 @@ export function DoctorPage() {
 
 export function ProjectsPage({
   onOpened,
+  onActiveChanged,
 }: {
   onOpened: () => void;
+  onActiveChanged: () => void;
 }) {
   const [projects, setProjects] = useState<ProjectCard[]>([]);
   const [defaultParent, setDefaultParent] = useState("");
@@ -255,15 +257,6 @@ export function ProjectsPage({
     void refresh();
   }, [refresh]);
 
-  const fallbackProject = async () => {
-    const data = await listProjects();
-    if (data.projects.length > 0) {
-      await openProjectCard(data.projects[0].id);
-    } else {
-      await openDemoProject();
-    }
-  };
-
   return (
     <Frame>
       <ProjectsScreen
@@ -279,7 +272,7 @@ export function ProjectsPage({
         onCreate={async (input: CreateProjectInput) => {
           await createProject(input);
           await refresh();
-          onOpened();
+          onActiveChanged();
         }}
         onUpdate={async (projectId, input: { name?: string; engine?: Engine }) => {
           await updateProjectCard(projectId, input);
@@ -293,8 +286,19 @@ export function ProjectsPage({
           const wasActive = projects.find((item) => item.id === projectId)?.active;
           await deleteProjectCard(projectId, deleteFiles);
           if (wasActive) {
-            await fallbackProject();
-            onOpened();
+            const remaining = projects
+              .filter((item) => item.id !== projectId)
+              .sort((left, right) =>
+                (right.last_opened_at || "").localeCompare(left.last_opened_at || ""),
+              );
+            if (remaining.length > 0) {
+              await openProjectCard(remaining[0].id);
+            } else {
+              await openDemoProject();
+            }
+            await refresh();
+            onActiveChanged();
+            return;
           }
           await refresh();
         }}

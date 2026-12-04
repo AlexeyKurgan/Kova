@@ -2530,6 +2530,10 @@ export default function HomePreview() {
                     goHome();
                     void load();
                   }}
+                  onActiveChanged={() => {
+                    resetChatView();
+                    void load();
+                  }}
                 />
               ) : extraPage === "docs" ? (
                 <DocsScreen onStartOnboarding={restartOnboarding} focusTopic={docsFocus} focusVideo={docsVideoFocus} />
