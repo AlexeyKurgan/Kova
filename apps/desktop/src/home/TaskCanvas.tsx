@@ -394,6 +394,7 @@ export default function TaskCanvas({
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [previewMode, setPreviewMode] = useState<"asset" | "code" | "doc">("asset");
   const [diffIndex, setDiffIndex] = useState<number | null>(null);
+  const [diffToken, setDiffToken] = useState(0);
   const [docText, setDocText] = useState("");
   const [docLoading, setDocLoading] = useState(false);
   const [asset3dMode, setAsset3dMode] = useState(false);
@@ -760,6 +761,7 @@ export default function TaskCanvas({
 
   useEffect(() => {
     setDiffIndex(null);
+    setDiffToken(0);
   }, [run?.id]);
 
   useEffect(() => {
@@ -2069,6 +2071,7 @@ export default function TaskCanvas({
                             onClick={() => {
                               setPreviewMode("code");
                               setDiffIndex(index);
+                              setDiffToken((value) => value + 1);
                             }}
                           >
                             {change.path}
@@ -2336,10 +2339,10 @@ export default function TaskCanvas({
               </div>
             ) : previewMode === "code" && run && changes.length > 0 ? (
               <RunDiffViewer
-                key={diffIndex ?? 0}
                 runId={run.id}
                 changes={changes}
                 initialIndex={diffIndex ?? 0}
+                initialToken={diffToken}
                 reviewId={review?.id || run.review_id || ""}
                 canReview={isolatedRun && !run.worktree_applied_at && !running}
                 appliedPaths={[...appliedPaths]}

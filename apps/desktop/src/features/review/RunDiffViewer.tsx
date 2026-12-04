@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -82,6 +83,11 @@ type SplitRow = {
 type Draft = {
   side: "before" | "after" | "";
   line: number | null;
+};
+
+type CachedChange = {
+  content: RunChangeContent;
+  patch: string;
 };
 
 const IMAGE_EXT = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico"]);
@@ -805,6 +811,7 @@ export default function RunDiffViewer({
   runId,
   changes,
   initialIndex = 0,
+  initialToken = 0,
   reviewId = "",
   canReview = false,
   appliedPaths = [],
@@ -817,6 +824,7 @@ export default function RunDiffViewer({
   runId: string;
   changes: Change[];
   initialIndex?: number;
+  initialToken?: number;
   reviewId?: string;
   canReview?: boolean;
   appliedPaths?: string[];
@@ -845,6 +853,7 @@ export default function RunDiffViewer({
   const [expanded, setExpanded] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const autoExpanded = useRef(false);
+  const contentCache = useRef(new Map<string, CachedChange>());
 
   const tree = useMemo(() => buildTree(changes), [changes]);
   const indexByPath = useMemo(
@@ -875,6 +884,8 @@ export default function RunDiffViewer({
   const canPreviewDocument = kind === "document";
   const previewAvailable = hasVisualPreview || canPreviewDocument;
   const showPreview = previewAvailable && previewMode === "preview";
+  const statusKey = `${appliedPaths.join("|")}::${rejectedPaths.join("|")}`;
+  const cacheKey = `${runId}:${selected}`;
 
   useEffect(() => {
     if (!changes.length) {
@@ -885,11 +896,29 @@ export default function RunDiffViewer({
   }, [changes.length]);
 
   useEffect(() => {
+    if (!changes.length) return;
+    setSelected(Math.min(initialIndex, changes.length - 1));
+  }, [initialIndex, initialToken, changes.length]);
+
+  useEffect(() => {
+    contentCache.current.clear();
+  }, [runId, statusKey]);
+
+  useEffect(() => {
     setDraft(null);
     setDraftText("");
     setSceneDiff(null);
     setSceneError("");
   }, [path]);
+
+  useLayoutEffect(() => {
+    const element = rootRef.current;
+    if (!element || autoExpanded.current) return;
+    if (element.clientWidth > 0 && element.clientWidth < 720) {
+      autoExpanded.current = true;
+      setExpanded(true);
+    }
+  }, []);
 
   useEffect(() => {
     const element = rootRef.current;
@@ -906,7 +935,6 @@ export default function RunDiffViewer({
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    measure();
     return () => observer.disconnect();
   }, []);
 
@@ -950,6 +978,14 @@ export default function RunDiffViewer({
 
   useEffect(() => {
     if (!change) return;
+    const cached = contentCache.current.get(cacheKey);
+    if (cached) {
+      setContent(cached.content);
+      setPatch(cached.patch);
+      setError("");
+      setLoading(false);
+      return;
+    }
     let alive = true;
     setLoading(true);
     setError("");
@@ -957,16 +993,18 @@ export default function RunDiffViewer({
     setPatch("");
     void getRunChangeContent(runId, selected)
       .then(async (value) => {
-        if (!alive) return;
-        setContent(value);
+        let text = "";
         if (!value.binary) {
           try {
-            const text = await getRunChangePatch(runId, selected);
-            if (alive) setPatch(text);
+            text = await getRunChangePatch(runId, selected);
           } catch {
-            if (alive) setPatch("");
+            text = "";
           }
         }
+        if (!alive) return;
+        contentCache.current.set(cacheKey, { content: value, patch: text });
+        setContent(value);
+        setPatch(text);
       })
       .catch((err) => {
         if (alive) {
@@ -979,7 +1017,41 @@ export default function RunDiffViewer({
     return () => {
       alive = false;
     };
-  }, [runId, selected, change]);
+  }, [runId, selected, change, cacheKey]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const limit = Math.min(changes.length, 12);
+      const run = async () => {
+        for (let index = 0; index < limit; index += 1) {
+          if (cancelled) return;
+          const key = `${runId}:${index}`;
+          if (contentCache.current.has(key)) continue;
+          try {
+            const value = await getRunChangeContent(runId, index);
+            let text = "";
+            if (!value.binary) {
+              try {
+                text = await getRunChangePatch(runId, index);
+              } catch {
+                text = "";
+              }
+            }
+            if (cancelled) return;
+            contentCache.current.set(key, { content: value, patch: text });
+          } catch {
+            // A preview failure should not interrupt file navigation.
+          }
+        }
+      };
+      void run();
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [runId, changes]);
 
   useEffect(() => {
     if (kind !== "scene" || !/\.tscn$/i.test(path) || !change) return;
