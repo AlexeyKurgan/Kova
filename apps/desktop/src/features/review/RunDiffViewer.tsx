@@ -621,6 +621,7 @@ function FullFileLines({
   path,
   comments,
   draft,
+  changedLines,
   onDraft,
   composer,
   onResolve,
@@ -634,6 +635,7 @@ function FullFileLines({
   path: string;
   comments: ReviewComment[];
   draft: Draft | null;
+  changedLines: Set<number>;
   onDraft: (draft: Draft) => void;
   composer: ReactNode;
   onResolve: (row: ReviewComment) => void;
@@ -652,10 +654,16 @@ function FullFileLines({
         const anchored = comments.filter(
           (row) => row.path === path && row.side === side && row.line === lineNo,
         );
+        const changed = changedLines.has(lineNo);
         return (
           <div key={`${side}:${lineNo}`}>
-            <div className="run-diff-full-row">
+            <div
+              className={`run-diff-full-row${changed ? ` is-${side === "before" ? "del" : "add"}` : ""}`}
+            >
               <span className="run-diff-gutter">{lineNo}</span>
+              <span className="run-diff-full-sign">
+                {changed ? (side === "before" ? "−" : "+") : " "}
+              </span>
               <code>{highlightLine(line, language)}</code>
               {canComment ? (
                 <button
@@ -837,6 +845,16 @@ export default function RunDiffViewer({
   const [selected, setSelected] = useState(() =>
     Math.min(initialIndex, Math.max(0, changes.length - 1)),
   );
+  const changesKey = useMemo(
+    () =>
+      changes
+        .map(
+          (item) =>
+            `${item.path}:${item.status}:${item.size}:${item.previous_size}:${item.additions}:${item.deletions}:${item.binary}`,
+        )
+        .join("|"),
+    [changes],
+  );
   const [mode, setMode] = useState<DiffMode>("split");
   const [previewMode, setPreviewMode] = useState<PreviewMode>("preview");
   const [content, setContent] = useState<RunChangeContent | null>(null);
@@ -875,6 +893,24 @@ export default function RunDiffViewer({
     [changes],
   );
   const rows = useMemo(() => parseUnified(patch), [patch]);
+  const oldChangedLines = useMemo(
+    () =>
+      new Set(
+        rows
+          .filter((row) => row.kind === "del" && row.oldNo !== undefined)
+          .map((row) => row.oldNo as number),
+      ),
+    [rows],
+  );
+  const newChangedLines = useMemo(
+    () =>
+      new Set(
+        rows
+          .filter((row) => row.kind === "add" && row.newNo !== undefined)
+          .map((row) => row.newNo as number),
+      ),
+    [rows],
+  );
   const fileComments = comments.filter(
     (row) => row.path === path && row.line === null,
   );
@@ -902,7 +938,7 @@ export default function RunDiffViewer({
 
   useEffect(() => {
     contentCache.current.clear();
-  }, [runId, statusKey]);
+  }, [runId, statusKey, changesKey]);
 
   useEffect(() => {
     setDraft(null);
@@ -977,7 +1013,7 @@ export default function RunDiffViewer({
   }, [loadComments]);
 
   useEffect(() => {
-    if (!change) return;
+    if (!changes[selected]) return;
     const cached = contentCache.current.get(cacheKey);
     if (cached) {
       setContent(cached.content);
@@ -1017,7 +1053,7 @@ export default function RunDiffViewer({
     return () => {
       alive = false;
     };
-  }, [runId, selected, change, cacheKey]);
+  }, [runId, selected, cacheKey, changesKey]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1051,10 +1087,10 @@ export default function RunDiffViewer({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [runId, changes]);
+  }, [runId, changesKey]);
 
   useEffect(() => {
-    if (kind !== "scene" || !/\.tscn$/i.test(path) || !change) return;
+    if (kind !== "scene" || !/\.tscn$/i.test(path)) return;
     let alive = true;
     setSceneDiff(null);
     setSceneError("");
@@ -1072,7 +1108,7 @@ export default function RunDiffViewer({
     return () => {
       alive = false;
     };
-  }, [kind, path, runId, change]);
+  }, [kind, path, runId, changesKey]);
 
   const toggleFolder = (folder: string) => {
     setCollapsed((current) => {
@@ -1355,9 +1391,17 @@ export default function RunDiffViewer({
             </div>
           ) : null}
           {draft && draft.line === null ? composer : null}
-          {kind === "scene" && sceneDiff ? <SceneSummary diff={sceneDiff} /> : null}
-          {kind === "scene" && sceneError ? (
-            <div className="run-diff-scene is-error">{sceneError}</div>
+          {kind === "scene" ? (
+            sceneDiff ? (
+              <SceneSummary diff={sceneDiff} />
+            ) : sceneError ? (
+              <div className="run-diff-scene is-error">{sceneError}</div>
+            ) : (
+              <div className="run-diff-scene is-placeholder">
+                <Loader2 size={14} className="kh-spin" />
+                <span>{t("Сравниваю сцену…")}</span>
+              </div>
+            )
           ) : null}
           {loading ? (
             <div className="run-diff-empty">
@@ -1402,6 +1446,7 @@ export default function RunDiffViewer({
                     path={path}
                     comments={comments}
                     draft={draft}
+                    changedLines={oldChangedLines}
                     composer={composer}
                     onDraft={(next) => {
                       setDraft(next);
@@ -1425,6 +1470,7 @@ export default function RunDiffViewer({
                     path={path}
                     comments={comments}
                     draft={draft}
+                    changedLines={newChangedLines}
                     composer={composer}
                     onDraft={(next) => {
                       setDraft(next);
