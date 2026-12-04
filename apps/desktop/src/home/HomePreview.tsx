@@ -31,8 +31,11 @@ import {
   DndContext,
   PointerSensor,
   closestCenter,
+  pointerWithin,
+  useDroppable,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
 } from "@dnd-kit/core";
 import {
@@ -362,10 +365,10 @@ const TOOLS: ToolDef[] = [
   },
   {
     id: "night",
-    label: "Ночная смена",
-    hint: "Очередь задач",
+    label: "Автоматизация",
+    hint: "Расписание и автопилот",
     icon: Moon,
-    target: "Ночная смена",
+    target: "Автоматизация",
     kind: "screen",
     category: "ai",
     agent: true,
@@ -419,9 +422,61 @@ const PRESETS: { id: string; label: string; tools: string[] }[] = [
 ];
 
 const TOOLS_KEY = "kova.home.tools";
+const TOOL_FOLDERS_KEY = "kova.home.toolFolders";
 const PRESET_KEY = "kova.home.preset";
 const DEFAULT_TOOLS = PRESETS[0].tools;
 const DOCK_WIDTH_KEY = "kova.home.chatWidth";
+const MAX_TOOL_FOLDER_NAME = 20;
+
+const toolCollisionDetection: CollisionDetection = (args) => {
+  const pointer = pointerWithin(args);
+  const folder = pointer.find((collision) =>
+    String(collision.id).startsWith("folder:"),
+  );
+  if (folder) return [folder];
+  return closestCenter(args);
+};
+
+type ToolFolder = {
+  id: string;
+  name: string;
+  toolIds: string[];
+  collapsed: boolean;
+};
+
+function loadToolFolders(): ToolFolder[] {
+  try {
+    const raw = window.localStorage.getItem(TOOL_FOLDERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set<string>();
+    return parsed
+      .filter(
+        (row): row is Record<string, unknown> =>
+          Boolean(row) && typeof row === "object",
+      )
+      .map((row) => {
+        const toolIds = Array.isArray(row.toolIds)
+          ? row.toolIds
+              .filter((id): id is string => typeof id === "string")
+              .filter((id) => {
+                if (seen.has(id)) return false;
+                seen.add(id);
+                return true;
+              })
+          : [];
+        return {
+          id: String(row.id || ""),
+          name: String(row.name || "").slice(0, MAX_TOOL_FOLDER_NAME),
+          toolIds,
+          collapsed: Boolean(row.collapsed),
+        };
+      })
+      .filter((row) => Boolean(row.id));
+  } catch {
+    return [];
+  }
+}
 
 function loadTheme(): "dark" | "light" {
   try {
@@ -538,7 +593,7 @@ const EXTRA_LABELS: Record<Exclude<ExtraPage, "">, string> = {
   diary: "Дневник",
   editor: "Редактор",
   settings: "Настройки",
-  night: "Ночная смена",
+  night: "Автоматизация",
   projects: "Проекты",
   doctor: "Doctor",
   docs: "Документация",
@@ -551,7 +606,7 @@ function extraForSection(id: NavId): ExtraPage {
   if (id === "Дневник") return "diary";
   if (id === "Редактор") return "editor";
   if (id === "Настройки") return "settings";
-  if (id === "Ночная смена") return "night";
+  if (id === "Автоматизация" || id === "Ночная смена") return "night";
   if (id === "Проекты") return "projects";
   if (id === "Doctor") return "doctor";
   if (id === "Docs") return "docs";
@@ -688,6 +743,8 @@ export default function HomePreview() {
     }
   });
   const [toolIds, setToolIds] = useState<string[]>(loadToolIds);
+  const [toolFolders, setToolFolders] = useState<ToolFolder[]>(loadToolFolders);
+  const [folderDraft, setFolderDraft] = useState("");
   const [activePreset, setActivePreset] = useState(loadPreset);
   const [customizeModal, setCustomizeModal] = useState(false);
   const [toolQuery, setToolQuery] = useState("");
@@ -834,6 +891,7 @@ export default function HomePreview() {
   useEffect(() => {
     try {
       window.localStorage.setItem(TOOLS_KEY, JSON.stringify(toolIds));
+      window.localStorage.setItem(TOOL_FOLDERS_KEY, JSON.stringify(toolFolders));
       window.localStorage.setItem(PRESET_KEY, activePreset);
       window.localStorage.setItem(DOCK_WIDTH_KEY, String(dockWidth));
       window.localStorage.setItem("kova.home.navGroups", JSON.stringify(closedGroups));
@@ -841,7 +899,7 @@ export default function HomePreview() {
     } catch {
       // ignore storage errors
     }
-  }, [toolIds, activePreset, dockWidth, fontSize, closedGroups]);
+  }, [toolIds, toolFolders, activePreset, dockWidth, fontSize, closedGroups]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1870,8 +1928,18 @@ export default function HomePreview() {
   const onDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
+    const overId = String(over.id);
+    if (overId.startsWith("folder:")) {
+      const folderId = overId.slice("folder:".length);
+      assignToolFolder(
+        String(active.id),
+        folderId === "none" ? "" : folderId,
+      );
+      setActivePreset("custom");
+      return;
+    }
     const oldIndex = toolIds.indexOf(String(active.id));
-    const newIndex = toolIds.indexOf(String(over.id));
+    const newIndex = toolIds.indexOf(overId);
     if (oldIndex < 0 || newIndex < 0) return;
     setToolIds((current) => arrayMove(current, oldIndex, newIndex));
     setActivePreset("custom");
@@ -1881,7 +1949,67 @@ export default function HomePreview() {
     const preset = PRESETS.find((item) => item.id === presetId);
     if (!preset) return;
     setToolIds(preset.tools);
+    setToolFolders((current) =>
+      current.map((folder) => ({
+        ...folder,
+        toolIds: folder.toolIds.filter((id) => preset.tools.includes(id)),
+      })),
+    );
     setActivePreset(preset.id);
+  };
+
+  const folderIdForTool = (toolId: string) =>
+    toolFolders.find((folder) => folder.toolIds.includes(toolId))?.id ?? "";
+
+  const assignToolFolder = (toolId: string, folderId: string) => {
+    setToolFolders((current) =>
+      current.map((folder) => ({
+        ...folder,
+        toolIds:
+          folder.id === folderId
+            ? [...new Set([...folder.toolIds, toolId])]
+            : folder.toolIds.filter((id) => id !== toolId),
+      })),
+    );
+  };
+
+  const createToolFolder = () => {
+    const name = folderDraft.trim().replace(/\s+/g, " ").slice(0, MAX_TOOL_FOLDER_NAME);
+    if (!name) return;
+    setToolFolders((current) => [
+      ...current,
+      {
+        id: `folder_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+        name,
+        toolIds: [],
+        collapsed: false,
+      },
+    ]);
+    setFolderDraft("");
+  };
+
+  const renameToolFolder = (folderId: string, name: string) => {
+    setToolFolders((current) =>
+      current.map((folder) =>
+        folder.id === folderId
+          ? { ...folder, name: name.slice(0, MAX_TOOL_FOLDER_NAME) }
+          : folder,
+      ),
+    );
+  };
+
+  const deleteToolFolder = (folderId: string) => {
+    setToolFolders((current) => current.filter((folder) => folder.id !== folderId));
+  };
+
+  const toggleToolFolder = (folderId: string) => {
+    setToolFolders((current) =>
+      current.map((folder) =>
+        folder.id === folderId
+          ? { ...folder, collapsed: !folder.collapsed }
+          : folder,
+      ),
+    );
   };
 
   const addTool = (id: string) => {
@@ -1894,6 +2022,12 @@ export default function HomePreview() {
       text: t("{tool} добавлен в меню", { tool: t(tool.label) }),
       undo: () => {
         setToolIds((current) => current.filter((item) => item !== id));
+        setToolFolders((current) =>
+          current.map((folder) => ({
+            ...folder,
+            toolIds: folder.toolIds.filter((item) => item !== id),
+          })),
+        );
         setActivePreset("custom");
       },
     });
@@ -1902,13 +2036,29 @@ export default function HomePreview() {
   const removeTool = (id: string) => {
     const tool = SCREEN_TOOLS.find((item) => item.id === id);
     if (!tool) return;
+    const previousFolderId = folderIdForTool(id);
     setToolIds((current) => current.filter((item) => item !== id));
+    setToolFolders((current) =>
+      current.map((folder) => ({
+        ...folder,
+        toolIds: folder.toolIds.filter((item) => item !== id),
+      })),
+    );
     setActivePreset("custom");
     setToast({
       id: Date.now(),
       text: t("{tool} убран из меню", { tool: t(tool.label) }),
       undo: () => {
         setToolIds((current) => (current.includes(id) ? current : [...current, id]));
+        if (previousFolderId) {
+          setToolFolders((current) =>
+            current.map((folder) =>
+              folder.id === previousFolderId
+                ? { ...folder, toolIds: [...new Set([...folder.toolIds, id])] }
+                : folder,
+            ),
+          );
+        }
         setActivePreset("custom");
       },
     });
@@ -2006,9 +2156,49 @@ export default function HomePreview() {
         onOpen={() => navigateTo(tool.target)}
         onRemove={() => removeTool(tool.id)}
         count={tool.id === "review" ? reviewTasks.length : undefined}
+        folderName={
+          customizing
+            ? toolFolders.find((folder) => folder.toolIds.includes(tool.id))?.name
+            : undefined
+        }
       />
     );
   };
+
+  const renderNavTool = (id: string) => {
+    const tool = SCREEN_TOOLS.find((item) => item.id === id);
+    if (!tool) return null;
+    const Icon = tool.icon;
+    const active = isNavActive(tool.target);
+    return (
+      <button
+        type="button"
+        key={tool.id}
+        className={`kh-nav-item${active ? " is-active" : ""}`}
+        title={t(tool.label)}
+        aria-current={active ? "page" : undefined}
+        onClick={() => navigateTo(tool.target)}
+      >
+        <Icon size={15} />
+        <span>{t(tool.label)}</span>
+        {tool.agent ? <i className="kh-nav-ai">AI</i> : null}
+        {tool.id === "review" && reviewTasks.length > 0 ? (
+          <i className="kh-nav-badge">{reviewTasks.length}</i>
+        ) : null}
+      </button>
+    );
+  };
+
+  const sidebarToolFolders = toolFolders
+    .map((folder) => ({
+      ...folder,
+      tools: toolIds.filter((id) => folder.toolIds.includes(id)),
+    }))
+    .filter((folder) => folder.tools.length > 0);
+  const groupedToolIds = new Set(
+    sidebarToolFolders.flatMap((folder) => folder.tools),
+  );
+  const rootToolIds = toolIds.filter((id) => !groupedToolIds.has(id));
 
   const currentScreenTool =
     SCREEN_TOOLS.find((tool) => isNavActive(tool.target)) ?? null;
@@ -2200,29 +2390,34 @@ export default function HomePreview() {
                 </Tooltip>
               </div>
               <div className={`kh-nav-items${closedGroups.tools ? " is-closed" : ""}`}>
-                {toolIds.map((id) => {
-                  const tool = SCREEN_TOOLS.find((item) => item.id === id);
-                  if (!tool) return null;
-                  const Icon = tool.icon;
-                  const active = isNavActive(tool.target);
-                  return (
+                {rootToolIds.map(renderNavTool)}
+                {sidebarToolFolders.map((folder) => (
+                  <div className="kh-nav-folder" key={folder.id}>
                     <button
                       type="button"
-                      key={tool.id}
-                      className={`kh-nav-item${active ? " is-active" : ""}`}
-                      title={t(tool.label)}
-                      aria-current={active ? "page" : undefined}
-                      onClick={() => navigateTo(tool.target)}
+                      className="kh-nav-folder-head"
+                      aria-expanded={!folder.collapsed}
+                      onClick={() => toggleToolFolder(folder.id)}
                     >
-                      <Icon size={15} />
-                      <span>{t(tool.label)}</span>
-                      {tool.agent ? <i className="kh-nav-ai">AI</i> : null}
-                      {tool.id === "review" && reviewTasks.length > 0 ? (
-                        <i className="kh-nav-badge">{reviewTasks.length}</i>
-                      ) : null}
+                      {folder.collapsed ? (
+                        <FolderKanban size={14} />
+                      ) : (
+                        <FolderOpen size={14} />
+                      )}
+                      <span title={folder.name}>{folder.name || t("Папка")}</span>
+                      <small>{folder.tools.length}</small>
+                      <ChevronDown
+                        size={12}
+                        className={folder.collapsed ? "is-closed" : ""}
+                      />
                     </button>
-                  );
-                })}
+                    {folder.collapsed && sidebarOpen ? null : (
+                      <div className="kh-nav-folder-items">
+                        {folder.tools.map(renderNavTool)}
+                      </div>
+                    )}
+                  </div>
+                ))}
                 {toolIds.length === 0 ? (
                   <button
                     type="button"
@@ -3051,7 +3246,64 @@ export default function HomePreview() {
                   </div>
                 ) : null}
 
-                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <DndContext sensors={sensors} collisionDetection={toolCollisionDetection} onDragEnd={onDragEnd}>
+                  {customizing ? (
+                    <div className="kh-tool-folders-panel">
+                      <div className="kh-tool-folders-panel-head">
+                        <b>
+                          <FolderKanban size={13} />
+                          {t("Папки")}
+                        </b>
+                        <span>{t("Перетащи инструмент в папку")}</span>
+                      </div>
+                      <div className="kh-tool-folder-zones">
+                        {toolFolders.map((folder) => (
+                          <ToolFolderZone
+                            key={folder.id}
+                            id={`folder:${folder.id}`}
+                            name={folder.name}
+                            count={
+                              toolIds.filter((id) => folder.toolIds.includes(id))
+                                .length
+                            }
+                            onRename={(value) => renameToolFolder(folder.id, value)}
+                            onDelete={() => deleteToolFolder(folder.id)}
+                          />
+                        ))}
+                        <ToolFolderZone
+                          id="folder:none"
+                          root
+                          name={t("Без папки")}
+                          count={rootToolIds.length}
+                        />
+                      </div>
+                      <div className="kh-tool-folder-create">
+                        <TextInput
+                          value={folderDraft}
+                          maxLength={MAX_TOOL_FOLDER_NAME}
+                          placeholder={t("Название папки (до 20 символов)")}
+                          leftSection={<FolderPlus size={14} />}
+                          onChange={(event) =>
+                            setFolderDraft(event.currentTarget.value)
+                          }
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              createToolFolder();
+                            }
+                          }}
+                        />
+                        <Button
+                          variant="default"
+                          leftSection={<FolderPlus size={14} />}
+                          disabled={!folderDraft.trim()}
+                          onClick={createToolFolder}
+                        >
+                          {t("Создать папку")}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
                   <SortableContext items={toolIds} strategy={rectSortingStrategy}>
                     <div className={`kh-tools-grid${customizing ? " is-editing" : ""}`}>
                       {toolIds.map((id) => renderTool(id))}
@@ -3195,7 +3447,7 @@ export default function HomePreview() {
       >
         <Text className="kh-modal-hint">
           
-          {t("Выбранные инструменты видны на Главной и в боковом меню. Порядок меняется перетаскиванием на Главной.")}
+          {t("Выбранные инструменты видны на Главной и в боковом меню. Порядок и папки настраиваются в режиме «Настроить меню» на Главной.")}
         </Text>
         <TextInput
           className="kh-tool-search"
@@ -3218,21 +3470,27 @@ export default function HomePreview() {
                     const Icon = tool.icon;
                     const added = toolIds.includes(tool.id);
                     return (
-                      <button
-                        type="button"
-                        key={tool.id}
+                      <div
                         className={`kh-tool-pick${added ? " is-added" : ""}`}
-                        onClick={() => (added ? removeTool(tool.id) : addTool(tool.id))}
+                        key={tool.id}
                       >
-                        <span className="kh-tool-pick-icon">
-                          <Icon size={15} />
-                        </span>
-                        <span>
-                          <b>{t(tool.label)}</b>
-                          <small>{t(tool.hint)}</small>
-                        </span>
-                        {added ? <Check size={15} /> : <Plus size={15} />}
-                      </button>
+                        <button
+                          type="button"
+                          className="kh-tool-pick-main"
+                          onClick={() =>
+                            added ? removeTool(tool.id) : addTool(tool.id)
+                          }
+                        >
+                          <span className="kh-tool-pick-icon">
+                            <Icon size={15} />
+                          </span>
+                          <span>
+                            <b>{t(tool.label)}</b>
+                            <small>{t(tool.hint)}</small>
+                          </span>
+                          {added ? <Check size={15} /> : <Plus size={15} />}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -3496,18 +3754,70 @@ export default function HomePreview() {
   );
 }
 
+function ToolFolderZone({
+  id,
+  name,
+  count,
+  root = false,
+  onRename,
+  onDelete,
+}: {
+  id: string;
+  name: string;
+  count: number;
+  root?: boolean;
+  onRename?: (value: string) => void;
+  onDelete?: () => void;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`kh-tool-folder-zone${root ? " is-root" : ""}${isOver ? " is-over" : ""}`}
+    >
+      <span className="kh-tool-folder-zone-icon">
+        {root ? <Boxes size={14} /> : <FolderKanban size={14} />}
+      </span>
+      {root ? (
+        <b>{name}</b>
+      ) : (
+        <input
+          value={name}
+          maxLength={MAX_TOOL_FOLDER_NAME}
+          aria-label={t("Название папки")}
+          onChange={(event) => onRename?.(event.currentTarget.value)}
+        />
+      )}
+      <small>{count}</small>
+      {root ? null : (
+        <button
+          type="button"
+          className="kh-tool-folder-zone-delete"
+          title={t("Удалить папку")}
+          aria-label={t("Удалить папку")}
+          onClick={onDelete}
+        >
+          <Trash2 size={12} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SortableTool({
   tool,
   customizing,
   onOpen,
   onRemove,
   count,
+  folderName,
 }: {
   tool: ToolDef;
   customizing: boolean;
   onOpen: () => void;
   onRemove: () => void;
   count?: number;
+  folderName?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: tool.id,
@@ -3538,6 +3848,12 @@ function SortableTool({
         <span className="kh-tool-copy">
           <b>{t(tool.label)}</b>
           <small>{t(tool.hint)}</small>
+          {folderName ? (
+            <span className="kh-tool-folder-tag">
+              <FolderKanban size={9} />
+              {folderName}
+            </span>
+          ) : null}
         </span>
         {tool.agent ? <Badge size="xs" variant="light" color="kova">AI</Badge> : null}
         {count ? <span className="kh-tool-count">{count}</span> : null}

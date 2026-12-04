@@ -94,6 +94,24 @@ def save_profile(hub: Path, payload: dict[str, Any]) -> dict[str, Any]:
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(path)
+    if any(
+        [
+            data.get("summary"),
+            data.get("stack"),
+            data.get("packs"),
+            data.get("validation"),
+            data.get("notes"),
+        ]
+    ):
+        try:
+            from .storage.projects import load_project, save_project
+
+            project = load_project(hub)
+            if project.setup_needed:
+                project.setup_needed = False
+                save_project(hub, project)
+        except (OSError, ValueError):
+            pass
     return data
 
 

@@ -214,6 +214,9 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         if payload.type in {TaskType.design, TaskType.document}
         else payload.engine
     )
+    dependencies = list(payload.depends_on)
+    if payload.parent_task_id and payload.parent_task_id not in dependencies:
+        dependencies.append(payload.parent_task_id)
     task = Task(
         title=payload.title,
         type=payload.type,
@@ -235,7 +238,7 @@ def create_task(payload: CreateTaskRequest, hub: Path = Depends(require_hub)) ->
         run_timeout=payload.run_timeout,
         run_token_budget=payload.run_token_budget,
         parent_task_id=payload.parent_task_id,
-        depends_on=_clean_dependencies(hub, payload.depends_on),
+        depends_on=_clean_dependencies(hub, dependencies),
         source_artifact_path=payload.source_artifact_path,
     )
     for asset_id in dict.fromkeys(payload.asset_ids):

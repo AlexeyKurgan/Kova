@@ -9,6 +9,7 @@ from .. import __version__
 
 from .routes import (
     agents,
+    autopilot,
     architecture,
     assets,
     blender,
@@ -68,6 +69,7 @@ def create_app() -> FastAPI:
     async def lifespan(_app: FastAPI):
         import threading
 
+        from ..agents.autopilot import scheduler_loop as autopilot_scheduler_loop
         from ..agents.night import scheduler_loop
         from ..agents.runner import reconcile_runs
         from ..storage.projects import read_active_hub
@@ -76,6 +78,11 @@ def create_app() -> FastAPI:
             target=scheduler_loop,
             daemon=True,
             name="kova-night-scheduler",
+        ).start()
+        threading.Thread(
+            target=autopilot_scheduler_loop,
+            daemon=True,
+            name="kova-autopilot-scheduler",
         ).start()
         hub = read_active_hub()
         if hub is not None:
@@ -116,6 +123,7 @@ def create_app() -> FastAPI:
     app.include_router(snapshots.router)
     app.include_router(style.router)
     app.include_router(night.router)
+    app.include_router(autopilot.router)
     app.include_router(doctor.router)
     app.include_router(engines.router)
     app.include_router(sandbox.router)
@@ -165,6 +173,7 @@ def create_app() -> FastAPI:
             or path.endswith("/screenshot")
             or path.endswith("/events")
             or path.endswith("/file")
+            or path == "/files/raw"
             or "/attachments/" in path
         )
         if (

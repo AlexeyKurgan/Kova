@@ -2595,3 +2595,95 @@ button.kh-agent-run-row:hover {
   background: var(--kh-bg-raised);
   color: var(--kh-text-muted);
 }
+
+/* Compact quality summary: one status row, details on demand. */
+.kh-quality-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 1px 0 4px;
+}
+.kh-quality-summary-icon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  place-items: center;
+  color: var(--kh-text-faint);
+}
+.kh-quality-summary.is-passed .kh-quality-summary-icon { color: #7bd3ae; }
+.kh-quality-summary.is-warning .kh-quality-summary-icon { color: var(--kh-gold); }
+.kh-quality-summary.is-failed .kh-quality-summary-icon { color: #e28a8a; }
+.kh-quality-summary > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+.kh-quality-summary b {
+  color: var(--kh-text-soft);
+  font-size: calc(var(--kh-fs) * 0.78);
+  font-weight: 500;
+}
+.kh-quality-summary small {
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.68);
+}
+.kh-quality-toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-text-faint);
+  font: inherit;
+  font-size: calc(var(--kh-fs) * 0.68);
+  cursor: pointer;
+}
+.kh-quality-toggle:hover { color: var(--kh-gold); }
+.kh-quality-gate {
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 6px;
+  padding: 3px 4px;
+}
+.kh-quality-gate-icon,
+.kh-quality-gate.is-passed .kh-quality-gate-icon,
+.kh-quality-gate.is-warning .kh-quality-gate-icon,
+.kh-quality-gate.is-failed .kh-quality-gate-icon {
+  width: 16px;
+  height: 16px;
+  background: transparent;
+}
+
+/* Quality details: quiet rows instead of nested badge cards. */
+.kh-quality-gate {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.kh-quality-gate:hover { background: var(--kh-bg-hover); }
+.kh-quality-files {
+  gap: 5px 12px;
+  border-top-color: var(--kh-border-soft);
+}
+.kh-quality-files button {
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.kh-quality-files button:not(:disabled):hover {
+  border: 0;
+  color: var(--kh-gold);
+}
+
+.kh-quality-files-more {
+  align-self: center;
+  padding: 2px 0;
+  color: var(--kh-text-faint);
+  font-size: calc(var(--kh-fs) * 0.68);
+}

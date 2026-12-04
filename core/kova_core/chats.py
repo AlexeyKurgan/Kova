@@ -19,6 +19,7 @@ from .agents.app_guide import KOVA_APP_GUIDE
 from .agents.api_provider import run_chat as run_api_chat
 from .agents.usage import token_total
 from .domain.ids import new_id
+from .i18n import get_language
 from .security.secrets import get_secret
 from .security.egress import EgressGuard, apply_guard_env, egress_hosts
 from .security.job import ProcessJail, kill_process_group, spawn_kwargs
@@ -558,16 +559,28 @@ def _task_context(hub: Path, chat: dict[str, Any]) -> str:
     upcoming: list[str] = []
     for task in rows[:MAX_CONTEXT_TASKS]:
         done = sum(1 for item in task.criteria if item.done)
+        criteria = [item.text.strip() for item in task.criteria if item.text.strip()]
+        shown = criteria[:5]
+        criteria_text = "; ".join(shown)
+        if len(criteria) > len(shown):
+            criteria_text += f"; … ещё {len(criteria) - len(shown)}"
         line = (
-            f"- {task.title} [{task.status.value}] · {task.type.value} · "
-            f"критерии {done}/{len(task.criteria)} · {task.goal[:180]}"
+            f"- [{task.id}] {task.title} [{task.status.value}] · {task.type.value} · "
+            f"модуль: {task.module or '—'} · критерии {done}/{len(task.criteria)}"
+            f"{': ' + criteria_text if criteria_text else ': не заданы'} · "
+            f"{task.goal[:180]}"
         )
+        if task.depends_on:
+            line += f" · зависит от: {', '.join(task.depends_on[:8])}"
         if task.next_step:
             line += f" · следующий шаг: {task.next_step[:140]}"
             upcoming.append(f"{task.title}: {task.next_step[:140]}")
         lines.append(line)
     if not rows:
         lines.append("- задач пока нет")
+    modules = sorted({task.module.strip() for task in rows if task.module.strip()})
+    if modules:
+        lines.append("Модули задач: " + ", ".join(modules[:30]))
     if upcoming:
         lines += ["", "Ближайшие шаги:"]
         lines += [f"- {item}" for item in upcoming[:8]]
@@ -590,7 +603,8 @@ def _task_context(hub: Path, chat: dict[str, Any]) -> str:
                 continue
             lines += [
                 "",
-                f"Выбранная задача: {task.title}",
+                f"Выбранная задача: {task.title} [{task.id}]",
+                f"Модуль: {task.module or '—'}",
                 f"Тип: {task.type.value} · движок: {task.engine.value}",
                 f"Цель: {task.goal}",
                 f"Статус: {task.status.value}",
@@ -720,17 +734,35 @@ def _actions_hint() -> str:
     fence = chr(96) * 3
     nl = chr(10)
     return (
-        " Если пользователь просит создать или обновить задачу, либо запустить агента, "
-        "предложи действие отдельным блоком в конце ответа:" + nl + nl
+        " Если пользователь просит создать или обновить задачу, создать модуль, "
+        "запустить агента или автопилот, предложи действие отдельным блоком в конце ответа:"
+        + nl + nl
         + fence + "kova-action" + nl
         + '{"action":"create_task","title":"...","goal":"...","criteria":["..."],"type":"model|animation|effect|texture|code|level|export|design|document","module":"..."}' + nl
         + fence + nl + nl
-        + "Доступные действия: create_task (title, goal, criteria, type), "
-        + "update_task (task_id, status, next_step, goal), "
+        + "Доступные действия: create_task (title, goal, criteria, type, module), "
+        + "update_task (task_id, title, goal, criteria, module, depends_on, next_step, status: draft|ready), "
         + "start_agent_run (task_id, provider_id, message, model), "
-        + "update_project_settings (isolation: direct|worktree|sandbox, "
-        + "max_parallel_runs: 1-4, token_budget: 0+, local_only: true|false, "
-        + "egress_guard: true|false)." + nl
+        + "update_project_settings (max_parallel_runs: 1-4; изоляция, лимиты и сетевые настройки меняются только вручную), "
+        + "update_project_profile (kind, summary, stack, validation, packs, notes), "
+        + "start_autopilot (module, implementer_provider, implementer_model?, reviewer_provider, reviewer_model?, max_rounds: 1-3), "
+        + "schedule_autopilot (module, implementer_provider, implementer_model?, reviewer_provider, reviewer_model?, max_rounds: 1-3, start_at: HH:MM), "
+        + "plan_module (module, goal, planner_provider, planner_model?, implementer_provider?, implementer_model?, reviewer_provider?, reviewer_model?, "
+        + "max_rounds: 1-3, start_at: HH:MM). plan_module создаёт новый модуль планировщиком; "
+        + "если указаны исполнитель и ревьюер, автопилот запускается сразу, а со start_at — по расписанию." + nl
+        + "Пример создания модуля:" + nl + nl
+        + fence + "kova-action" + nl
+        + '{"action":"plan_module","module":"Billing","goal":"Add subscription billing with invoices and payments.",'
+        + '"planner_provider":"gemini","implementer_provider":"opencode","reviewer_provider":"codex","max_rounds":2}' + nl
+        + fence + nl + nl
+        + "Пример запуска автопилота:" + nl + nl
+        + fence + "kova-action" + nl
+        + '{"action":"start_autopilot","module":"Auth","implementer_provider":"opencode","reviewer_provider":"codex","max_rounds":2}' + nl
+        + fence + nl + nl
+        + "Пример расписания автопилота:" + nl + nl
+        + fence + "kova-action" + nl
+        + '{"action":"schedule_autopilot","module":"Auth","implementer_provider":"opencode","reviewer_provider":"codex","max_rounds":2,"start_at":"10:00"}' + nl
+        + fence + nl
         + "Если пользователь просит настроить проект или изменить настройки, предложи "
         + "update_project_settings отдельным блоком. Не утверждай, что настройка уже изменена: "
         + "Kova применит её только после подтверждения пользователя."
@@ -750,7 +782,16 @@ def _parse_actions(text: str) -> tuple[str, list[dict[str, Any]]]:
         if not isinstance(payload, dict):
             continue
         kind = str(payload.get("action") or "").strip()
-        if kind not in {"create_task", "update_task", "start_agent_run", "update_project_settings"}:
+        if kind not in {
+            "create_task",
+            "update_task",
+            "start_agent_run",
+            "update_project_settings",
+            "start_autopilot",
+            "schedule_autopilot",
+            "plan_module",
+            "update_project_profile",
+        }:
             continue
         if kind == "create_task":
             title = str(payload.get("title") or "").strip()[:200]
@@ -771,29 +812,133 @@ def _parse_actions(text: str) -> tuple[str, list[dict[str, Any]]]:
             if not task_id:
                 continue
             data = {"task_id": task_id}
-            for key in ("title", "goal", "next_step", "status"):
+            for key in ("title", "goal", "next_step"):
                 value = payload.get(key)
                 if isinstance(value, str) and value.strip():
                     data[key] = value.strip()[:4000]
+            if "status" in payload:
+                status = str(payload.get("status") or "").strip()
+                if status in {"draft", "ready"}:
+                    data["status"] = status
+            if "module" in payload:
+                data["module"] = str(payload.get("module") or "").strip()[:120]
+            if isinstance(payload.get("criteria"), list):
+                data["criteria"] = [
+                    str(item).strip()[:300]
+                    for item in payload["criteria"]
+                    if str(item).strip()
+                ][:20]
+            if isinstance(payload.get("depends_on"), list):
+                data["depends_on"] = list(
+                    dict.fromkeys(
+                        str(item).strip()
+                        for item in payload["depends_on"]
+                        if str(item).strip()
+                    )
+                )[:40]
         elif kind == "update_project_settings":
             data = {}
-            isolation = str(payload.get("isolation") or "").strip()
-            if isolation in {"direct", "worktree", "sandbox"}:
-                data["isolation"] = isolation
-            for key, low, high in (
-                ("max_parallel_runs", 1, 4),
-                ("token_budget", 0, 100_000_000),
-            ):
-                if payload.get(key) is not None:
-                    try:
-                        data[key] = max(low, min(high, int(payload[key])))
-                    except (TypeError, ValueError):
-                        pass
-            for key in ("local_only", "egress_guard"):
-                if isinstance(payload.get(key), bool):
-                    data[key] = bool(payload[key])
+            if payload.get("max_parallel_runs") is not None:
+                try:
+                    data["max_parallel_runs"] = max(
+                        1, min(4, int(payload["max_parallel_runs"]))
+                    )
+                except (TypeError, ValueError):
+                    pass
             if not data:
                 continue
+        elif kind == "update_project_profile":
+            data = {}
+            kind_value = str(payload.get("kind") or "").strip().lower()
+            if kind_value in {
+                "game",
+                "web",
+                "ecommerce",
+                "app",
+                "tool",
+                "library",
+                "other",
+            }:
+                data["kind"] = kind_value
+            if "summary" in payload:
+                data["summary"] = str(payload.get("summary") or "").strip()[:2000]
+            for key, limit in (("stack", 120), ("validation", 500)):
+                value = payload.get(key)
+                if isinstance(value, dict):
+                    data[key] = {
+                        str(name).strip()[:60]: str(item).strip()[:limit]
+                        for name, item in value.items()
+                        if str(name).strip() and str(item).strip()
+                    }
+            if isinstance(payload.get("packs"), list):
+                data["packs"] = list(
+                    dict.fromkeys(
+                        str(item).strip()
+                        for item in payload["packs"]
+                        if str(item).strip()
+                    )
+                )[:50]
+            if "notes" in payload:
+                data["notes"] = str(payload.get("notes") or "").strip()[:4000]
+            if not data:
+                continue
+        elif kind == "plan_module":
+            module = str(payload.get("module") or "").strip()[:120]
+            goal = str(payload.get("goal") or "").strip()[:6000]
+            planner = str(payload.get("planner_provider") or "").strip()
+            if not module or not goal or not planner:
+                continue
+            data = {
+                "module": module,
+                "goal": goal,
+                "planner_provider": planner,
+                "planner_model": str(payload.get("planner_model") or "").strip(),
+            }
+            implementer = str(payload.get("implementer_provider") or "").strip()
+            reviewer = str(payload.get("reviewer_provider") or "").strip()
+            if implementer and reviewer:
+                data["implementer_provider"] = implementer
+                data["implementer_model"] = str(
+                    payload.get("implementer_model") or ""
+                ).strip()
+                data["reviewer_provider"] = reviewer
+                data["reviewer_model"] = str(
+                    payload.get("reviewer_model") or ""
+                ).strip()
+                try:
+                    data["max_rounds"] = max(
+                        1, min(3, int(payload.get("max_rounds") or 2))
+                    )
+                except (TypeError, ValueError):
+                    data["max_rounds"] = 2
+                start_at = str(payload.get("start_at") or "").strip()
+                if start_at:
+                    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_at):
+                        continue
+                    data["start_at"] = start_at
+        elif kind in {"start_autopilot", "schedule_autopilot"}:
+            module = str(payload.get("module") or "").strip()[:200]
+            implementer = str(payload.get("implementer_provider") or "").strip()
+            reviewer = str(payload.get("reviewer_provider") or "").strip()
+            if not module or not implementer or not reviewer:
+                continue
+            try:
+                rounds = max(1, min(3, int(payload.get("max_rounds") or 2)))
+            except (TypeError, ValueError):
+                rounds = 2
+            data = {
+                "module": module,
+                "implementer_provider": implementer,
+                "implementer_model": str(payload.get("implementer_model") or "").strip(),
+                "reviewer_provider": reviewer,
+                "reviewer_model": str(payload.get("reviewer_model") or "").strip(),
+                "max_rounds": rounds,
+            }
+            if kind == "schedule_autopilot":
+                start_at = str(payload.get("start_at") or "").strip()
+                if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_at):
+                    continue
+                data["start_at"] = start_at
         else:
             task_id = str(payload.get("task_id") or "").strip()
             if not task_id:
@@ -816,6 +961,208 @@ def _parse_actions(text: str) -> tuple[str, list[dict[str, Any]]]:
         )
     clean = pattern.sub("", text).strip()
     return clean, actions
+
+
+def _enrich_actions(hub: Path, actions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    from .storage.projects import load_project
+    from .storage.tasks import get_task, list_tasks
+
+    def task_title(task_id: str) -> str:
+        task = get_task(hub, task_id)
+        return task.title if task else task_id
+
+    for action in actions:
+        kind = str(action.get("type") or "")
+        payload = action.get("payload") or {}
+        preview: dict[str, Any] = {"kind": kind}
+        try:
+            if kind == "update_task":
+                task = get_task(hub, str(payload.get("task_id") or ""))
+                if task is None:
+                    preview = {"kind": kind, "error": "задача не найдена"}
+                else:
+                    labels = {
+                        "title": "Название",
+                        "goal": "Цель",
+                        "next_step": "Следующий шаг",
+                        "module": "Модуль",
+                        "status": "Статус",
+                    }
+                    changes = []
+                    for key, label in labels.items():
+                        if key not in payload:
+                            continue
+                        before = getattr(task, key)
+                        if key == "status":
+                            before = task.status.value
+                        after = payload.get(key)
+                        if str(before or "") == str(after or ""):
+                            continue
+                        changes.append(
+                            {
+                                "field": label,
+                                "before": str(before or "—"),
+                                "after": str(after or "—"),
+                            }
+                        )
+                    previous_criteria = [item.text for item in task.criteria]
+                    if isinstance(payload.get("criteria"), list):
+                        next_criteria = [
+                            str(item).strip()
+                            for item in payload["criteria"]
+                            if str(item).strip()
+                        ]
+                        changes.append(
+                            {
+                                "field": "Критерии",
+                                "before": f"{len(previous_criteria)} шт.",
+                                "after": f"{len(next_criteria)} шт.",
+                            }
+                        )
+                        preview["criteria"] = {
+                            "added": [
+                                item
+                                for item in next_criteria
+                                if item not in previous_criteria
+                            ][:12],
+                            "removed": [
+                                item
+                                for item in previous_criteria
+                                if item not in next_criteria
+                            ][:12],
+                        }
+                    if isinstance(payload.get("depends_on"), list):
+                        before_deps = [task_title(item) for item in task.depends_on]
+                        after_deps = [
+                            task_title(str(item))
+                            for item in payload["depends_on"]
+                            if str(item).strip()
+                        ]
+                        if before_deps != after_deps:
+                            changes.append(
+                                {
+                                    "field": "Зависимости",
+                                    "before": ", ".join(before_deps) or "—",
+                                    "after": ", ".join(after_deps) or "—",
+                                }
+                            )
+                    preview["task"] = {"id": task.id, "title": task.title}
+                    preview["changes"] = changes
+            elif kind == "update_project_settings":
+                project = load_project(hub)
+                current = {
+                    "isolation": project.isolation.value,
+                    "max_parallel_runs": project.max_parallel_runs,
+                    "local_only": "включён" if project.local_only else "выключен",
+                    "egress_guard": "включён" if project.egress_guard else "выключен",
+                    "token_budget": project.token_budget,
+                }
+                labels = {
+                    "isolation": "Изоляция",
+                    "max_parallel_runs": "Параллельных запусков",
+                    "local_only": "Локальный режим",
+                    "egress_guard": "Сетевой щит",
+                    "token_budget": "Лимит токенов",
+                }
+                changes = []
+                for key, label in labels.items():
+                    if key not in payload:
+                        continue
+                    before = current[key]
+                    after = payload[key]
+                    if key in {"local_only", "egress_guard"}:
+                        after = "включён" if after else "выключен"
+                    if str(before) != str(after):
+                        changes.append(
+                            {
+                                "field": label,
+                                "before": str(before),
+                                "after": str(after),
+                            }
+                        )
+                preview["changes"] = changes
+            elif kind in {"start_autopilot", "schedule_autopilot"}:
+                module = str(payload.get("module") or "")
+                tasks = [
+                    task
+                    for task in list_tasks(hub)
+                    if task.module.strip() == module
+                    and task.status.value not in {"done", "archived"}
+                ]
+                preview.update(
+                    {
+                        "module": module,
+                        "tasks": [
+                            {"id": task.id, "title": task.title}
+                            for task in tasks[:20]
+                        ],
+                        "total": len(tasks),
+                        "review_mode": payload.get("review_mode") or "agent",
+                        "warning": ""
+                        if tasks
+                        else "В выбранном модуле нет открытых задач.",
+                    }
+                )
+                if kind == "schedule_autopilot":
+                    preview["start_at"] = payload.get("start_at") or ""
+            elif kind == "update_project_profile":
+                from . import project_profile
+
+                profile = project_profile.load_profile(hub)
+                labels = {
+                    "kind": "Тип проекта",
+                    "summary": "Кратко",
+                    "stack": "Стек",
+                    "validation": "Проверки",
+                    "packs": "Паки",
+                    "notes": "Заметки",
+                }
+                changes = []
+                for key, label in labels.items():
+                    if key not in payload:
+                        continue
+                    before = profile.get(key) or ""
+                    after = payload.get(key) or ""
+                    if isinstance(before, dict):
+                        before = ", ".join(
+                            f"{name}={value}" for name, value in before.items()
+                        )
+                    if isinstance(before, list):
+                        before = ", ".join(str(item) for item in before)
+                    if isinstance(after, dict):
+                        after = ", ".join(
+                            f"{name}={value}" for name, value in after.items()
+                        )
+                    if isinstance(after, list):
+                        after = ", ".join(str(item) for item in after)
+                    if str(before) != str(after):
+                        changes.append(
+                            {
+                                "field": label,
+                                "before": str(before or "—"),
+                                "after": str(after or "—"),
+                            }
+                        )
+                preview["changes"] = changes
+            elif kind == "plan_module":
+                preview.update(
+                    {
+                        "module": payload.get("module") or "",
+                        "goal": payload.get("goal") or "",
+                        "note": "Планировщик создаст задачи только после подтверждения.",
+                    }
+                )
+            elif kind == "create_task":
+                preview.update(
+                    {
+                        "module": payload.get("module") or "",
+                        "criteria": len(payload.get("criteria") or []),
+                    }
+                )
+        except (OSError, ValueError, KeyError):
+            preview = {"kind": kind, "error": "не удалось построить предпросмотр"}
+        action["preview"] = preview
+    return actions
 
 
 def _effort_hint(chat: dict[str, Any]) -> str:
@@ -866,15 +1213,37 @@ def _settings_context(hub: Path, chat: dict[str, Any]) -> str:
         f"Сетевой щит: {'включён' if project.egress_guard else 'выключен'}",
         f"Лимит токенов: {project.token_budget} (0 = без лимита)",
         f"Провайдер по умолчанию: {default_provider or 'не выбран'}",
-        "Провайдеры: "
-        + (
-            ", ".join(
-                f"{item.get('name')}{' (основной)' if item.get('default') else ''}"
-                for item in providers
-                if item.get("installed") and item.get("enabled")
-            )
-            or "нет доступных"
+        (
+            "Настройка проекта: НЕ ЗАВЕРШЕНА (новый или добавленный извне проект). "
+            "Минимум: тип и стек, язык, команды install/test/build, паки, "
+            "изоляция запусков, провайдер и модель. Предложи настроить вместе "
+            "в чате или вручную и не запускай автопилот до подтверждения."
+            if project.setup_needed
+            else "Настройка проекта: завершена."
         ),
+        "Провайдеры и модели:",
+    ]
+    installed = [
+        item
+        for item in providers
+        if item.get("installed") and item.get("enabled")
+    ]
+    for item in installed:
+        models = [str(model) for model in (item.get("models") or []) if model]
+        default_model = str(item.get("default_model") or item.get("api_model") or "")
+        if default_model and default_model not in models:
+            models.insert(0, default_model)
+        shown = models[:24]
+        suffix = f" · ещё {len(models) - len(shown)}" if len(models) > len(shown) else ""
+        lines.append(
+            f"- {item.get('name')} ({item.get('id')})"
+            f"{' (основной)' if item.get('default') else ''} · "
+            f"по умолчанию: {default_model or '—'} · "
+            f"модели: {', '.join(shown) if shown else 'каталог не загружен'}{suffix}"
+        )
+    if not installed:
+        lines.append("- нет доступных провайдеров")
+    lines += [
         f"Провайдер этого чата: {chat.get('provider_id') or 'не выбран'}; "
         f"модель: {chat.get('model') or 'не выбрана'}",
         f"Внешние папки чата: {', '.join(chat.get('external_paths') or []) or 'нет'}",
@@ -906,7 +1275,12 @@ def get_providers_with_default() -> tuple[list[dict[str, Any]], str]:
 
 def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
     system = (
-        "Ты — Kova, локальный ассистент проекта. Отвечай по делу, опираясь на контекст ниже. "
+        "Ты — Kova, локальный ассистент проекта. Отвечай на языке последнего сообщения пользователя: "
+        "английский запрос — английский ответ, украинский — украинский, испанский — испанский. "
+        "Не переключайся на русский только из-за языка этих инструкций. Если сообщение слишком короткое "
+        "или язык не определён, используй язык интерфейса: "
+        f"{ {'ru': 'русский', 'en': 'английский', 'uk': 'украинский'}.get(get_language(), 'русский') }. "
+        "Отвечай по делу, опираясь на контекст ниже. "
         "Оформляй ответы структурно: короткие заголовки, списки и таблицы для сравнений; "
         "важное выделяй **жирным**, предупреждения — цитатой вида `> **Важно:** ...`. "
         "Не перегружай ответ форматированием. "
@@ -916,6 +1290,15 @@ def _prompt(hub: Path, chat: dict[str, Any]) -> tuple[str, str]:
         "если данных нет — так и скажи. "
         "Создание задач, запуск агентов и изменения файлов выполняются только через Kova с подтверждением. "
         "В чате у тебя только чтение. Не меняй файлы и не запускай команды. "
+        "В чате нет режима Build и нет переключателя Plan/Build: не утверждай, что пользователь может переключить тебя внутри чата. "
+        "Изменения задач, критериев, модулей и запуск автопилота оформляй действиями kova-action; Kova покажет предпросмотр и выполнит только после подтверждения. "
+        "Критические настройки — изоляция, local_only, egress_guard, лимит токенов, провайдеры, ключи, удаление и откат — не предлагай действиями; объясни и предложи сделать вручную. "
+        "Grill Me — встроенный скилл проектного интервью (команда /grill-me). Предлагай его, если проект новый или пустой и запрос широкий: что строим, MVP, стек, архитектура, первые задачи; а также если не хватает брифа. "
+        "Не навязывай Grill Me для маленькой конкретной задачи — достаточно 2-3 вопросов текстом. Если пользователь просит «сделай сразу», не блокируй его, работай с разумными допущениями. "
+        "Если нужны ответы пользователя, задавай вопросы обычным текстом; интерактивных question-tools в чате нет. "
+        "Если в контексте указано, что настройка проекта НЕ ЗАВЕРШЕНА, при первом содержательном запросе сначала коротко сообщи, что это новый или добавленный извне проект, и предложи два пути: настроить вместе в чате или вручную в разделе проекта. Перечисли самое важное: тип и стек, язык, команды install/test/build, паки, изоляцию запусков, провайдера и модель. Не запускай задачи и автопилот, пока пользователь не подтвердит настройку или не скажет, что настроит сам. "
+        "Не выдумывай элементы интерфейса и настройки, которых нет в справке; если не уверен — так и скажи. "
+        "Для автопилота планировщик и исполнитель могут совпадать, а ревьюер должен отличаться провайдером или моделью. "
         "Kova может приложить прочитанные браузером страницы и research-досье; используй их содержимое и не выдумывай факты, которых там нет. "
         "Если пользователь здоровается, продолжает диалог или задаёт вопрос, не требующий проекта, "
         "отвечай из истории чата и не начинай с отчёта о чтении брифа или проверке папки. "
@@ -1080,6 +1463,7 @@ def _finish(
                 duration_ms = 0
         if output.strip():
             clean, actions = _parse_actions(output.strip())
+            actions = _enrich_actions(hub, actions)
             _append(
                 chat,
                 "assistant",
@@ -1478,7 +1862,7 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
     from .domain.task import Criterion, Task
     from .storage.ledger import append_event
     from .storage.projects import load_project, save_project
-    from .storage.tasks import get_task, save_task
+    from .storage.tasks import get_task, list_tasks, save_task
 
     kind = str(action.get("type") or "")
     payload = action.get("payload") or {}
@@ -1568,6 +1952,17 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
         if task is None:
             raise RuntimeError("задача не найдена")
         previous = task.status
+        undo = {
+            "title": task.title,
+            "goal": task.goal,
+            "next_step": task.next_step,
+            "module": task.module,
+            "status": task.status.value,
+            "criteria": [
+                {"text": item.text, "done": item.done} for item in task.criteria
+            ],
+            "depends_on": list(task.depends_on),
+        }
         if payload.get("title"):
             task.title = str(payload["title"])[:200]
         if payload.get("goal"):
@@ -1575,7 +1970,59 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
         if payload.get("next_step"):
             task.next_step = str(payload["next_step"])
         if payload.get("status"):
-            task.status = TaskStatus(str(payload["status"]))
+            status = str(payload["status"])
+            if status not in {"draft", "ready"}:
+                raise RuntimeError("чат может менять статус только на draft или ready")
+            task.status = TaskStatus(status)
+        if "module" in payload:
+            task.module = str(payload.get("module") or "").strip()[:120]
+        if isinstance(payload.get("criteria"), list):
+            existing = {item.text: item for item in task.criteria}
+            task.criteria = [
+                Criterion(
+                    text=str(text).strip()[:300],
+                    done=existing[text].done if text in existing else False,
+                )
+                for text in (
+                    str(item).strip()[:300] for item in payload["criteria"]
+                )
+                if text
+            ][:20]
+        if isinstance(payload.get("depends_on"), list):
+            tasks = {item.id: item for item in list_tasks(hub)}
+            dependencies = list(
+                dict.fromkeys(
+                    str(item).strip()
+                    for item in payload["depends_on"]
+                    if str(item).strip()
+                )
+            )
+            if task.id in dependencies:
+                raise RuntimeError("задача не может зависеть от себя")
+            for dependency in dependencies:
+                if dependency not in tasks:
+                    raise RuntimeError(f"зависимость не найдена: {dependency}")
+            graph = {
+                item.id: [
+                    dependency
+                    for dependency in item.depends_on
+                    if dependency in tasks
+                ]
+                for item in tasks.values()
+            }
+            graph[task.id] = dependencies
+
+            def has_cycle(node: str, trail: set[str]) -> bool:
+                if node in trail:
+                    return True
+                return any(
+                    has_cycle(dependency, trail | {node})
+                    for dependency in graph.get(node, [])
+                )
+
+            if has_cycle(task.id, set()):
+                raise RuntimeError("зависимости задачи образуют цикл")
+            task.depends_on = dependencies
         saved = save_task(hub, task)
         if saved.status is not previous:
             append_event(
@@ -1587,35 +2034,65 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
                     data={"from": previous.value, "to": saved.status.value},
                 ),
             )
+        append_event(
+            hub,
+            LedgerEvent(
+                type="task.updated",
+                subject=saved.id,
+                actor="Kova Chat",
+                data={
+                    "fields": sorted(
+                        key
+                        for key in (
+                            "title",
+                            "goal",
+                            "next_step",
+                            "module",
+                            "criteria",
+                            "depends_on",
+                            "status",
+                        )
+                        if key in payload
+                    )
+                },
+            ),
+        )
         return {
             "task_id": saved.id,
             "title": saved.title,
             "status": saved.status.value,
             "previous_status": previous.value,
+            "criteria": len(saved.criteria),
+            "module": saved.module,
+            "undo_available": True,
+            "previous": undo,
+            "applied_updated_at": saved.updated_at.isoformat(),
         }
 
     if kind == "update_project_settings":
         project = load_project(hub)
+        critical = {
+            key
+            for key in ("isolation", "token_budget", "local_only", "egress_guard")
+            if key in payload
+        }
+        if critical:
+            raise RuntimeError(
+                "критические настройки проекта меняются только вручную"
+            )
+        previous_settings = {
+            "isolation": project.isolation.value,
+            "max_parallel_runs": project.max_parallel_runs,
+            "token_budget": project.token_budget,
+            "local_only": project.local_only,
+            "egress_guard": project.egress_guard,
+        }
         changed: dict[str, Any] = {}
-        if payload.get("isolation") in {"direct", "worktree", "sandbox"}:
-            from .domain.enums import IsolationMode
-
-            project.isolation = IsolationMode(str(payload["isolation"]))
-            changed["isolation"] = project.isolation.value
         if payload.get("max_parallel_runs") is not None:
             project.max_parallel_runs = max(
                 1, min(4, int(payload["max_parallel_runs"]))
             )
             changed["max_parallel_runs"] = project.max_parallel_runs
-        if payload.get("token_budget") is not None:
-            project.token_budget = max(0, min(100_000_000, int(payload["token_budget"])))
-            changed["token_budget"] = project.token_budget
-        if isinstance(payload.get("local_only"), bool):
-            project.local_only = bool(payload["local_only"])
-            changed["local_only"] = project.local_only
-        if isinstance(payload.get("egress_guard"), bool):
-            project.egress_guard = bool(payload["egress_guard"])
-            changed["egress_guard"] = project.egress_guard
         if not changed:
             raise RuntimeError("нет допустимых настроек")
         save_project(hub, project)
@@ -1628,7 +2105,12 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
                 data=changed,
             ),
         )
-        return {"settings": changed}
+        return {
+            "settings": changed,
+            "undo_available": True,
+            "previous": previous_settings,
+            "applied_updated_at": project.updated_at.isoformat(),
+        }
 
     if kind == "start_agent_run":
         from .agents import runner
@@ -1646,7 +2128,285 @@ def _execute_action(hub: Path, action: dict[str, Any]) -> dict[str, Any]:
             "status": record.get("status"),
         }
 
+    if kind == "update_project_profile":
+        from . import project_profile
+        from .storage.projects import load_project
+
+        profile = project_profile.load_profile(hub)
+        merged = {**profile, **payload}
+        saved = project_profile.save_profile(hub, merged)
+        project = load_project(hub)
+        return {
+            "profile": saved,
+            "setup_needed": project.setup_needed,
+            "undo_available": False,
+        }
+
+    if kind == "plan_module":
+        from .agents import autopilot
+        from .domain.autopilot import AutopilotConfig
+        from .storage.autopilot import load_autopilot, save_autopilot
+
+        module = str(payload.get("module") or "").strip()[:120]
+        goal = str(payload.get("goal") or "").strip()
+        planner = str(payload.get("planner_provider") or "").strip()
+        planner_model = str(payload.get("planner_model") or "").strip()
+        implementer = str(payload.get("implementer_provider") or "").strip()
+        implementer_model = str(payload.get("implementer_model") or "").strip()
+        reviewer = str(payload.get("reviewer_provider") or "").strip()
+        reviewer_model = str(payload.get("reviewer_model") or "").strip()
+        start_at = str(payload.get("start_at") or "").strip()
+        if not module or not goal or not planner:
+            raise RuntimeError("нужны module, goal и planner_provider")
+        if start_at and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", start_at):
+            raise RuntimeError("start_at должен быть в формате HH:MM")
+        try:
+            rounds = max(1, min(3, int(payload.get("max_rounds") or 2)))
+        except (TypeError, ValueError):
+            rounds = 2
+        config: AutopilotConfig | None = None
+        if implementer and reviewer:
+            config = AutopilotConfig(
+                enabled=bool(start_at),
+                start_at=start_at or "09:00",
+                module=module,
+                implementer_provider=implementer,
+                implementer_model=implementer_model,
+                reviewer_provider=reviewer,
+                reviewer_model=reviewer_model,
+                planner_provider=planner,
+                planner_model=planner_model,
+                max_rounds=rounds,
+            )
+            if not autopilot.reviewer_is_independent(config):
+                raise RuntimeError(
+                    "ревьюер должен отличаться от исполнителя провайдером или моделью"
+                )
+        will_start = bool(config and not start_at)
+        if will_start and autopilot.autopilot_running():
+            raise RuntimeError("автопилот уже запущен")
+        tasks = autopilot.generate_plan(
+            hub, module, goal, planner, model=planner_model
+        )
+        result: dict[str, Any] = {
+            "module": module,
+            "tasks": len(tasks),
+            "task_id": tasks[0].id if tasks else "",
+            "status": "planned",
+        }
+        if config is not None:
+            state = load_autopilot(hub)
+            state.config = config
+            save_autopilot(hub, state)
+            if start_at:
+                append_event(
+                    hub,
+                    LedgerEvent(
+                        type="autopilot.scheduled",
+                        subject=module,
+                        actor="Kova Chat",
+                        data={
+                            "module": module,
+                            "start_at": start_at,
+                            "max_rounds": rounds,
+                        },
+                    ),
+                )
+                result["status"] = "scheduled"
+                result["start_at"] = start_at
+            else:
+                autopilot.begin_run(hub, config)
+                state = load_autopilot(hub)
+                result["status"] = state.run.status if state.run else ""
+                result["run_id"] = state.run.id if state.run else ""
+        return result
+
+    if kind in {"start_autopilot", "schedule_autopilot"}:
+        from .agents import autopilot
+        from .domain.autopilot import AutopilotConfig
+        from .storage.autopilot import load_autopilot, save_autopilot
+
+        module = str(payload.get("module") or "").strip()
+        implementer = str(payload.get("implementer_provider") or "").strip()
+        reviewer = str(payload.get("reviewer_provider") or "").strip()
+        try:
+            rounds = max(1, min(3, int(payload.get("max_rounds") or 2)))
+        except (TypeError, ValueError):
+            rounds = 2
+        if not module or not implementer or not reviewer:
+            raise RuntimeError("нужны module, implementer_provider и reviewer_provider")
+        config = AutopilotConfig(
+            enabled=kind == "schedule_autopilot",
+            start_at=str(payload.get("start_at") or "09:00"),
+            module=module,
+            implementer_provider=implementer,
+            implementer_model=str(payload.get("implementer_model") or "").strip(),
+            reviewer_provider=reviewer,
+            reviewer_model=str(payload.get("reviewer_model") or "").strip(),
+            max_rounds=rounds,
+        )
+        if not autopilot.reviewer_is_independent(config):
+            raise RuntimeError(
+                "ревьюер должен отличаться от исполнителя провайдером или моделью"
+            )
+        if kind == "schedule_autopilot":
+            state = load_autopilot(hub)
+            state.config = config
+            save_autopilot(hub, state)
+            append_event(
+                hub,
+                LedgerEvent(
+                    type="autopilot.scheduled",
+                    subject=module,
+                    actor="Kova Chat",
+                    data={
+                        "module": module,
+                        "start_at": config.start_at,
+                        "max_rounds": rounds,
+                    },
+                ),
+            )
+            return {
+                "module": module,
+                "start_at": config.start_at,
+                "max_rounds": rounds,
+                "status": "scheduled",
+            }
+        if autopilot.autopilot_running():
+            raise RuntimeError("автопилот уже запущен")
+        autopilot.begin_run(hub, config)
+        state = load_autopilot(hub)
+        return {
+            "module": module,
+            "run_id": state.run.id if state.run else "",
+            "status": state.run.status if state.run else "",
+            "max_rounds": rounds,
+        }
+
     raise RuntimeError("неизвестное действие")
+
+
+def undo_action(hub: Path, chat_id: str, action_id: str) -> dict[str, Any] | None:
+    with LOCK:
+        chat = get_chat(hub, chat_id)
+        if chat is None:
+            return None
+        target: dict[str, Any] | None = None
+        for message in chat.get("messages") or []:
+            for action in message.get("actions") or []:
+                if action.get("id") == action_id:
+                    target = action
+                    break
+            if target is not None:
+                break
+        if target is None:
+            raise KeyError("action not found")
+        if target.get("status") != "approved":
+            raise RuntimeError("отменить можно только выполненное действие")
+        result = target.get("result") or {}
+        if not result.get("undo_available"):
+            raise RuntimeError("для этого действия отмена недоступна")
+        previous = result.get("previous")
+        if not isinstance(previous, dict):
+            raise RuntimeError("нет данных для отмены")
+        kind = str(target.get("type") or "")
+
+    try:
+        from .domain.ledger import LedgerEvent
+        from .storage.ledger import append_event
+
+        if kind == "update_task":
+            from .domain.enums import TaskStatus
+            from .domain.task import Criterion
+            from .storage.tasks import get_task, save_task
+
+            task = get_task(hub, str(previous.get("task_id") or ""))
+            if task is None:
+                task = get_task(hub, str((target.get("payload") or {}).get("task_id") or ""))
+            if task is None:
+                raise RuntimeError("задача не найдена")
+            applied_at = str(result.get("applied_updated_at") or "")
+            if applied_at and task.updated_at.isoformat() != applied_at:
+                raise RuntimeError("задача уже изменилась после действия")
+            task.title = str(previous.get("title") or task.title)
+            task.goal = str(previous.get("goal") or "")
+            task.next_step = str(previous.get("next_step") or "")
+            task.module = str(previous.get("module") or "")
+            task.status = TaskStatus(str(previous.get("status") or task.status.value))
+            task.criteria = [
+                Criterion(text=str(item.get("text") or ""), done=bool(item.get("done")))
+                for item in (previous.get("criteria") or [])
+                if str(item.get("text") or "").strip()
+            ]
+            task.depends_on = [
+                str(item) for item in (previous.get("depends_on") or []) if str(item)
+            ]
+            save_task(hub, task)
+            append_event(
+                hub,
+                LedgerEvent(
+                    type="task.updated",
+                    subject=task.id,
+                    actor="Kova Chat undo",
+                    data={"undo": True},
+                ),
+            )
+        elif kind == "update_project_settings":
+            from .domain.enums import IsolationMode
+            from .storage.projects import load_project, save_project
+
+            project = load_project(hub)
+            applied_at = str(result.get("applied_updated_at") or "")
+            if applied_at and project.updated_at.isoformat() != applied_at:
+                raise RuntimeError("настройки уже изменились после действия")
+            project.isolation = IsolationMode(
+                str(previous.get("isolation") or project.isolation.value)
+            )
+            project.max_parallel_runs = int(
+                previous.get("max_parallel_runs") or project.max_parallel_runs
+            )
+            project.token_budget = int(
+                previous.get("token_budget") or project.token_budget
+            )
+            project.local_only = bool(previous.get("local_only"))
+            project.egress_guard = bool(previous.get("egress_guard"))
+            save_project(hub, project)
+            append_event(
+                hub,
+                LedgerEvent(
+                    type="project.settings.updated",
+                    subject="project",
+                    actor="Kova Chat undo",
+                    data={"undo": True},
+                ),
+            )
+        else:
+            raise RuntimeError("для этого типа действия отмена недоступна")
+    except Exception as exc:  # noqa: BLE001 - surfaced to the user
+        with LOCK:
+            chat = get_chat(hub, chat_id)
+            if chat is not None:
+                for message in chat.get("messages") or []:
+                    for action in message.get("actions") or []:
+                        if action.get("id") == action_id:
+                            action["error"] = str(exc)[:1000]
+                chat["updated_at"] = _now()
+                _save(hub, chat)
+        raise
+
+    with LOCK:
+        chat = get_chat(hub, chat_id)
+        if chat is None:
+            return None
+        for message in chat.get("messages") or []:
+            for action in message.get("actions") or []:
+                if action.get("id") == action_id:
+                    action["status"] = "undone"
+                    action["result"] = {**(action.get("result") or {}), "undo_available": False}
+                    action["error"] = ""
+        chat["updated_at"] = _now()
+        _save(hub, chat)
+        return chat
 
 
 def decide_action(
@@ -1681,7 +2441,53 @@ def decide_action(
         if isinstance(payload, dict) and isinstance(target.get("payload"), dict):
             allowed = {
                 "create_task": {"title", "goal", "criteria", "type", "module"},
-                "update_task": {"task_id", "status", "next_step", "goal"},
+                "update_task": {
+                    "task_id",
+                    "title",
+                    "status",
+                    "next_step",
+                    "goal",
+                    "module",
+                    "criteria",
+                    "depends_on",
+                },
+                "start_autopilot": {
+                    "module",
+                    "implementer_provider",
+                    "implementer_model",
+                    "reviewer_provider",
+                    "reviewer_model",
+                    "max_rounds",
+                },
+                "schedule_autopilot": {
+                    "module",
+                    "implementer_provider",
+                    "implementer_model",
+                    "reviewer_provider",
+                    "reviewer_model",
+                    "max_rounds",
+                    "start_at",
+                },
+                "plan_module": {
+                    "module",
+                    "goal",
+                    "planner_provider",
+                    "planner_model",
+                    "implementer_provider",
+                    "implementer_model",
+                    "reviewer_provider",
+                    "reviewer_model",
+                    "max_rounds",
+                    "start_at",
+                },
+                "update_project_profile": {
+                    "kind",
+                    "summary",
+                    "stack",
+                    "validation",
+                    "packs",
+                    "notes",
+                },
             }.get(str(target.get("type") or ""), set())
             for key in allowed:
                 if key in payload:

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@mantine/core";
 import {
   ChevronRight,
@@ -22,6 +22,7 @@ import {
 } from "../lib/coreClient";
 import { formatDate } from "../lib/format";
 import { renderMarkdown } from "../lib/markdown";
+import { extensionOf, highlightLine } from "../lib/syntax";
 import type {
   ExternalChanges,
   ProjectFileContent,
@@ -31,10 +32,17 @@ import type {
 } from "../lib/types";
 import { t } from "../lib/i18n";
 
+const AssetViewer3D = lazy(() => import("../features/assets/AssetViewer3D"));
+
 type Props = {
   project: ProjectResponse;
   initialPath?: string;
 };
+
+const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "ico"]);
+const MODEL_EXTENSIONS = new Set(["glb", "gltf"]);
+const VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "mkv"]);
+const AUDIO_EXTENSIONS = new Set(["mp3", "wav", "ogg", "flac", "m4a"]);
 
 function dirname(path: string): string {
   const index = path.lastIndexOf("/");
@@ -237,6 +245,11 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
 
   const segments = dir ? dir.split("/") : [];
   const title = selected ? basename(selected) : dir ? basename(dir) : project.project.name;
+  const extension = extensionOf(selected);
+  const isModel = MODEL_EXTENSIONS.has(extension);
+  const isVideo = VIDEO_EXTENSIONS.has(extension);
+  const isAudio = AUDIO_EXTENSIONS.has(extension);
+  const isImage = IMAGE_EXTENSIONS.has(extension) || content?.kind === "image";
 
   return (
     <section className="kh-files">
@@ -425,13 +438,52 @@ export default function FilesScreen({ project, initialPath = "" }: Props) {
                   className="kh-file-markdown"
                   dangerouslySetInnerHTML={{ __html: renderMarkdown(content.text) }}
                 />
+              ) : isModel ? (
+                <div className="kh-file-model">
+                  <Suspense
+                    fallback={
+                      <div className="kh-files-state">
+                        <Loader2 size={18} className="kh-spin" />
+                        {t("Загружаю 3D-модель…")}
+                      </div>
+                    }
+                  >
+                    <AssetViewer3D
+                      url={projectFileUrl(selected, content.modified_at)}
+                    />
+                  </Suspense>
+                </div>
               ) : content.kind === "text" ? (
-                <pre className="kh-file-text">{content.text}</pre>
-              ) : content.kind === "image" ? (
+                <div className="kh-file-code">
+                  {content.text
+                    .replace(/\r\n/g, "\n")
+                    .split("\n")
+                    .map((line, index) => (
+                      <div className="kh-file-code-line" key={index}>
+                        <span className="kh-file-code-no">{index + 1}</span>
+                        <code>{highlightLine(line, extension)}</code>
+                      </div>
+                    ))}
+                </div>
+              ) : isImage ? (
                 <div className="kh-file-image">
                   <img
                     src={projectFileUrl(selected, content.modified_at)}
                     alt={content.name}
+                  />
+                </div>
+              ) : isVideo ? (
+                <div className="kh-file-media">
+                  <video
+                    src={projectFileUrl(selected, content.modified_at)}
+                    controls
+                  />
+                </div>
+              ) : isAudio ? (
+                <div className="kh-file-media">
+                  <audio
+                    src={projectFileUrl(selected, content.modified_at)}
+                    controls
                   />
                 </div>
               ) : (

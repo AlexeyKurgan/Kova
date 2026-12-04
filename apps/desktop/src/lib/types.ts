@@ -11,6 +11,7 @@ export const SECTIONS = [
   "Память",
   "Дневник",
   "Ночная смена",
+  "Автоматизация",
   "Пакеты",
   "Агенты",
   "Doctor",
@@ -454,9 +455,18 @@ export type AssetMetrics = {
 
 export type ChatAction = {
   id: string;
-  type: "create_task" | "update_task" | "start_agent_run" | "update_project_settings";
+  type:
+    | "create_task"
+    | "update_task"
+    | "start_agent_run"
+    | "update_project_settings"
+    | "start_autopilot"
+    | "schedule_autopilot"
+    | "plan_module"
+    | "update_project_profile";
   payload: Record<string, unknown>;
-  status: "pending" | "approved" | "rejected" | "failed";
+  preview?: Record<string, unknown>;
+  status: "pending" | "approved" | "rejected" | "failed" | "undone";
   result: Record<string, unknown>;
   error: string;
 };
@@ -1628,6 +1638,75 @@ export type NightShiftState = {
   config: NightShiftConfig;
   run: NightShiftRun | null;
   updated_at: string;
+};
+
+export type AutopilotConfig = {
+  enabled: boolean;
+  start_at: string;
+  module: string;
+  implementer_provider: string;
+  implementer_model: string;
+  reviewer_provider: string;
+  reviewer_model: string;
+  planner_provider: string;
+  planner_model: string;
+  max_rounds: number;
+};
+
+export type AutopilotEntry = {
+  task_id: string;
+  task_title: string;
+  status: string;
+  rounds: number;
+  run_id: string;
+  review_id: string;
+  message: string;
+};
+
+export type AutopilotRun = {
+  id: string;
+  status: string;
+  module: string;
+  started_at: string | null;
+  finished_at: string | null;
+  entries: AutopilotEntry[];
+  current_index: number;
+  error: string;
+};
+
+export type AutopilotState = {
+  config: AutopilotConfig;
+  run: AutopilotRun | null;
+  updated_at: string;
+};
+
+export type AutopilotModule = {
+  module: string;
+  open: number;
+  done: number;
+  total: number;
+};
+
+export type AutopilotModuleTask = {
+  id: string;
+  title: string;
+  status: string;
+  depends_on: string[];
+  level: number;
+};
+
+export type AutopilotModuleGraph = {
+  module: string;
+  open: number;
+  done: number;
+  total: number;
+  tasks: AutopilotModuleTask[];
+};
+
+export type AutopilotPlan = {
+  module: string;
+  tasks: Task[];
+  graph: AutopilotModuleGraph | null;
 };
 
 export type DiaryDay = {

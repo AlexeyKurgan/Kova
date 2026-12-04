@@ -68,6 +68,7 @@ import {
   listSkills,
   previewSkillImport,
   sendChatMessage,
+  undoChatAction,
   updateChat,
 } from "../../lib/coreClient";
 import {
@@ -135,11 +136,97 @@ function actionLabel(action: ChatAction): string {
   if (action.type === "create_task") return t("Создать задачу");
   if (action.type === "update_task") return t("Обновить задачу");
   if (action.type === "update_project_settings") return t("Изменить настройки проекта");
+  if (action.type === "update_project_profile") return t("Обновить профиль проекта");
+  if (action.type === "start_autopilot") return t("Запустить автопилот");
+  if (action.type === "schedule_autopilot") return t("Запланировать автопилот");
+  if (action.type === "plan_module") {
+    const payload = action.payload ?? {};
+    if (payload.start_at) return t("Создать модуль по расписанию");
+    if (payload.implementer_provider && payload.reviewer_provider) {
+      return t("Создать модуль и запустить автопилот");
+    }
+    return t("Создать модуль");
+  }
   return t("Запустить агента");
+}
+
+function ActionPreview({ action }: { action: ChatAction }) {
+  const preview = action.preview as Record<string, unknown> | undefined;
+  if (!preview) return null;
+  const changes = Array.isArray(preview.changes)
+    ? (preview.changes as Record<string, unknown>[])
+    : [];
+  const criteria = preview.criteria as
+    | { added?: unknown[]; removed?: unknown[] }
+    | undefined;
+  const tasks = Array.isArray(preview.tasks)
+    ? (preview.tasks as Record<string, unknown>[])
+    : [];
+  const error = typeof preview.error === "string" ? preview.error : "";
+  const warning = typeof preview.warning === "string" ? preview.warning : "";
+  const note = typeof preview.note === "string" ? preview.note : "";
+  if (
+    !changes.length &&
+    !criteria?.added?.length &&
+    !criteria?.removed?.length &&
+    !tasks.length &&
+    !error &&
+    !warning &&
+    !note
+  ) {
+    return null;
+  }
+  return (
+    <div className="chat-action-preview">
+      {changes.map((change, index) => (
+        <div className="chat-action-change" key={`${index}:${change.field}`}>
+          <span>{String(change.field ?? "")}</span>
+          <code>{String(change.before ?? "—")}</code>
+          <i>→</i>
+          <code>{String(change.after ?? "—")}</code>
+        </div>
+      ))}
+      {criteria?.added?.length ? (
+        <div className="chat-action-criteria-diff">
+          {criteria.added.map((item, index) => (
+            <span className="is-added" key={`add:${index}`}>
+              + {String(item)}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {criteria?.removed?.length ? (
+        <div className="chat-action-criteria-diff">
+          {criteria.removed.map((item, index) => (
+            <span className="is-removed" key={`remove:${index}`}>
+              − {String(item)}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {tasks.length ? (
+        <div className="chat-action-tasks">
+          <b>
+            {t("Задачи: {count}", { count: Number(preview.total ?? tasks.length) })}
+          </b>
+          {tasks.slice(0, 6).map((task, index) => (
+            <span key={`${index}:${task.id ?? task.title}`}>
+              {index + 1}. {String(task.title ?? task.id ?? "")}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {warning ? <small className="chat-action-warning">{warning}</small> : null}
+      {error ? <small className="chat-action-error">{error}</small> : null}
+      {note ? <small className="chat-action-preview-note">{note}</small> : null}
+    </div>
+  );
 }
 
 function actionDetail(action: ChatAction): string {
   const payload = action.payload ?? {};
+  const withModel = (provider: unknown, model: unknown) =>
+    `${String(provider ?? "")}${model ? ` (${String(model)})` : ""}`;
   if (action.type === "create_task") {
     return String(payload.title ?? t("Задача из чата"));
   }
@@ -148,6 +235,35 @@ function actionDetail(action: ChatAction): string {
     if (payload.status) parts.push(t("статус: {status}", { status: String(payload.status) }));
     if (payload.next_step) parts.push(t("шаг: {step}", { step: String(payload.next_step) }));
     return parts.filter(Boolean).join(" · ");
+  }
+  if (action.type === "start_autopilot" || action.type === "schedule_autopilot") {
+    const parts = [String(payload.module ?? "")];
+    if (payload.implementer_provider) {
+      parts.push(`→ ${withModel(payload.implementer_provider, payload.implementer_model)}`);
+    }
+    if (payload.reviewer_provider) {
+      parts.push(`review: ${withModel(payload.reviewer_provider, payload.reviewer_model)}`);
+    }
+    if (payload.start_at) parts.push(String(payload.start_at));
+    return parts.filter(Boolean).join(" · ");
+  }
+  if (action.type === "plan_module") {
+    const parts = [String(payload.module ?? "")];
+    if (payload.planner_provider) {
+      parts.push(`planner: ${withModel(payload.planner_provider, payload.planner_model)}`);
+    }
+    if (payload.implementer_provider) {
+      parts.push(`→ ${withModel(payload.implementer_provider, payload.implementer_model)}`);
+    }
+    if (payload.reviewer_provider) {
+      parts.push(`review: ${withModel(payload.reviewer_provider, payload.reviewer_model)}`);
+    }
+    if (payload.start_at) parts.push(String(payload.start_at));
+    return parts.filter(Boolean).join(" · ");
+  }
+  if (action.type === "update_project_profile") {
+    const parts = [String(payload.kind ?? ""), String(payload.summary ?? "")];
+    return parts.filter(Boolean).join(" · ") || t("Профиль проекта");
   }
   if (action.type === "update_project_settings") {
     const parts: string[] = [];
@@ -1279,6 +1395,23 @@ ${seed.text}` : seed.text));
     }
   };
 
+  const handleUndo = async (action: ChatAction) => {
+    if (!chat || deciding) return;
+    setDeciding(action.id);
+    setError(null);
+    try {
+      const next = await undoChatAction(chat.id, action.id);
+      setChat(next);
+      onTasksChanged();
+      if (action.type === "update_project_settings") onProjectChanged();
+      await syncChats();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("Не удалось отменить действие"));
+    } finally {
+      setDeciding(null);
+    }
+  };
+
   const rerun = async (messageId: string) => {
     if (!chat) return;
     const index = chat.messages.findIndex((message) => message.id === messageId);
@@ -1969,6 +2102,7 @@ ${t(prompt)}` : t(prompt)));
                                     ))}
                                 </ul>
                               ) : null}
+                              <ActionPreview action={action} />
                               {action.status === "pending" || action.status === "failed" ? (
                                 <div className="chat-action-buttons">
                                   {action.type === "create_task" ? (
@@ -2009,13 +2143,27 @@ ${t(prompt)}` : t(prompt)));
                                 <small className={`chat-action-state is-${action.status}`}>
                                   {action.status === "approved"
                                     ? t("Выполнено")
-                                    : action.status === "rejected"
-                                      ? t("Отклонено")
-                                      : t("Ошибка")}
+                                    : action.status === "undone"
+                                      ? t("Отменено")
+                                      : action.status === "rejected"
+                                        ? t("Отклонено")
+                                        : t("Ошибка")}
                                 </small>
                               )}
                               {action.error ? (
                                 <small className="chat-action-error">{action.error}</small>
+                              ) : null}
+                              {action.status === "approved" &&
+                              action.result?.undo_available ? (
+                                <button
+                                  type="button"
+                                  className="agent-link"
+                                  disabled={deciding === action.id}
+                                  onClick={() => void handleUndo(action)}
+                                >
+                                  <RotateCcw size={11} />
+                                  {t("Отменить действие")}
+                                </button>
                               ) : null}
                               {resultTask ? (
                                 <button

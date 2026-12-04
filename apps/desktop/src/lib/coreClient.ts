@@ -7,6 +7,10 @@ import type {
   ChatSession,
   ChatSummary,
   ModelCatalogGroup,
+  AutopilotModule,
+  AutopilotModuleGraph,
+  AutopilotPlan,
+  AutopilotState,
   NightShiftState,
   BlenderStatus,
   BlenderWorkspace,
@@ -625,6 +629,71 @@ export async function stopNightShift(): Promise<NightShiftState> {
   return request<NightShiftState>("/night/stop", { method: "POST" });
 }
 
+export async function getAutopilot(): Promise<AutopilotState> {
+  return request<AutopilotState>("/autopilot");
+}
+
+export async function listAutopilotModules(): Promise<AutopilotModule[]> {
+  return request<AutopilotModule[]>("/autopilot/modules");
+}
+
+export async function getAutopilotModule(
+  module: string,
+): Promise<AutopilotModuleGraph> {
+  return request<AutopilotModuleGraph>(
+    `/autopilot/modules/${encodeURIComponent(module)}`,
+  );
+}
+
+export async function planAutopilotModule(input: {
+  module: string;
+  goal: string;
+  planner_provider: string;
+  planner_model?: string;
+  max_tasks?: number;
+}): Promise<AutopilotPlan> {
+  return request<AutopilotPlan>("/autopilot/plan", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateAutopilot(input: {
+  enabled?: boolean;
+  start_at?: string;
+  module?: string;
+  implementer_provider?: string;
+  implementer_model?: string;
+  reviewer_provider?: string;
+  reviewer_model?: string;
+  planner_provider?: string;
+  planner_model?: string;
+  max_rounds?: number;
+}): Promise<AutopilotState> {
+  return request<AutopilotState>("/autopilot", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function startAutopilot(input: {
+  module: string;
+  implementer_provider: string;
+  implementer_model?: string;
+  reviewer_provider: string;
+  reviewer_model?: string;
+  max_rounds: number;
+}): Promise<AutopilotState> {
+  return request<AutopilotState>("/autopilot/start", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function stopAutopilot(): Promise<AutopilotState> {
+  return request<AutopilotState>("/autopilot/stop", { method: "POST" });
+}
+
 export async function getDiary(days = 14): Promise<DiaryResponse> {
   return request<DiaryResponse>(`/diary?days=${days}`);
 }
@@ -884,6 +953,16 @@ export async function decideChatAction(
       method: "POST",
       body: JSON.stringify({ decision, payload }),
     },
+  );
+}
+
+export async function undoChatAction(
+  chatId: string,
+  actionId: string,
+): Promise<ChatSession> {
+  return request<ChatSession>(
+    `/chats/${encodeURIComponent(chatId)}/actions/${encodeURIComponent(actionId)}/undo`,
+    { method: "POST" },
   );
 }
 

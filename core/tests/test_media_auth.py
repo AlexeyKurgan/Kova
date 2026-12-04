@@ -87,3 +87,23 @@ def test_run_diff_file_accepts_query_token(tmp_path: Path, monkeypatch) -> None:
     assert media.status_code == 200
     assert media.text.replace("\r\n", "\n") == "after\n"
     assert media.headers["content-type"].startswith("text/plain")
+
+
+def test_project_raw_file_accepts_query_token(tmp_path: Path, monkeypatch) -> None:
+    token = "test-owner-token"
+    monkeypatch.setenv("KOVA_DATA_DIR", str(tmp_path / "data"))
+    monkeypatch.setenv("KOVA_CORE_TOKEN", token)
+    client = TestClient(create_app())
+    auth = {"X-Kova-Token": token}
+
+    game = tmp_path / "game"
+    game.mkdir()
+    assert client.post("/project/open", json={"path": str(game)}, headers=auth).status_code == 200
+    (game / "logo.svg").write_text("<svg></svg>\n", encoding="utf-8")
+
+    assert client.get("/files/raw?path=logo.svg").status_code == 401
+    raw = client.get(f"/files/raw?path=logo.svg&token={token}")
+    assert raw.status_code == 200
+    assert raw.text.replace("\r\n", "\n") == "<svg></svg>\n"
+    # Query token stays limited to media endpoints.
+    assert client.get(f"/files/content?path=logo.svg&token={token}").status_code == 401

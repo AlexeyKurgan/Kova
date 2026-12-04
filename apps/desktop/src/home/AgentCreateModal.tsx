@@ -5,6 +5,7 @@ import {
   Modal,
   Select,
   Text,
+  Textarea,
   TextInput,
 } from "@mantine/core";
 import { KeyRound, Terminal } from "lucide-react";
@@ -213,13 +214,15 @@ export default function AgentCreateModal({
             }
             data-autofocus
           />
-          <TextInput
-            label={t("Описание")}
-            value={description}
-            onChange={(event) => setDescription(event.currentTarget.value)}
-            placeholder={t("Для чего этот провайдер")}
-          />
         </div>
+        <Textarea
+          label={t("Описание")}
+          rows={2}
+          styles={{ input: { resize: "vertical" } }}
+          value={description}
+          onChange={(event) => setDescription(event.currentTarget.value)}
+          placeholder={t("Для чего этот провайдер")}
+        />
 
         {isApi ? (
           <>

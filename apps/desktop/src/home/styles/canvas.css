@@ -1170,17 +1170,29 @@
 .kh-review-comment-input {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 8px;
+  padding: 6px;
+  border: 1px solid var(--kh-border-strong);
+  border-radius: 9px;
+  background: var(--kh-bg-input);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.kh-review-comment-input:focus-within {
+  border-color: rgba(224, 164, 92, 0.52);
+  box-shadow: 0 0 0 2px rgba(224, 164, 92, 0.1);
 }
 
 .kh-review-comment-input textarea {
   width: 100%;
-  min-height: 50px;
-  padding: 7px 8px;
-  border: 1px solid var(--kh-border-strong);
-  border-radius: 7px;
-  background: var(--kh-bg-input);
+  min-height: 44px;
+  max-height: 120px;
+  padding: 3px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   color: var(--kh-text);
   font: inherit;
   font-size: calc(var(--kh-fs) * 0.8125);
@@ -1189,8 +1201,33 @@
   resize: vertical;
 }
 
-.kh-review-comment-input textarea:focus {
-  border-color: rgba(224, 164, 92, 0.55);
+.kh-review-comment-input textarea:focus,
+.kh-review-comment-input textarea:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.kh-review-error-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kh-review-error-modal > p {
+  max-height: 42vh;
+  margin: 0;
+  overflow: auto;
+  color: var(--kh-text-secondary);
+  font-size: calc(var(--kh-fs) * 0.8125);
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+
+.kh-review-error-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .kh-review-comment-input .mantine-Button-root {
@@ -1526,4 +1563,82 @@
 .kh-scene-diff-change small {
   color: var(--kh-text-faint);
   font-size: calc(var(--kh-fs) * 0.625);
+}
+
+/* Definition of Done: compact progress, checklist on demand. */
+.kh-section-toggle {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kh-text-faint);
+  cursor: pointer;
+}
+.kh-section-toggle:hover {
+  background: var(--kh-bg-hover);
+  color: var(--kh-gold);
+}
+.kh-dod-progress {
+  height: 3px;
+  margin: 2px 0 0;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--kh-bg-inset);
+}
+.kh-dod-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kh-gold);
+  transition: width 160ms ease;
+}
+
+.kh-validation-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.kh-modal-head .icon-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(224, 164, 92, 0.14);
+}
+
+/* Run quality summary above the changed-file list. */
+.kh-run-quality-gate {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 2px 0 7px;
+  padding: 8px 9px;
+  border: 1px solid var(--kh-border);
+  border-radius: 7px;
+  background: var(--kh-bg-inset);
+}
+.kh-run-quality-gate.is-attention {
+  border-color: color-mix(in srgb, var(--kh-gold) 38%, var(--kh-border));
+}
+.kh-run-quality-gate.is-blocked {
+  border-color: color-mix(in srgb, var(--kh-danger) 48%, var(--kh-border));
+}
+.kh-run-quality-gate .kh-quality-status {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-text-faint);
+}
+.kh-run-quality-gate.is-attention .kh-quality-status { color: var(--kh-gold); }
+.kh-run-quality-gate.is-blocked .kh-quality-status { color: var(--kh-danger); }
+
+.kh-modal .mantine-CloseButton-root:focus-visible,
+.kh-modal .mantine-Modal-close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(224, 164, 92, 0.12);
 }

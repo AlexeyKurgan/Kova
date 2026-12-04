@@ -14,7 +14,9 @@ import {
   Camera,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Clipboard,
   ClipboardCopy,
   ClipboardPaste,
@@ -352,6 +354,7 @@ export default function TaskCanvas({
   const [reviewComments, setReviewComments] = useState<ReviewComment[]>([]);
   const [reviewCommentText, setReviewCommentText] = useState("");
   const [reviewBusy, setReviewBusy] = useState<"" | "accept" | "rework" | "comment">("");
+  const [reviewError, setReviewError] = useState("");
   const [runView, setRunView] = useState<"flow" | "log">("flow");
   const [criterionBusy, setCriterionBusy] = useState("");
   const [flowExpanded, setFlowExpanded] = useState(false);
@@ -381,6 +384,8 @@ export default function TaskCanvas({
   const [pipeline, setPipeline] = useState<PipelineInfo | null>(null);
   const [quality, setQuality] = useState<QualityReport | null>(null);
   const [qualityBusy, setQualityBusy] = useState(false);
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const [definitionOpen, setDefinitionOpen] = useState(false);
   const [runProviderId, setRunProviderId] = useState("");
   const [runModel, setRunModel] = useState("");
   const [runRoleId, setRunRoleId] = useState("");
@@ -640,6 +645,16 @@ export default function TaskCanvas({
   const qualityFiles = new Map(
     (run?.quality?.files ?? []).map((file) => [file.path, file]),
   );
+  const qualityGates = (quality?.gates ?? []).filter(
+    (gate) => gate.status !== "skipped",
+  );
+  const qualityProblems = qualityGates.filter(
+    (gate) => gate.status === "failed" || gate.status === "warning",
+  );
+  const qualityPassed = qualityGates.filter(
+    (gate) => gate.status === "passed",
+  ).length;
+  const visibleQualityGates = qualityOpen ? qualityGates : qualityProblems;
   const pendingChanges = changes.filter(
     (change) => !appliedPaths.has(change.path) && !rejectedPaths.has(change.path),
   );
@@ -819,9 +834,7 @@ export default function TaskCanvas({
       ? "active"
       : task?.status === "done"
         ? "done"
-        : run?.review_id
-          ? "active"
-          : "pending";
+        : "pending";
   const snapshotState: LoopState = latestSnapshotId ? "done" : "pending";
 
   const loop: { label: string; state: LoopState }[] = [
@@ -1354,6 +1367,7 @@ export default function TaskCanvas({
     if (!review || reviewBusy) return;
     setReviewBusy("accept");
     setError("");
+    setReviewError("");
     try {
       const next = await acceptReview(review.id, force);
       setReview(next);
@@ -1367,7 +1381,7 @@ export default function TaskCanvas({
       await loadReview();
       await loadQuality(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("Не удалось принять Review"));
+      setReviewError(err instanceof Error ? err.message : t("Не удалось принять Review"));
       await loadQuality(true);
     } finally {
       setReviewBusy("");
@@ -1503,6 +1517,10 @@ export default function TaskCanvas({
     : null;
   const agentName = task.assigned_agent || run?.provider_name || "";
   const criteriaDone = task.criteria.filter((criterion) => criterion.done).length;
+  const definitionDone = task.definition.filter((item) => item.done).length;
+  const definitionPercent = task.definition.length
+    ? Math.round((definitionDone / task.definition.length) * 100)
+    : 0;
   return (
     <section className="kh-canvas">
       <header className="kh-canvas-head">
@@ -1976,7 +1994,7 @@ export default function TaskCanvas({
                   </div>
                   {run.quality && run.changes.length > 0 ? (
                     <div
-                      className={`kh-quality-gate is-${run.quality.status}`}
+                      className={`kh-run-quality-gate is-${run.quality.status}`}
                     >
                       <div className="kh-quality-head">
                         <ShieldCheck size={13} />
@@ -2376,41 +2394,68 @@ export default function TaskCanvas({
                   <ShieldCheck size={15} />
                   {t("Качество")}
                 </h2>
-                <div className="kh-quality-head">
-                  <span className={`kh-quality-status is-${quality.status}`}>
-                    {t(QUALITY_STATUS_LABELS[quality.status] ?? quality.status)}
-                  </span>
-                  <button
-                    type="button"
-                    className="kh-quality-refresh"
-                    onClick={() => void refreshQuality()}
-                    title={t("Проверить снова")}
-                  >
-                    {qualityBusy ? (
-                      <Loader2 size={13} className="kh-spin" />
-                    ) : (
-                      <RotateCcw size={13} />
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="kh-quality-refresh"
+                  onClick={() => void refreshQuality()}
+                  title={t("Проверить снова")}
+                >
+                  {qualityBusy ? (
+                    <Loader2 size={13} className="kh-spin" />
+                  ) : (
+                    <RotateCcw size={13} />
+                  )}
+                </button>
               </div>
-              <div className="kh-quality-gates">
-                {quality.gates
-                  .filter((gate) => gate.status !== "skipped")
-                  .map((gate) => (
-                    <div className={`kh-quality-gate is-${gate.status}`} key={gate.id}>
+              <div className={`kh-quality-summary is-${quality.status}`}>
+                <span className="kh-quality-summary-icon">
+                  <QualityGateIcon status={quality.status} />
+                </span>
+                <div>
+                  <b>{t(QUALITY_STATUS_LABELS[quality.status] ?? quality.status)}</b>
+                  <small>
+                    {qualityPassed}/{qualityGates.length} ·{" "}
+                    {quality.artifacts.length}{" "}
+                    {tp(
+                      quality.artifacts.length,
+                      ["файл", "файла", "файлов"],
+                      "file",
+                      "files",
+                    )}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="kh-quality-toggle"
+                  aria-expanded={qualityOpen}
+                  onClick={() => setQualityOpen((value) => !value)}
+                >
+                  {qualityOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                  {qualityOpen ? t("Скрыть детали") : t("Показать детали")}
+                </button>
+              </div>
+              {visibleQualityGates.length ? (
+                <div className="kh-quality-gates">
+                  {visibleQualityGates.map((gate) => (
+                    <div
+                      className={`kh-quality-gate is-${gate.status}`}
+                      key={gate.id}
+                      title={t(QUALITY_GATE_LABELS[gate.status] ?? gate.status)}
+                    >
                       <span className="kh-quality-gate-icon">
                         <QualityGateIcon status={gate.status} />
                       </span>
                       <div>
                         <b>{gateLabel(gate.label)}</b>
-                        {gate.detail ? <span>{gate.detail}</span> : null}
+                        {gate.detail && (qualityOpen || gate.status !== "passed") ? (
+                          <span>{gate.detail}</span>
+                        ) : null}
                       </div>
-                      <small>{t(QUALITY_GATE_LABELS[gate.status] ?? gate.status)}</small>
                     </div>
                   ))}
-              </div>
-              {quality.artifacts.length ? (
+                </div>
+              ) : null}
+              {qualityOpen && quality.artifacts.length ? (
                 <div className="kh-quality-files">
                   {quality.artifacts.slice(0, 8).map((artifact) => {
                     const openable =
@@ -2433,6 +2478,11 @@ export default function TaskCanvas({
                       </button>
                     );
                   })}
+                  {quality.artifacts.length > 8 ? (
+                    <span className="kh-quality-files-more">
+                      +{quality.artifacts.length - 8}
+                    </span>
+                  ) : null}
                 </div>
               ) : null}
             </section>
@@ -2542,9 +2592,19 @@ export default function TaskCanvas({
                 Definition of Done
               </h2>
               <span className="kh-canvas-count">
-                {task.definition.filter((item) => item.done).length}/
-                {task.definition.length}
+                {definitionDone}/{task.definition.length}
               </span>
+              {task.definition.length ? (
+                <button
+                  type="button"
+                  className="kh-section-toggle"
+                  aria-expanded={definitionOpen}
+                  title={definitionOpen ? t("Скрыть детали") : t("Показать детали")}
+                  onClick={() => setDefinitionOpen((value) => !value)}
+                >
+                  {definitionOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                </button>
+              ) : null}
             </div>
             {task.definition.length === 0 ? (
               <button
@@ -2556,29 +2616,38 @@ export default function TaskCanvas({
                 {t("Применить шаблон")}
               </button>
             ) : (
-              <div className="kh-criteria">
-                {task.definition.map((item) => (
-                  <button
-                    type="button"
-                    className={`kh-criterion${item.done ? " is-done" : ""}`}
-                    key={item.id}
-                    aria-pressed={item.done}
-                    disabled={definitionBusy === item.id}
-                    onClick={() => void toggleDefinition(item.id, !item.done)}
-                  >
-                    {item.done ? (
-                      <CheckCircle2 size={14} />
-                    ) : (
-                      <Circle size={14} />
-                    )}
-                    <span>{item.text}</span>
-                  </button>
-                ))}
-              </div>
+              <>
+                <div className="kh-dod-progress" aria-hidden="true">
+                  <span style={{ width: `${definitionPercent}%` }} />
+                </div>
+                {definitionOpen ? (
+                  <>
+                    <div className="kh-criteria">
+                      {task.definition.map((item) => (
+                        <button
+                          type="button"
+                          className={`kh-criterion${item.done ? " is-done" : ""}`}
+                          key={item.id}
+                          aria-pressed={item.done}
+                          disabled={definitionBusy === item.id}
+                          onClick={() => void toggleDefinition(item.id, !item.done)}
+                        >
+                          {item.done ? (
+                            <CheckCircle2 size={14} />
+                          ) : (
+                            <Circle size={14} />
+                          )}
+                          <span>{item.text}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <small className="kh-criteria-hint">
+                      {t("Review не примет задачу, пока пункты не закрыты. Обход доступен вручную.")}
+                    </small>
+                  </>
+                ) : null}
+              </>
             )}
-            <small className="kh-criteria-hint">
-              {t("Review не примет задачу, пока пункты не закрыты. Обход доступен вручную.")}
-            </small>
           </section>
 
           <section className="kh-canvas-card kh-canvas-validation">
@@ -2590,59 +2659,70 @@ export default function TaskCanvas({
               <span className="kh-canvas-count">{task.validation.length}</span>
             </div>
             {task.validation.length === 0 ? (
-              <small className="kh-canvas-muted">
-                {t("Проверки не заданы. Добавь команды из профиля проекта.")}
-              </small>
-            ) : (
-              <div className="kh-validation-list">
-                {task.validation.map((command) => {
-                  const result = validationStatus(command.id);
-                  return (
-                    <div className="kh-validation-row" key={command.id}>
-                      <span
-                        className={`kh-validation-dot is-${
-                          result?.status ?? "pending"
-                        }`}
-                      />
-                      <b>{command.label}</b>
-                      <code>{command.command}</code>
-                      {result ? (
-                        <span className={`kh-validation-status is-${result.status}`}>
-                          {result.status === "passed"
-                            ? t("пройдено")
-                            : result.status === "failed"
-                              ? t("ошибка")
-                              : result.status}
-                        </span>
-                      ) : null}
-                    </div>
-                  );
-                })}
+              <div className="kh-validation-empty">
+                <span className="kh-canvas-muted">{t("Проверки не заданы.")}</span>
+                <Button
+                  variant="default"
+                  size="xs"
+                  loading={validationBusy === "sync"}
+                  disabled={Boolean(validationBusy)}
+                  onClick={() => void syncValidation()}
+                >
+                  {t("Из профиля")}
+                </Button>
               </div>
+            ) : (
+              <>
+                <div className="kh-validation-list">
+                  {task.validation.map((command) => {
+                    const result = validationStatus(command.id);
+                    return (
+                      <div className="kh-validation-row" key={command.id}>
+                        <span
+                          className={`kh-validation-dot is-${
+                            result?.status ?? "pending"
+                          }`}
+                        />
+                        <b>{command.label}</b>
+                        <code>{command.command}</code>
+                        {result ? (
+                          <span className={`kh-validation-status is-${result.status}`}>
+                            {result.status === "passed"
+                              ? t("пройдено")
+                              : result.status === "failed"
+                                ? t("ошибка")
+                                : result.status}
+                          </span>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="kh-worktree-actions">
+                  <Button
+                    variant="default"
+                    size="xs"
+                    loading={validationBusy === "sync"}
+                    disabled={Boolean(validationBusy)}
+                    onClick={() => void syncValidation()}
+                  >
+                    {t("Из профиля")}
+                  </Button>
+                  <Button
+                    color="kova"
+                    size="xs"
+                    loading={validationBusy === "run"}
+                    disabled={Boolean(validationBusy)}
+                    onClick={() => void runValidation()}
+                  >
+                    {t("Запустить проверки")}
+                  </Button>
+                </div>
+                <small className="kh-criteria-hint">
+                  {t("Команды из профиля проекта. Результаты сохраняются в задаче.")}
+                </small>
+              </>
             )}
-            <div className="kh-worktree-actions">
-              <Button
-                variant="default"
-                size="xs"
-                loading={validationBusy === "sync"}
-                disabled={Boolean(validationBusy)}
-                onClick={() => void syncValidation()}
-              >
-                {t("Из профиля")}
-              </Button>
-              <Button
-                color="kova"
-                size="xs"
-                loading={validationBusy === "run"}
-                disabled={Boolean(validationBusy) || !task.validation.length}
-                onClick={() => void runValidation()}
-              >
-                {t("Запустить проверки")}
-              </Button>
-            </div>
-            <small className="kh-criteria-hint">
-              {t("Команды из профиля проекта. Результаты сохраняются в задаче.")}
-            </small>
           </section>
 
           <section className="kh-canvas-card kh-canvas-boundaries">
@@ -3157,6 +3237,39 @@ export default function TaskCanvas({
         ) : (
           <small>{t("Загружаю diff сцены…")}</small>
         )}
+      </Modal>
+
+      <Modal
+        opened={Boolean(reviewError)}
+        onClose={() => setReviewError("")}
+        title={t("Не удалось принять Review")}
+        centered
+        size="md"
+        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+      >
+        <div className="kh-review-error-modal">
+          <p>{reviewError}</p>
+          <div className="kh-review-error-actions">
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => setReviewError("")}
+            >
+              {t("Закрыть")}
+            </Button>
+            <Button
+              variant="subtle"
+              size="xs"
+              disabled={reviewBusy === "accept"}
+              onClick={() => {
+                setReviewError("");
+                void accept(true);
+              }}
+            >
+              {t("Принять всё равно")}
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       <Modal

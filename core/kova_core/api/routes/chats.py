@@ -206,6 +206,23 @@ def apply_chat_action(
     return chat
 
 
+@router.post("/{chat_id}/actions/{action_id}/undo")
+def undo_chat_action(
+    chat_id: str,
+    action_id: str,
+    hub: Path = Depends(require_hub),
+) -> dict:
+    try:
+        chat = chat_store.undo_action(hub, chat_id, action_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="action not found") from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if chat is None:
+        raise HTTPException(status_code=404, detail="chat not found")
+    return chat
+
+
 @router.get("/{chat_id}/attachments/{attachment_id}")
 def get_attachment(
     chat_id: str,

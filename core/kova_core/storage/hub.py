@@ -54,7 +54,7 @@ def create_hub(project_dir: Path, name: str | None = None) -> Path:
 
     project_file = hub / "project.json"
     if not project_file.exists():
-        project = Project(name=name or root.name)
+        project = Project(name=name or root.name, setup_needed=True)
         project_file.write_text(
             project.model_dump_json(indent=2) + "\n",
             encoding="utf-8",

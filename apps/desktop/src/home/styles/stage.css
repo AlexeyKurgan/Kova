@@ -794,8 +794,10 @@
   gap: 8px;
 }
 
-.kh-wf-form .mantine-Textarea-input {
+.kh-wf-form .mantine-Textarea-input,
+.kh-modal .mantine-Textarea-input {
   min-height: 70px;
+  resize: vertical;
 }
 
 @media (max-width: 1200px) {
@@ -1849,8 +1851,11 @@
 }
 
 .kh-modal .mantine-TextInput-input::placeholder,
-.kh-modal .mantine-Textarea-input::placeholder {
-  color: var(--kh-text-faint);
+.kh-modal .mantine-Textarea-input::placeholder,
+.kh-modal .mantine-Select-input::placeholder,
+.kh-modal .mantine-MultiSelect-input::placeholder {
+  color: var(--kh-text-muted);
+  opacity: 1;
 }
 
 .kh-modal .mantine-InputWrapper-label {

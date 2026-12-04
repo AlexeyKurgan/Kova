@@ -336,6 +336,72 @@
   gap: 9px;
 }
 
+.kh-task-modal .kh-task-modal-body {
+  display: flex;
+  height: min(68vh, 680px);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.kh-task-modal .kh-task-form {
+  min-height: 100%;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.kh-task-modal .kh-modal-actions {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 9px 0 2px;
+  background: var(--kh-bg-raised);
+}
+
+.kh-task-form textarea {
+  resize: vertical;
+}
+
+.kh-task-link {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kh-task-link-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--kh-border);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+}
+
+.kh-task-link-tabs button {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--kh-text-muted);
+  font: inherit;
+  font-size: calc(10px * var(--kh-font-scale, 1));
+  cursor: pointer;
+}
+
+.kh-task-link-tabs button:hover {
+  color: var(--kh-text);
+}
+
+.kh-task-link-tabs button.is-active {
+  background: var(--kh-bg-raised);
+  color: var(--kh-text-strong);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
 .kh-task-form-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1229,13 +1295,65 @@
   white-space: nowrap;
 }
 
-.kh-file-text {
-  margin: 0;
-  padding: 14px;
+.kh-file-code {
+  max-height: 68vh;
+  overflow: auto;
+  padding: 8px 0 18px;
   color: var(--kh-text-secondary);
   font: calc(var(--kh-fs) * 0.78) / 1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.kh-file-code-line {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  min-height: 20px;
+}
+
+.kh-file-code-line:hover {
+  background: rgba(148, 163, 184, 0.045);
+}
+
+.kh-file-code-no {
+  padding-right: 10px;
+  border-right: 1px solid rgba(148, 163, 184, 0.09);
+  color: rgba(143, 157, 178, 0.5);
+  font-size: calc(var(--kh-fs) * 0.68);
+  text-align: right;
+  user-select: none;
+}
+
+.kh-file-code-line code {
+  display: block;
+  overflow-wrap: anywhere;
+  padding: 0 14px;
   white-space: pre-wrap;
-  word-break: break-word;
+}
+
+.kh-file-model {
+  padding: 18px;
+}
+
+.kh-file-model .asset-viewer3d {
+  height: min(58vh, 520px);
+  aspect-ratio: auto;
+}
+
+.kh-file-media {
+  display: grid;
+  min-height: 320px;
+  place-items: center;
+  padding: 20px;
+}
+
+.kh-file-media video {
+  max-width: 100%;
+  max-height: 65vh;
+  border-radius: 8px;
+  background: #000;
+}
+
+.kh-file-media audio {
+  width: min(560px, 100%);
 }
 
 .kh-file-image {
@@ -1591,6 +1709,82 @@
 
 .kh-chain-canvas .react-flow__controls-button:hover {
   background: var(--kh-bg-hover);
+}
+
+.kh-chain-folder {
+  position: relative;
+  display: flex;
+  width: 270px;
+  min-height: 64px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px dashed rgba(224, 164, 92, 0.55);
+  border-radius: 10px;
+  background:
+    linear-gradient(rgba(224, 164, 92, 0.05), rgba(224, 164, 92, 0.02)),
+    var(--kh-bg-raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  color: var(--kh-text-secondary);
+  cursor: pointer;
+}
+
+.kh-chain-folder.is-expanded {
+  border-color: rgba(224, 164, 92, 0.78);
+}
+
+.kh-chain-folder-head {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.kh-chain-folder-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border-radius: 7px;
+  background: rgba(224, 164, 92, 0.12);
+  color: var(--kh-gold);
+}
+
+.kh-chain-folder-head > div {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kh-chain-folder-head b {
+  overflow: hidden;
+  color: var(--kh-text-strong);
+  font-size: calc(var(--kh-fs) * 0.82);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-chain-folder-head small {
+  color: var(--kh-text-muted);
+  font-size: calc(var(--kh-fs) * 0.66);
+}
+
+.kh-chain-folder-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--kh-text-muted);
+}
+
+.kh-chain-folder .react-flow__handle {
+  width: 5px;
+  height: 5px;
+  border: 0;
+  background: var(--kh-border-strong);
 }
 
 .kh-chain-node {

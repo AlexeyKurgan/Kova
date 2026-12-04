@@ -15,6 +15,7 @@ class Project(DomainModel):
     token_budget: int = Field(default=0, ge=0, le=100_000_000)
     local_only: bool = False
     egress_guard: bool = True
+    setup_needed: bool = False
     remote_consents: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)

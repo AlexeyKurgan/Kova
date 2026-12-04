@@ -68,6 +68,11 @@ TEXT_SUFFIXES = {
     ".glsl",
     ".vert",
     ".frag",
+    ".tscn",
+    ".tres",
+    ".godot",
+    ".shader",
+    ".gdshader",
     ".gitignore",
 }
 MAX_TEXT = 3_000_000

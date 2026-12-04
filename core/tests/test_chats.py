@@ -414,9 +414,9 @@ def test_chat_can_propose_project_settings(tmp_path: Path, monkeypatch) -> None:
     )
     assert approved.status_code == 200, approved.text
     project = client.get("/project").json()["project"]
-    assert project["isolation"] == "sandbox"
+    assert project["isolation"] == "direct"
     assert project["max_parallel_runs"] == 2
-    assert project["local_only"] is True
+    assert project["local_only"] is False
     assert project["egress_guard"] is True
 
 

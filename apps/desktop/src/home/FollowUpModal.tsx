@@ -158,7 +158,7 @@ export default function FollowUpModal({
         />
         <Textarea
           label={t("Цель")}
-          minRows={3}
+          rows={3}
           value={draft.goal}
           onChange={(event) =>
             setDraft((current) => ({ ...current, goal: event.currentTarget.value }))
@@ -166,7 +166,7 @@ export default function FollowUpModal({
         />
         <Textarea
           label={t("Критерии — по одному на строку")}
-          minRows={4}
+          rows={4}
           value={draft.criteria}
           onChange={(event) =>
             setDraft((current) => ({ ...current, criteria: event.currentTarget.value }))

@@ -62,6 +62,7 @@ type Draft = {
   module: string;
   goal: string;
   criteria: string;
+  parentTaskId: string;
 };
 
 const TASK_TYPES: TaskType[] = [
@@ -185,6 +186,7 @@ export default function TasksScreen({
   const [type, setType] = useState("all");
   const [sort, setSort] = useState("updated");
   const [modalOpen, setModalOpen] = useState(false);
+  const [linkMode, setLinkMode] = useState<"module" | "parent">("module");
   const [draft, setDraft] = useState<Draft>({
     title: "",
     type: "model",
@@ -192,6 +194,7 @@ export default function TasksScreen({
     module: "",
     goal: "",
     criteria: "",
+    parentTaskId: "",
   });
   const [busy, setBusy] = useState(false);
   const confirm = useConfirm();
@@ -217,7 +220,9 @@ export default function TasksScreen({
       module: "",
       goal: "",
       criteria: "",
+      parentTaskId: "",
     });
+    setLinkMode("module");
     setError("");
     setModalOpen(true);
     onAutoCreateHandled();
@@ -572,7 +577,9 @@ export default function TasksScreen({
                 module: "",
                 goal: "",
                 criteria: "",
+                parentTaskId: "",
               });
+              setLinkMode("module");
               setError("");
               setModalOpen(true);
             }}
@@ -706,7 +713,12 @@ export default function TasksScreen({
         title={t("Новая задача")}
         centered
         size="md"
-        classNames={{ content: "kh-modal", header: "kh-modal-head", title: "kh-modal-title" }}
+        classNames={{
+          content: "kh-modal kh-task-modal",
+          header: "kh-modal-head",
+          title: "kh-modal-title",
+          body: "kh-task-modal-body",
+        }}
       >
         <div className="kh-task-form">
           <TextInput
@@ -728,20 +740,78 @@ export default function TasksScreen({
             }
             classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
           />
-          <TextInput
-            label={t("Направление")}
-            placeholder={t("Например: Аутентификация, Модели, Документация")}
-            value={draft.module}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, module: event.currentTarget.value }))
-            }
-          />
           <small className="kh-task-form-note">
             {t("Движок берётся из настроек проекта. Для документов и дизайна он не нужен.")}
           </small>
+          <div className="kh-task-link">
+            <div className="kh-task-link-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={linkMode === "module"}
+                className={linkMode === "module" ? "is-active" : ""}
+                onClick={() => setLinkMode("module")}
+              >
+                <Folder size={13} />
+                {t("Направление")}
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={linkMode === "parent"}
+                className={linkMode === "parent" ? "is-active" : ""}
+                onClick={() => setLinkMode("parent")}
+              >
+                <GitBranch size={13} />
+                {t("Продолжение задачи")}
+              </button>
+            </div>
+            {linkMode === "module" ? (
+              <>
+                <TextInput
+                  placeholder={t("Например: Аутентификация, Модели, Документация")}
+                  value={draft.module}
+                  onChange={(event) =>
+                    setDraft((current) => ({ ...current, module: event.currentTarget.value }))
+                  }
+                />
+                <small className="kh-task-form-note">
+                  {t("Модуль — это папка задач. Одинаковое направление объединяет задачи в один модуль.")}
+                </small>
+              </>
+            ) : (
+              <>
+                <Select
+                  placeholder={t("Выбери задачу, которую продолжаем")}
+                  data={tasks.map((task) => ({
+                    value: task.id,
+                    label: `${task.title}${taskModule(task) ? ` · ${taskModule(task)}` : ""}`,
+                  }))}
+                  value={draft.parentTaskId || null}
+                  clearable
+                  searchable
+                  onChange={(value) => {
+                    const parent = tasks.find((task) => task.id === value) ?? null;
+                    setDraft((current) => ({
+                      ...current,
+                      parentTaskId: value ?? "",
+                      module: current.module || (parent ? taskModule(parent) : ""),
+                    }));
+                  }}
+                  classNames={{ dropdown: "kh-select-dropdown", option: "kh-select-option" }}
+                />
+                <small className="kh-task-form-note">
+                  {draft.parentTaskId
+                    ? t("Новая задача станет продолжением и получит зависимость от выбранной.")
+                    : t("Выбери родительскую задачу — направление подставится автоматически.")}
+                </small>
+              </>
+            )}
+          </div>
           <Textarea
             label={t("Цель")}
-            minRows={2}
+            rows={2}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.goal}
             onChange={(event) =>
               setDraft((value) => ({ ...value, goal: event.currentTarget.value }))
@@ -750,7 +820,8 @@ export default function TasksScreen({
           />
           <Textarea
             label={t("Критерии — по одному на строку")}
-            minRows={3}
+            rows={3}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.criteria}
             onChange={(event) =>
               setDraft((value) => ({ ...value, criteria: event.currentTarget.value }))

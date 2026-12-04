@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Bot,
   CheckCircle2,
   Clock3,
   GitBranch,
@@ -22,6 +23,7 @@ import { formatDate } from "../../lib/format";
 import { t, tp } from "../../lib/i18n";
 import { TASK_STATUS_LABELS } from "../../lib/labels";
 import { Button, Checkbox, Modal } from "@mantine/core";
+import AutopilotPanel from "./AutopilotPanel";
 import type { NightShiftState, ProviderInfo, Task } from "../../lib/types";
 
 type Props = {
@@ -52,6 +54,7 @@ function statusTone(status: string) {
 }
 
 export default function NightShiftScreen({ tasks, providers, onOpenTask, onChanged }: Props) {
+  const [tab, setTab] = useState<"queue" | "autopilot">("queue");
   const [state, setState] = useState<NightShiftState | null>(null);
   const [enabled, setEnabled] = useState(false);
   const [startAt, setStartAt] = useState("23:00");
@@ -242,26 +245,45 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
         <div className="night-hero-copy">
           <span className="night-kicker">
             <Moon size={13} />
-            {t("автономная очередь")}
+            {t("расписание и автопилот")}
           </span>
-          <h1>{t("Ночная смена")}</h1>
+          <h1>{t("Автоматизация")}</h1>
           <p>
-            {t("Поставь задачи в очередь и дай агенту поработать, пока Kova открыта. Утром проверь отчёт и Review — без авто-применения изменений.")}
+            {t("Очередь задач по расписанию и мультиагентный автопилот модуля. Kova работает, пока приложение открыто; изменения применяются только после ревью.")}
           </p>
         </div>
-        <div className={`night-status ${running ? "is-running" : ""}`}>
-          <span />
-          {running ? t("Смена идёт") : t("Ожидает запуска")}
-        </div>
+        {tab === "queue" ? (
+          <div className={`night-status ${running ? "is-running" : ""}`}>
+            <span />
+            {running ? t("Смена идёт") : t("Ожидает запуска")}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="automation-tabs" role="tablist" aria-label={t("Режим автоматизации")}>
+        <button type="button" role="tab" aria-selected={tab === "queue"} className={tab === "queue" ? "is-active" : ""} onClick={() => setTab("queue")}>
+          <Clock3 size={14} /> {t("Очередь и расписание")}
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "autopilot"} className={tab === "autopilot" ? "is-active" : ""} onClick={() => setTab("autopilot")}>
+          <Bot size={14} /> {t("Автопилот модуля")}
+        </button>
+      </div>
+
+      {tab === "queue" ? (
+        <>
+      <div className="night-guide">
+        <div><b>1</b><span>{t("Выбери задачи")}</span><small>{t("Kova выполнит их по очереди с учётом зависимостей.")}</small></div>
+        <div><b>2</b><span>{t("Настрой запуск")}</span><small>{t("Время, провайдер и лимит задач за смену.")}</small></div>
+        <div><b>3</b><span>{t("Утром проверь Review")}</span><small>{t("Изменения не применяются автоматически.")}</small></div>
       </div>
 
       {error ? <p className="modal-error resource-error">{error}</p> : null}
       {note ? <p className="night-note">{note}</p> : null}
 
       <div className="night-layout">
-        <article className="night-card">
+        <article className="night-card night-schedule">
           <div className="night-card-head">
-            <h2><Clock3 size={14} /> {t("Расписание")}</h2>
+            <h2><span className="night-step">2</span><Clock3 size={14} /> {t("Расписание")}</h2>
             <label className="night-switch">
               <input
                 type="checkbox"
@@ -295,7 +317,7 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
               </select>
             </label>
             <label>
-              <span>{t("Максимум задач")}</span>
+              <span>{t("Лимит задач за смену")}</span>
               <input
                 type="number"
                 min={1}
@@ -313,6 +335,9 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
               {t("Останавливаться при ошибке")}
             </label>
           </div>
+          <p className="night-hint">
+            {t("Если выбрано больше задач, Kova возьмёт первые N по зависимостям. Остальные останутся на следующую смену.")}
+          </p>
           {installedProviders.length === 0 ? (
             <p className="night-empty">
               <TriangleAlert size={12} /> {t("Нужен установленный AI-провайдер в разделе «Агенты».")}
@@ -340,10 +365,10 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
           ) : null}
         </article>
 
-        <article className="night-card">
+        <article className="night-card night-queue">
           <div className="night-card-head">
-            <h2><ListChecks size={14} /> {t("Очередь")}</h2>
-            <span>{selected.length} {t("выбрано")}</span>
+            <h2><span className="night-step">1</span><ListChecks size={14} /> {t("Очередь")}</h2>
+            <span>{selected.length} / {selectableTasks.length} {t("выбрано")}</span>
           </div>
           {selectableTasks.length === 0 ? (
             <p className="night-empty">{t("Нет активных задач. Создай задачу в разделе «Задачи».")}</p>
@@ -385,13 +410,15 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
           )}
           <p className="night-hint">
             {t("Kova выполнит задачи по одной, создаст снапшот перед запуском и оставит результат в Review. Авто-применение выключено.")}
+            {" "}
+            {t("Можно включить автозапуск по времени или нажать «Запустить сейчас».")}
           </p>
         </article>
       </div>
 
       <article className="night-card night-dag">
         <div className="night-card-head">
-          <h2><GitBranch size={14} /> {t("Граф очереди")}</h2>
+          <h2><span className="night-step">3</span><GitBranch size={14} /> {t("Граф очереди")}</h2>
           <span>{graphTasks.length} {t("задач")}</span>
         </div>
         {graphTasks.length === 0 ? (
@@ -428,7 +455,7 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
 
       <article className="night-card night-report">
         <div className="night-card-head">
-          <h2><RefreshCw size={14} /> {t("Отчёт смены")}</h2>
+          <h2><span className="night-step">4</span><RefreshCw size={14} /> {t("Отчёт смены")}</h2>
           {run ? (
             <span className={`task-status ${statusTone(run.status)}`}>
               {t(STATUS_LABELS[run.status] ?? run.status)}
@@ -527,6 +554,10 @@ export default function NightShiftScreen({ tasks, providers, onOpenTask, onChang
           </Button>
         </div>
       </Modal>
+        </>
+      ) : (
+        <AutopilotPanel providers={providers} onOpenTask={onOpenTask} />
+      )}
     </section>
   );
 }

@@ -1056,3 +1056,11 @@ html[data-reduce-motion="true"] *, html[data-reduce-motion="true"] *::before, ht
     max-height: 90vh;
   }
 }
+
+/* Keep custom inputs rounded: use a soft ring instead of the browser outline. */
+.kh-app input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.kh-app select:focus-visible,
+.kh-app textarea:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.12);
+}

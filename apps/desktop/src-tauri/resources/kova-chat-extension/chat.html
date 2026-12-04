@@ -291,6 +291,18 @@ button:disabled { opacity: 0.45; cursor: default; }
 .action-copy { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
 .action-copy b { color: var(--strong); font-size: 11px; }
 .action-copy small { color: var(--muted); font-size: 9.5px; overflow-wrap: anywhere; }
+.action-preview { display: flex; flex-direction: column; gap: 5px; padding: 7px; border: 1px solid var(--border); border-radius: 6px; background: rgba(0, 0, 0, 0.1); }
+.action-change { display: grid; grid-template-columns: minmax(70px, 0.6fr) minmax(0, 1fr) 12px minmax(0, 1fr); align-items: center; gap: 5px; color: var(--muted); font-size: 9px; }
+.action-change span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action-change code { overflow: hidden; padding: 2px 4px; border-radius: 4px; background: var(--inset); color: var(--fg); font-size: 8.5px; text-overflow: ellipsis; white-space: nowrap; }
+.action-change i { color: var(--muted); font-style: normal; text-align: center; }
+.action-criterion { font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
+.action-criterion.is-added { color: var(--success); }
+.action-criterion.is-removed { color: var(--danger); }
+.action-preview-title { color: var(--strong); font-size: 9.5px; }
+.action-task { color: var(--muted); font-size: 9px; }
+.action-warning { color: #e8b86d; font-size: 9px; line-height: 1.4; }
+.action-note { color: var(--muted); font-size: 9px; line-height: 1.4; }
 .action-buttons { display: flex; gap: 6px; }
 .action-buttons button { height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--inset); color: var(--fg); font-size: 9.5px; }
 .action-buttons button.primary { border-color: var(--gold); background: var(--gold); color: #1a1409; font-weight: 650; }
@@ -1738,10 +1750,13 @@ function actionsHtml(message) {
     const taskId = action.result && action.result.task_id ? String(action.result.task_id) : '';
     const buttons = action.status === 'pending'
       ? '<div class="action-buttons"><button class="primary" data-action="approve" data-id="' + esc(action.id) + '">' + (action.type === 'start_agent_run' ? tr('Запустить') : tr('Подтвердить')) + '</button><button data-action="reject" data-id="' + esc(action.id) + '">Отклонить</button></div>'
-      : '<small class="action-state is-' + esc(action.status) + '">' + (action.status === 'approved' ? tr('Выполнено') : action.status === 'rejected' ? tr('Отклонено') : tr('Ошибка')) + '</small>';
+      : '<small class="action-state is-' + esc(action.status) + '">' + (action.status === 'approved' ? tr('Выполнено') : action.status === 'undone' ? tr('Отменено') : action.status === 'rejected' ? tr('Отклонено') : tr('Ошибка')) + '</small>';
     const result = taskId ? '<button class="link-btn" data-open-task="' + esc(taskId) + '">Открыть задачу →</button>' : '';
+    const undo = action.status === 'approved' && action.result && action.result.undo_available
+      ? '<button class="link-btn" data-action="undo" data-id="' + esc(action.id) + '">' + tr('Отменить') + '</button>'
+      : '';
     const error = action.error ? '<small class="action-error">' + esc(action.error) + '</small>' : '';
-    return '<div class="action is-' + esc(action.status) + '"><div class="action-head"><span class="action-icon">▣</span><span class="action-copy"><b>' + esc(actionLabel(action)) + '</b><small>' + esc(actionDetail(action)) + '</small></span></div>' + buttons + error + result + '</div>';
+    return '<div class="action is-' + esc(action.status) + '"><div class="action-head"><span class="action-icon">▣</span><span class="action-copy"><b>' + esc(actionLabel(action)) + '</b><small>' + esc(actionDetail(action)) + '</small></span></div>' + actionPreviewHtml(action) + buttons + undo + error + result + '</div>';
   }).join('') + '</div>';
 }
 
@@ -1749,12 +1764,41 @@ function actionLabel(action) {
   if (action.type === 'create_task') return tr('Создать задачу из ответа');
   if (action.type === 'update_task') return tr('Обновить задачу');
   if (action.type === 'update_project_settings') return tr('Изменить настройки проекта');
+  if (action.type === 'update_project_profile') return tr('Обновить профиль проекта');
+  if (action.type === 'start_autopilot') return tr('Запустить автопилот');
+  if (action.type === 'schedule_autopilot') return tr('Запланировать автопилот');
+  if (action.type === 'plan_module') {
+    const payload = action.payload || {};
+    if (payload.start_at) return tr('Создать модуль по расписанию');
+    if (payload.implementer_provider && payload.reviewer_provider) return tr('Создать модуль и запустить автопилот');
+    return tr('Создать модуль');
+  }
   return 'Запустить агента';
 }
 
 function actionDetail(action) {
   const payload = action.payload || {};
+  const withModel = (provider, model) => String(provider || '') + (model ? ' (' + model + ')' : '');
   if (action.type === 'create_task') return String(payload.title || 'Задача из чата');
+  if (action.type === 'plan_module') {
+    const parts = [String(payload.module || '')];
+    if (payload.planner_provider) parts.push('planner: ' + withModel(payload.planner_provider, payload.planner_model));
+    if (payload.implementer_provider) parts.push('→ ' + withModel(payload.implementer_provider, payload.implementer_model));
+    if (payload.reviewer_provider) parts.push('review: ' + withModel(payload.reviewer_provider, payload.reviewer_model));
+    if (payload.start_at) parts.push(payload.start_at);
+    return parts.filter(Boolean).join(' · ');
+  }
+  if (action.type === 'start_autopilot' || action.type === 'schedule_autopilot') {
+    const parts = [String(payload.module || '')];
+    if (payload.implementer_provider) parts.push('→ ' + withModel(payload.implementer_provider, payload.implementer_model));
+    if (payload.reviewer_provider) parts.push('review: ' + withModel(payload.reviewer_provider, payload.reviewer_model));
+    if (payload.start_at) parts.push(payload.start_at);
+    return parts.filter(Boolean).join(' · ');
+  }
+  if (action.type === 'update_project_profile') {
+    const parts = [String(payload.kind || ''), String(payload.summary || '')];
+    return parts.filter(Boolean).join(' · ') || tr('Профиль проекта');
+  }
   if (action.type === 'update_project_settings') {
     const parts = [];
     if (payload.isolation) parts.push(payload.isolation === 'worktree' ? 'worktree' : payload.isolation === 'sandbox' ? 'песочница-копия' : 'прямо в проекте');
@@ -1768,6 +1812,41 @@ function actionDetail(action) {
   if (payload.status) parts.push('статус: ' + payload.status);
   if (payload.provider_id) parts.push(payload.provider_id);
   return parts.filter(Boolean).join(' · ');
+}
+
+function actionPreviewHtml(action) {
+  const preview = action && action.preview;
+  if (!preview || typeof preview !== 'object') return '';
+  const rows = [];
+  if (preview.error) rows.push('<small class="action-error">' + esc(preview.error) + '</small>');
+  if (Array.isArray(preview.changes)) {
+    preview.changes.forEach((change) => {
+      rows.push(
+        '<div class="action-change"><span>' + esc(change.field || '') + '</span>' +
+        '<code>' + esc(change.before || '—') + '</code><i>→</i>' +
+        '<code>' + esc(change.after || '—') + '</code></div>'
+      );
+    });
+  }
+  if (preview.criteria && Array.isArray(preview.criteria.added)) {
+    preview.criteria.added.forEach((item) => {
+      rows.push('<div class="action-criterion is-added">+ ' + esc(item) + '</div>');
+    });
+  }
+  if (preview.criteria && Array.isArray(preview.criteria.removed)) {
+    preview.criteria.removed.forEach((item) => {
+      rows.push('<div class="action-criterion is-removed">− ' + esc(item) + '</div>');
+    });
+  }
+  if (Array.isArray(preview.tasks)) {
+    rows.push('<b class="action-preview-title">' + tr('Задачи') + ': ' + Number(preview.total || preview.tasks.length) + '</b>');
+    preview.tasks.slice(0, 6).forEach((task, index) => {
+      rows.push('<div class="action-task">' + (index + 1) + '. ' + esc(task.title || task.id || '') + '</div>');
+    });
+  }
+  if (preview.warning) rows.push('<small class="action-warning">' + esc(preview.warning) + '</small>');
+  if (preview.note) rows.push('<small class="action-note">' + esc(preview.note) + '</small>');
+  return rows.length ? '<div class="action-preview">' + rows.join('') + '</div>' : '';
 }
 
 const PROJECT_KIND_LABELS = {
@@ -2624,6 +2703,11 @@ async function decide(actionId, decision) {
   busy = true;
   showError('');
   try {
+    if (decision === 'undo') {
+      chat = await api('/chats/' + encodeURIComponent(chat.id) + '/actions/' + encodeURIComponent(actionId) + '/undo', 'POST');
+      render();
+      return;
+    }
     chat = await api('/chats/' + encodeURIComponent(chat.id) + '/actions/' + encodeURIComponent(actionId), 'POST', { decision });
     vscode.postMessage({ type: 'refreshTrees' });
     if (decision === 'approve' && action && action.type === 'update_project_settings') {

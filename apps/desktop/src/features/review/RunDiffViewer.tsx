@@ -39,6 +39,7 @@ import {
   type RunChangeContent,
 } from "../../lib/coreClient";
 import { renderMarkdown } from "../../lib/markdown";
+import { highlightLine } from "../../lib/syntax";
 import { t } from "../../lib/i18n";
 import type { AiRun, GodotSceneDiff, ReviewComment } from "../../lib/types";
 
@@ -324,53 +325,6 @@ function toSplit(rows: DiffRow[]): SplitRow[] {
   return result;
 }
 
-const KEYWORDS = new Set(
-  (
-    "async await break case catch class const continue def default delete do else elif except " +
-    "export extends false finally fn for from function if impl import in interface let match " +
-    "mod new nil none null or private pub public return self static struct switch this throw " +
-    "true try type typeof use var void while with yield"
-  ).split(" "),
-);
-
-const HASH_COMMENT_LANGS = new Set([
-  "py", "gd", "sh", "bash", "ps1", "rb", "yaml", "yml", "toml", "ini",
-]);
-
-function highlightLine(line: string, language: string): ReactNode {
-  if (!language || ["md", "markdown", "txt", "pdf"].includes(language)) return line;
-  const comment = HASH_COMMENT_LANGS.has(language) ? "#" : "//";
-  const pattern = new RegExp(
-    `(${comment}.*$|"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|\\\`(?:\\\\.|[^\\\`\\\\])*\\\`|\\b\\d+(?:\\.\\d+)?\\b|\\b[A-Za-z_][A-Za-z0-9_]*\\b)`,
-    "g",
-  );
-  const parts: ReactNode[] = [];
-  let last = 0;
-  let match: RegExpExecArray | null;
-  while ((match = pattern.exec(line))) {
-    if (match.index > last) parts.push(line.slice(last, match.index));
-    const token = match[0];
-    let className = "";
-    if (token.startsWith(comment)) className = "is-comment";
-    else if (token.startsWith('"') || token.startsWith("'") || token.startsWith("`")) {
-      className = "is-string";
-    } else if (/^\d/.test(token)) className = "is-number";
-    else if (KEYWORDS.has(token)) className = "is-keyword";
-    if (className) {
-      parts.push(
-        <span className={`run-diff-token ${className}`} key={`${match.index}:${token}`}>
-          {token}
-        </span>,
-      );
-    } else {
-      parts.push(token);
-    }
-    last = match.index + token.length;
-  }
-  if (last < line.length) parts.push(line.slice(last));
-  return parts.length ? parts : line;
-}
-
 function CommentThread({
   rows,
   onResolve,
@@ -386,7 +340,12 @@ function CommentThread({
   return (
     <div className="run-diff-comment-thread">
       {rows.map((row) => (
-        <div className={`run-diff-comment${row.resolved ? " is-resolved" : ""}`} key={row.id}>
+        <div
+          className={`run-diff-comment${row.side ? ` is-${row.side}` : ""}${
+            row.resolved ? " is-resolved" : ""
+          }`}
+          key={row.id}
+        >
           <div className="run-diff-comment-head">
             <b>{row.author || "Kova"}</b>
             {row.line !== null ? (
@@ -552,9 +511,11 @@ function CodeLines({
               {draft &&
               draft.line !== null &&
               draft.side === side &&
-              draft.line === line
-                ? composer
-                : null}
+              draft.line === line ? (
+                <div className={`run-diff-composer-wrap is-${side}`}>
+                  {composer}
+                </div>
+              ) : null}
             </div>
           );
         })}
@@ -604,9 +565,11 @@ function CodeLines({
             {draft &&
             draft.line !== null &&
             ((draft.side === "before" && draft.line === row.oldNo) ||
-              (draft.side === "after" && draft.line === row.newNo))
-              ? composer
-              : null}
+              (draft.side === "after" && draft.line === row.newNo)) ? (
+              <div className={`run-diff-composer-wrap is-${draft.side}`}>
+                {composer}
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -685,9 +648,11 @@ function FullFileLines({
             {draft &&
             draft.line === lineNo &&
             draft.side === side &&
-            draft.line !== null
-              ? composer
-              : null}
+            draft.line !== null ? (
+              <div className={`run-diff-composer-wrap is-${side}`}>
+                {composer}
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -774,15 +739,26 @@ function FilePreviewSide({
 
 function SceneSummary({ diff }: { diff: GodotSceneDiff }) {
   const summary = diff.summary;
-  const rows: Array<{ label: string; value: number }> = [
-    { label: t("узлов добавлено"), value: summary.added },
-    { label: t("узлов удалено"), value: summary.removed },
-    { label: t("узлов изменено"), value: summary.changed },
-    { label: t("связей добавлено"), value: summary.connections_added },
-    { label: t("связей удалено"), value: summary.connections_removed },
-    { label: t("ресурсов добавлено"), value: summary.resources_added },
-    { label: t("ресурсов удалено"), value: summary.resources_removed },
-  ];
+  const groups = [
+    {
+      label: t("Узлы"),
+      added: summary.added,
+      removed: summary.removed,
+      changed: summary.changed,
+    },
+    {
+      label: t("Связи"),
+      added: summary.connections_added,
+      removed: summary.connections_removed,
+      changed: 0,
+    },
+    {
+      label: t("Ресурсы"),
+      added: summary.resources_added,
+      removed: summary.resources_removed,
+      changed: 0,
+    },
+  ].filter((group) => group.added || group.removed || group.changed);
   const changed = diff.nodes.changed.slice(0, 6);
   return (
     <div className="run-diff-scene">
@@ -791,11 +767,20 @@ function SceneSummary({ diff }: { diff: GodotSceneDiff }) {
         <span>{diff.path}</span>
       </div>
       <div className="run-diff-scene-counts">
-        {rows.map((row) => (
-          <span key={row.label} className={row.value ? "is-set" : ""}>
-            {row.value} <i>{row.label}</i>
+        {groups.length ? (
+          groups.map((group) => (
+            <span className="run-diff-scene-group" key={group.label}>
+              <b>{group.label}</b>
+              {group.added ? <i className="is-add">+{group.added}</i> : null}
+              {group.removed ? <i className="is-del">−{group.removed}</i> : null}
+              {group.changed ? <i className="is-changed">~{group.changed}</i> : null}
+            </span>
+          ))
+        ) : (
+          <span className="run-diff-scene-group">
+            <b>{t("Изменений нет.")}</b>
           </span>
-        ))}
+        )}
       </div>
       {changed.length ? (
         <div className="run-diff-scene-list">
@@ -862,6 +847,7 @@ export default function RunDiffViewer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [fileQuery, setFileQuery] = useState("");
   const [comments, setComments] = useState<ReviewComment[]>([]);
   const [commentBusy, setCommentBusy] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -873,7 +859,13 @@ export default function RunDiffViewer({
   const autoExpanded = useRef(false);
   const contentCache = useRef(new Map<string, CachedChange>());
 
-  const tree = useMemo(() => buildTree(changes), [changes]);
+  const visibleChanges = useMemo(() => {
+    const query = fileQuery.trim().toLowerCase();
+    return query
+      ? changes.filter((item) => item.path.toLowerCase().includes(query))
+      : changes;
+  }, [changes, fileQuery]);
+  const tree = useMemo(() => buildTree(visibleChanges), [visibleChanges]);
   const indexByPath = useMemo(
     () => new Map(changes.map((item, index) => [item.path, index])),
     [changes],
@@ -1236,17 +1228,33 @@ export default function RunDiffViewer({
         <aside className="run-diff-tree">
           <div className="run-diff-tree-head">
             <span>{t("Все файлы")}</span>
-            <b>{changes.length}</b>
+            <b>
+              {visibleChanges.length === changes.length
+                ? changes.length
+                : `${visibleChanges.length}/${changes.length}`}
+            </b>
           </div>
-          <FileTree
-            node={tree}
-            depth={0}
-            activePath={path}
-            onSelect={setSelected}
-            indexByPath={indexByPath}
-            collapsed={collapsed}
-            onToggleFolder={toggleFolder}
+          <input
+            type="search"
+            className="run-diff-filter"
+            value={fileQuery}
+            onChange={(event) => setFileQuery(event.currentTarget.value)}
+            placeholder={t("Фильтр файлов…")}
+            aria-label={t("Фильтр файлов…")}
           />
+          {visibleChanges.length ? (
+            <FileTree
+              node={tree}
+              depth={0}
+              activePath={path}
+              onSelect={setSelected}
+              indexByPath={indexByPath}
+              collapsed={collapsed}
+              onToggleFolder={toggleFolder}
+            />
+          ) : (
+            <div className="run-diff-tree-empty">{t("Ничего не найдено")}</div>
+          )}
         </aside>
         <section className="run-diff-main">
           {change ? (

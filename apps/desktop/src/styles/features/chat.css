@@ -463,6 +463,98 @@
   overflow-wrap: anywhere;
 }
 
+.chat-action-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 7px;
+  border: 1px solid rgba(var(--accent-rgb), 0.14);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.chat-action-change {
+  display: grid;
+  grid-template-columns: minmax(74px, 0.55fr) minmax(0, 1fr) 14px minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.chat-action-change > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-action-change code {
+  overflow: hidden;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, 0.07);
+  color: var(--text-secondary);
+  font: calc(8px * var(--kh-font-scale, 1)) ui-monospace, Consolas, monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-action-change code:last-child {
+  color: var(--accent-strong);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+
+.chat-action-change i {
+  color: var(--text-faint);
+  font-style: normal;
+  text-align: center;
+}
+
+.chat-action-criteria-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.35;
+}
+
+.chat-action-criteria-diff span {
+  overflow-wrap: anywhere;
+}
+
+.chat-action-criteria-diff .is-added {
+  color: var(--success-text);
+}
+
+.chat-action-criteria-diff .is-removed {
+  color: var(--danger-text);
+}
+
+.chat-action-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.chat-action-tasks b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.chat-action-warning {
+  color: var(--warning-text, #e8b86d);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
+.chat-action-preview-note {
+  color: var(--text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+  line-height: 1.4;
+}
+
 .chat-action-buttons {
   display: flex;
   gap: 4px;
@@ -3603,4 +3695,13 @@
 
 .chat-message.is-assistant {
   width: 100%;
+}
+
+/* The composer container owns the focus ring; the nested textarea stays flat. */
+.chat-composer-box > textarea:focus,
+.chat-composer-box > textarea:focus-visible,
+.chat-composer-pill textarea:focus,
+.chat-composer-pill textarea:focus-visible {
+  outline: none;
+  box-shadow: none;
 }

@@ -661,13 +661,16 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
         <div className="kh-wf-form">
           <TextInput
             label={t("Название")}
+            placeholder={t("Например: Персонаж — полный цикл")}
             value={draft.name}
             onChange={(event) => setDraft((value) => ({ ...value, name: event.currentTarget.value }))}
             data-autofocus
           />
           <Textarea
             label={t("Описание")}
-            minRows={2}
+            placeholder={t("Что делает workflow и когда его использовать")}
+            rows={3}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.description}
             onChange={(event) =>
               setDraft((value) => ({ ...value, description: event.currentTarget.value }))
@@ -693,13 +696,17 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
           </div>
           <Textarea
             label={t("Цель")}
-            minRows={2}
+            placeholder={t("Какой результат должен получиться")}
+            rows={3}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.goal}
             onChange={(event) => setDraft((value) => ({ ...value, goal: event.currentTarget.value }))}
           />
           <Textarea
             label={t("Критерии — по одному на строку")}
-            minRows={3}
+            placeholder={t("≤ 30 000 треугольников\nUV без перекрытий\nГотово к экспорту")}
+            rows={4}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.criteria}
             onChange={(event) =>
               setDraft((value) => ({ ...value, criteria: event.currentTarget.value }))
@@ -707,14 +714,17 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
           />
           <Textarea
             label={t("Шаги — по одному на строку: Название | подсказка")}
-            minRows={4}
+            rows={5}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.steps}
             onChange={(event) => setDraft((value) => ({ ...value, steps: event.currentTarget.value }))}
             placeholder={t("Референсы | Собрать 3–5 референсов\nБлокинг | Собрать крупные формы")}
           />
           <Textarea
             label={t("Ограничения — по одному на строку")}
-            minRows={2}
+            placeholder={t("Не менять существующие материалы\nТолько согласованный стиль")}
+            rows={3}
+            styles={{ input: { resize: "vertical" } }}
             value={draft.constraints}
             onChange={(event) =>
               setDraft((value) => ({ ...value, constraints: event.currentTarget.value }))
@@ -722,6 +732,7 @@ export default function WorkflowsScreen({ project, onOpenTask, onChanged }: Prop
           />
           <TextInput
             label={t("Теги через запятую")}
+            placeholder={t("character, model")}
             value={draft.tags}
             onChange={(event) => setDraft((value) => ({ ...value, tags: event.currentTarget.value }))}
           />

@@ -277,6 +277,99 @@ body {
   opacity: 0.85;
 }
 
+.kh-nav-folder {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.kh-nav-folder-head {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--kh-text-muted);
+  font: inherit;
+  font-size: calc(10px * var(--kh-font-scale, 1));
+  text-align: left;
+  cursor: pointer;
+}
+
+.kh-nav-folder-head:hover {
+  background: var(--kh-bg-hover);
+  color: var(--kh-text-secondary);
+}
+
+.kh-nav-folder-head > svg:first-child {
+  flex: none;
+  color: var(--kh-gold-muted);
+}
+
+.kh-nav-folder-head > span {
+  overflow: hidden;
+  min-width: 0;
+  flex: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-nav-folder-head > small {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-nav-folder-head > svg:last-child {
+  flex: none;
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+
+.kh-nav-folder-head > svg.is-closed {
+  transform: rotate(-90deg);
+}
+
+.kh-nav-folder-items {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 10px;
+}
+
+.kh-nav-folder-items::before {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 17px;
+  width: 1px;
+  background: var(--kh-border);
+  content: "";
+}
+
+.kh-nav-folder-items .kh-nav-item {
+  min-height: 32px;
+  padding-left: 18px;
+  font-size: calc(12px * var(--kh-font-scale, 1));
+}
+
+.kh-app.is-sidebar-collapsed .kh-nav-folder-head {
+  display: none;
+}
+
+.kh-app.is-sidebar-collapsed .kh-nav-folder-items {
+  padding-left: 0;
+}
+
+.kh-app.is-sidebar-collapsed .kh-nav-folder-items::before {
+  display: none;
+}
+
 .kh-nav-badge {
   display: grid;
   min-width: 17px;
@@ -831,6 +924,163 @@ body {
   color: var(--kh-gold-strong);
 }
 
+.kh-tool-folders-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed var(--kh-border);
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.03);
+}
+
+.kh-tool-folders-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kh-tool-folders-panel-head b {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--kh-text-secondary);
+  font-size: calc(9px * var(--kh-font-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.kh-tool-folders-panel-head b svg {
+  color: var(--kh-gold-muted);
+}
+
+.kh-tool-folders-panel-head span {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-tool-folder-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kh-tool-folder-zone {
+  display: flex;
+  min-width: 160px;
+  max-width: 240px;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  border: 1px dashed var(--kh-border-strong);
+  border-radius: 8px;
+  background: var(--kh-bg-inset);
+  color: var(--kh-text-secondary);
+}
+
+.kh-tool-folder-zone.is-root {
+  border-style: solid;
+  border-color: var(--kh-border);
+  color: var(--kh-text-muted);
+}
+
+.kh-tool-folder-zone.is-over {
+  border-color: var(--kh-gold);
+  background: rgba(224, 164, 92, 0.1);
+  box-shadow: 0 0 0 2px rgba(224, 164, 92, 0.08);
+}
+
+.kh-tool-folder-zone-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--kh-gold-muted);
+}
+
+.kh-tool-folder-zone > input {
+  min-width: 0;
+  flex: 1;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--kh-text);
+  font: inherit;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  outline: none;
+}
+
+.kh-tool-folder-zone > b {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: calc(9.5px * var(--kh-font-scale, 1));
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-tool-folder-zone > small {
+  color: var(--kh-text-faint);
+  font-size: calc(8px * var(--kh-font-scale, 1));
+}
+
+.kh-tool-folder-zone-delete {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--kh-text-muted);
+  cursor: pointer;
+}
+
+.kh-tool-folder-zone-delete:hover {
+  background: rgba(226, 109, 109, 0.12);
+  color: var(--kh-danger);
+}
+
+.kh-tool-folder-create {
+  display: flex;
+  max-width: 560px;
+  align-items: center;
+  gap: 6px;
+}
+
+.kh-tool-folder-create .mantine-TextInput-root {
+  min-width: 0;
+  flex: 1;
+}
+
+.kh-tool-folder-create .mantine-TextInput-input {
+  height: 32px;
+  border-color: var(--kh-border);
+  background: var(--kh-bg-inset);
+  color: var(--kh-text);
+  font-size: calc(10px * var(--kh-font-scale, 1));
+}
+
+.kh-tool-folder-tag {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 3px;
+  overflow: hidden;
+  color: var(--kh-gold-muted);
+  font-size: calc(7.5px * var(--kh-font-scale, 1));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kh-tool-folders-panel + .kh-tools-grid {
+  margin-top: 10px;
+}
+
 .kh-tools-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1240,16 +1490,15 @@ body {
 
 .kh-tool-pick {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
+  flex-direction: column;
+  gap: 0;
+  padding: 0;
   border: 1px solid var(--kh-border-soft);
   border-radius: 8px;
   background: var(--kh-bg-inset);
   color: var(--kh-text-soft);
   font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
 .kh-tool-pick:hover {
@@ -1261,7 +1510,21 @@ body {
   background: rgba(224, 164, 92, 0.05);
 }
 
-.kh-tool-pick > span:last-of-type {
+.kh-tool-pick-main {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.kh-tool-pick-main > span:last-of-type {
   display: flex;
   min-width: 0;
   flex: 1;
@@ -1269,12 +1532,12 @@ body {
   gap: 1px;
 }
 
-.kh-tool-pick b {
+.kh-tool-pick-main b {
   font-size: calc(10px * var(--kh-font-scale, 1));
   font-weight: 550;
 }
 
-.kh-tool-pick small {
+.kh-tool-pick-main small {
   overflow: hidden;
   color: var(--kh-text-muted);
   font-size: calc(8px * var(--kh-font-scale, 1));
@@ -1293,7 +1556,8 @@ body {
   color: var(--kh-gold-muted);
 }
 
-.kh-tool-pick > svg {
+.kh-tool-pick-main > svg {
+  flex: none;
   color: var(--kh-gold-muted);
 }
 
@@ -1715,4 +1979,16 @@ body {
   .kh-side-toggle {
     display: none;
   }
+}
+
+/* The home composer owns its focus ring; the textarea must stay borderless. */
+.kh-composer .kh-composer-input,
+.kh-composer .mantine-Textarea-input,
+.kh-composer .kh-composer-input:focus,
+.kh-composer .kh-composer-input:focus-visible,
+.kh-composer .mantine-Textarea-input:focus,
+.kh-composer .mantine-Textarea-input:focus-visible {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
