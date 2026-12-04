@@ -179,7 +179,9 @@ inside the app.
   such as `нажми «Pricing»` or `click "Reviews"` to press that button or link.
   Local and private hosts are blocked; set `KOVA_BROWSER_ALLOW_HOSTS` for a
   strict host allowlist.
-![Browser research](media/browser-research.gif)
+![Kova researches the Godot and Unity docs and answers in chat](media/browser-research.gif)
+
+*`/research` reads the sources in headless Chrome, attaches screenshots, and answers in English.*
 
 - **Import a skill** — `/skill-import <url>` previews a public `SKILL.md` or
   skill page, shows the detected license, and saves it after confirmation. The
