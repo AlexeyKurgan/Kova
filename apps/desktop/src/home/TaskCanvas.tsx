@@ -19,7 +19,6 @@ import {
   ClipboardCopy,
   ClipboardPaste,
   Circle,
-  Code2,
   Eye,
   FileMinus2,
   FilePenLine,
@@ -68,7 +67,6 @@ import {
   getGodotSceneDiff,
   getModelCatalog,
   getQualityReport,
-  getRunChangePatch,
   getTaskPipeline,
   importResponse,
   listAiRuns,
@@ -94,6 +92,7 @@ import {
 } from "../lib/coreClient";
 import { formatDate, uiLocale } from "../lib/format";
 import { qualityViolationLabel } from "../lib/qualityLabels";
+import RunDiffViewer from "../features/review/RunDiffViewer";
 import {
   ASSET_TYPE_LABELS,
   ENGINE_LABELS,
@@ -238,14 +237,6 @@ function assetIs3d(asset: AssetPassport): boolean {
     (asset.type === "model" || asset.type === "scene") &&
     supports3d(version?.path || asset.path)
   );
-}
-
-function diffLineClass(line: string): string {
-  if (line.startsWith("+++") || line.startsWith("---")) return "is-meta";
-  if (line.startsWith("+")) return "is-add";
-  if (line.startsWith("-")) return "is-del";
-  if (line.startsWith("@@")) return "is-hunk";
-  return "";
 }
 
 function runState(value?: string): LoopState {
@@ -402,12 +393,10 @@ export default function TaskCanvas({
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
   const [selectedAssetId, setSelectedAssetId] = useState("");
   const [previewMode, setPreviewMode] = useState<"asset" | "code" | "doc">("asset");
+  const [diffIndex, setDiffIndex] = useState<number | null>(null);
   const [docText, setDocText] = useState("");
   const [docLoading, setDocLoading] = useState(false);
   const [asset3dMode, setAsset3dMode] = useState(false);
-  const [diffIndex, setDiffIndex] = useState<number | null>(null);
-  const [diffText, setDiffText] = useState("");
-  const [diffBusy, setDiffBusy] = useState(false);
   const [selectedChanges, setSelectedChanges] = useState<Set<string>>(new Set());
   const [worktreeBusy, setWorktreeBusy] = useState<"" | "apply" | "discard">("");
   const selectionKey = useRef("");
@@ -702,11 +691,16 @@ export default function TaskCanvas({
     });
   };
 
-  const applyChanges = async (mode: "apply" | "discard" | "all") => {
+  const applyChanges = async (
+    mode: "apply" | "discard" | "all",
+    explicitPaths?: string[],
+  ) => {
     if (!run || worktreeBusy) return;
-    const paths = pendingChanges
-      .filter((change) => selectedChanges.has(change.path))
-      .map((change) => change.path);
+    const paths =
+      explicitPaths ??
+      pendingChanges
+        .filter((change) => selectedChanges.has(change.path))
+        .map((change) => change.path);
     const count =
       mode === "all" ? pendingChanges.length : paths.length;
     if (!count) return;
@@ -764,34 +758,8 @@ export default function TaskCanvas({
     }
   };
 
-  const openDiff = async (index: number) => {
-    if (!run) return;
-    const change = run.changes[index];
-    if (!change) return;
-    setPreviewMode("code");
-    setDiffIndex(index);
-    setDiffText("");
-    if (change.binary || !change.patch_path) {
-      setDiffText(
-        change.binary
-          ? t("Бинарный файл: текстовый патч недоступен.")
-          : t("Патч для этого файла недоступен."),
-      );
-      return;
-    }
-    setDiffBusy(true);
-    try {
-      setDiffText(await getRunChangePatch(run.id, index));
-    } catch {
-      setDiffText(t("Не удалось загрузить патч."));
-    } finally {
-      setDiffBusy(false);
-    }
-  };
-
   useEffect(() => {
     setDiffIndex(null);
-    setDiffText("");
   }, [run?.id]);
 
   useEffect(() => {
@@ -825,12 +793,6 @@ export default function TaskCanvas({
       setPreviewMode("asset");
     }
   }, [selectedAsset?.id, changes.length > 0, docPath, task?.type]);
-
-  useEffect(() => {
-    if (previewMode !== "code" || !run || changes.length === 0) return;
-    if (diffIndex === null) void openDiff(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [previewMode, run?.id, changes.length, diffIndex]);
 
   const planDone = Boolean(
     task && (task.goal.trim() || task.workflow.length || task.criteria.length),
@@ -2104,7 +2066,10 @@ export default function TaskCanvas({
                             type="button"
                             className="kh-change-path"
                             title={change.path}
-                            onClick={() => void openDiff(index)}
+                            onClick={() => {
+                              setPreviewMode("code");
+                              setDiffIndex(index);
+                            }}
                           >
                             {change.path}
                           </button>
@@ -2259,10 +2224,7 @@ export default function TaskCanvas({
                       <button
                         type="button"
                         className={previewMode === "code" ? "is-active" : ""}
-                        onClick={() => {
-                          setPreviewMode("code");
-                          if (diffIndex === null) void openDiff(0);
-                        }}
+                        onClick={() => setPreviewMode("code")}
                       >
                         {t("Код")}
                       </button>
@@ -2372,44 +2334,21 @@ export default function TaskCanvas({
                   </div>
                 )}
               </div>
-            ) : previewMode === "code" && changes.length > 0 ? (
-              <div className="kh-canvas-diff">
-                <div className="kh-diff-tabs">
-                  {changes.slice(0, 8).map((change, index) => (
-                    <button
-                      type="button"
-                      key={change.path}
-                      className={diffIndex === index ? "is-active" : ""}
-                      onClick={() => void openDiff(index)}
-                      title={change.path}
-                    >
-                      <ChangeIcon status={change.status} />
-                      <span>{change.path.split(/[\\/]/).pop() || change.path}</span>
-                    </button>
-                  ))}
-                </div>
-                {diffBusy ? (
-                  <div className="kh-preview-empty">
-                    <Loader2 size={16} className="kh-spin" />
-                    
-                    {t("Загружаю патч…")}
-                  </div>
-                ) : diffText ? (
-                  <div className="kh-diff-pane">
-                    {diffText.split("\n").map((line, index) => (
-                      <div className={`kh-diff-line ${diffLineClass(line)}`} key={index}>
-                        {line || " "}
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="kh-preview-empty">
-                    <Code2 size={18} />
-                    
-                    {t("Выбери файл, чтобы открыть патч.")}
-                  </div>
-                )}
-              </div>
+            ) : previewMode === "code" && run && changes.length > 0 ? (
+              <RunDiffViewer
+                key={diffIndex ?? 0}
+                runId={run.id}
+                changes={changes}
+                initialIndex={diffIndex ?? 0}
+                reviewId={review?.id || run.review_id || ""}
+                canReview={isolatedRun && !run.worktree_applied_at && !running}
+                appliedPaths={[...appliedPaths]}
+                rejectedPaths={[...rejectedPaths]}
+                onApplyChange={(path) => void applyChanges("apply", [path])}
+                onDiscardChange={(path) => void applyChanges("discard", [path])}
+                onCommentsChanged={() => void loadReview()}
+                reviewBusy={Boolean(worktreeBusy)}
+              />
             ) : (
               <div className="kh-canvas-empty">
                 <Eye size={18} />

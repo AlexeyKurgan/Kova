@@ -164,6 +164,7 @@ def create_app() -> FastAPI:
             or path.endswith("/cover")
             or path.endswith("/screenshot")
             or path.endswith("/events")
+            or path.endswith("/file")
             or "/attachments/" in path
         )
         if (

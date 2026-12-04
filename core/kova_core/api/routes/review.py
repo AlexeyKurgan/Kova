@@ -46,6 +46,9 @@ class ReviewCommentCreate(BaseModel):
     y: float = 0.5
     timestamp: float | None = Field(default=None, ge=0, le=86400)
     frame: int | None = Field(default=None, ge=0, le=1000000)
+    path: str = ""
+    side: str = ""
+    line: int | None = Field(default=None, ge=0, le=10000000)
 
 
 class ReviewCommentUpdate(BaseModel):
@@ -106,6 +109,9 @@ def add_comment(
         y=min(1.0, max(0.0, payload.y)),
         timestamp=payload.timestamp,
         frame=payload.frame,
+        path=payload.path.replace("\\", "/")[:500],
+        side=payload.side if payload.side in {"before", "after"} else "",
+        line=payload.line,
         body=body,
     )
     saved = save_review_comment(hub, comment)

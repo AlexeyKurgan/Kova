@@ -41,6 +41,9 @@ def test_review_comment_thread(tmp_path: Path, monkeypatch) -> None:
             "x": 0.25,
             "y": 0.8,
             "timestamp": 3.5,
+            "path": r"assets\sword.glb",
+            "side": "after",
+            "line": 12,
         },
     )
     assert added.status_code == 201, added.text
@@ -50,6 +53,9 @@ def test_review_comment_thread(tmp_path: Path, monkeypatch) -> None:
     assert comment["y"] == 0.8
     assert comment["resolved"] is False
     assert comment["timestamp"] == 3.5
+    assert comment["path"] == "assets/sword.glb"
+    assert comment["side"] == "after"
+    assert comment["line"] == 12
 
     listed = client.get(f"/review/{review.id}/comments")
     assert listed.status_code == 200

@@ -1,4 +1,5 @@
 import json
+import mimetypes
 import queue
 from pathlib import Path
 
@@ -496,6 +497,156 @@ def get_run_route(run_id: str, hub: Path = Depends(require_hub)) -> RunInfo:
     if record is None:
         raise HTTPException(status_code=404, detail="run not found")
     return RunInfo(**record)
+
+
+MAX_DIFF_TEXT = 200_000
+
+TEXT_SUFFIX_MEDIA = {
+    "c": "text/x-c",
+    "cc": "text/x-c",
+    "cpp": "text/x-c++",
+    "cs": "text/plain; charset=utf-8",
+    "css": "text/css; charset=utf-8",
+    "csv": "text/csv; charset=utf-8",
+    "gd": "text/plain; charset=utf-8",
+    "go": "text/plain; charset=utf-8",
+    "h": "text/x-c",
+    "hpp": "text/x-c++",
+    "html": "text/html; charset=utf-8",
+    "ini": "text/plain; charset=utf-8",
+    "java": "text/plain; charset=utf-8",
+    "js": "text/javascript; charset=utf-8",
+    "json": "application/json; charset=utf-8",
+    "jsx": "text/javascript; charset=utf-8",
+    "kt": "text/plain; charset=utf-8",
+    "lua": "text/plain; charset=utf-8",
+    "md": "text/markdown; charset=utf-8",
+    "php": "text/plain; charset=utf-8",
+    "ps1": "text/plain; charset=utf-8",
+    "py": "text/x-python; charset=utf-8",
+    "rb": "text/plain; charset=utf-8",
+    "rs": "text/plain; charset=utf-8",
+    "sh": "text/x-shellscript; charset=utf-8",
+    "sql": "text/plain; charset=utf-8",
+    "toml": "text/plain; charset=utf-8",
+    "ts": "text/typescript; charset=utf-8",
+    "tscn": "text/plain; charset=utf-8",
+    "tres": "text/plain; charset=utf-8",
+    "tsx": "text/typescript; charset=utf-8",
+    "txt": "text/plain; charset=utf-8",
+    "unity": "text/plain; charset=utf-8",
+    "prefab": "text/plain; charset=utf-8",
+    "xml": "application/xml; charset=utf-8",
+    "yaml": "text/yaml; charset=utf-8",
+    "yml": "text/yaml; charset=utf-8",
+}
+
+
+def _media_type_for(path: Path) -> str:
+    suffix = path.suffix.lower().lstrip(".")
+    if suffix in TEXT_SUFFIX_MEDIA:
+        return TEXT_SUFFIX_MEDIA[suffix]
+    return mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+def _run_change_side(record: dict, hub: Path, index: int, side: str) -> tuple[dict, Path, Path] | None:
+    changes = record.get("changes") or []
+    if index < 0 or index >= len(changes):
+        return None
+    change = changes[index]
+    relative = Path(str(change.get("path") or ""))
+    if side == "before":
+        snapshot_id = str(record.get("snapshot_id") or "")
+        if not snapshot_id:
+            return None
+        root = hub / "snapshots" / snapshot_id / "tree"
+    else:
+        worktree = str(record.get("worktree_path") or "")
+        root = Path(worktree) if worktree else hub.parent
+    try:
+        path = resolve_inside(root, relative)
+    except ValueError:
+        return None
+    return change, root, path
+
+
+def _read_change_side(path: Path) -> tuple[bytes, int, bool]:
+    if not path.is_file():
+        return b"", 0, False
+    size = path.stat().st_size
+    if size > 1_000_000:
+        return b"", size, True
+    data = path.read_bytes()
+    return data, size, b"\x00" in data
+
+
+@router.get("/runs/{run_id}/changes/{index}/content")
+def get_run_change_content(
+    run_id: str,
+    index: int,
+    hub: Path = Depends(require_hub),
+) -> dict:
+    record = get_run(hub, run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    before_side = _run_change_side(record, hub, index, "before")
+    after_side = _run_change_side(record, hub, index, "after")
+    change = (before_side or after_side or (None, None, None))[0]
+    if change is None:
+        raise HTTPException(status_code=404, detail="change not found")
+    before_bytes, before_size, before_binary = _read_change_side(
+        before_side[2] if before_side else Path()
+    )
+    after_bytes, after_size, after_binary = _read_change_side(
+        after_side[2] if after_side else Path()
+    )
+    binary = before_binary or after_binary
+    before = ""
+    after = ""
+    truncated = False
+    if not binary:
+        before = before_bytes.decode("utf-8", errors="replace")
+        after = after_bytes.decode("utf-8", errors="replace")
+        if len(before) > MAX_DIFF_TEXT or len(after) > MAX_DIFF_TEXT:
+            before = before[:MAX_DIFF_TEXT]
+            after = after[:MAX_DIFF_TEXT]
+            truncated = True
+    suffix = Path(str(change.get("path") or "")).suffix.lower().lstrip(".")
+    return {
+        "path": str(change.get("path") or ""),
+        "status": str(change.get("status") or ""),
+        "binary": binary,
+        "before": before,
+        "after": after,
+        "before_size": before_size,
+        "after_size": after_size,
+        "truncated": truncated,
+        "language": suffix,
+    }
+
+
+@router.get("/runs/{run_id}/changes/{index}/file")
+def get_run_change_file(
+    run_id: str,
+    index: int,
+    side: str = "after",
+    hub: Path = Depends(require_hub),
+) -> FileResponse:
+    record = get_run(hub, run_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="run not found")
+    found = _run_change_side(record, hub, index, "before" if side == "before" else "after")
+    if found is None or not found[2].is_file():
+        raise HTTPException(status_code=404, detail="file not found")
+    return FileResponse(
+        found[2],
+        media_type=_media_type_for(found[2]),
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
 
 
 @router.get("/runs/{run_id}/changes/{index}")

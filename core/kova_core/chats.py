@@ -41,7 +41,7 @@ MAX_BROWSER_URLS = 5
 def _research_rows(browser: Any, data: dict[str, Any]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     summary = browser.research_context(data).encode("utf-8")
-    label = str(data.get("query") or "по ссылкам")[:100]
+    label = str(data.get("query") or "provided URLs")[:100]
     rows.append(
         {
             "name": f"Web research: {label}",

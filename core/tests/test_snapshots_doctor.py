@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -180,6 +181,81 @@ def test_snapshot_diff_api(tmp_path: Path, monkeypatch) -> None:
     assert "keep.txt" not in statuses
     assert payload["total"] == 3
     assert client.get("/snapshots/snap_missing/diff").status_code == 404
+
+
+def test_run_change_content_and_file_endpoints(tmp_path: Path, monkeypatch) -> None:
+    client = make_client(tmp_path, monkeypatch)
+    game = tmp_path / "game"
+    (game / "src").mkdir(parents=True)
+    (game / "assets").mkdir()
+    (game / "src" / "app.ts").write_text("export const price = 1;\n", encoding="utf-8")
+    (game / "assets" / "logo.svg").write_text("<svg></svg>\n", encoding="utf-8")
+    (game / "gone.txt").write_text("old\n", encoding="utf-8")
+    client.post("/project/open", json={"path": str(game)})
+    snapshot = client.post("/snapshots", json={"reason": "before run"}).json()
+
+    (game / "src" / "app.ts").write_text(
+        "export const price = 2;\nexport const tax = 0.2;\n", encoding="utf-8"
+    )
+    (game / "assets" / "logo.svg").write_text("<svg><rect /></svg>\n", encoding="utf-8")
+    (game / "gone.txt").unlink()
+    (game / "src" / "new.ts").write_text("export const added = true;\n", encoding="utf-8")
+
+    run_dir = game / ".hub" / "agents" / "runs"
+    run_dir.mkdir(parents=True)
+    (run_dir / "run_content.json").write_text(
+        json.dumps(
+            {
+                "id": "run_content",
+                "task_id": "task_content",
+                "status": "succeeded",
+                "snapshot_id": snapshot["id"],
+                "worktree_path": "",
+                "changes": [
+                    {"path": "src/app.ts", "status": "modified"},
+                    {"path": "assets/logo.svg", "status": "modified"},
+                    {"path": "gone.txt", "status": "deleted"},
+                    {"path": "src/new.ts", "status": "added"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    changed = client.get("/ai/runs/run_content/changes/0/content")
+    assert changed.status_code == 200, changed.text
+    payload = changed.json()
+    assert payload["before"].replace("\r\n", "\n") == "export const price = 1;\n"
+    assert "price = 2" in payload["after"]
+    assert payload["language"] == "ts"
+    assert payload["binary"] is False
+
+    image = client.get("/ai/runs/run_content/changes/1/content").json()
+    assert image["binary"] is False
+    assert image["language"] == "svg"
+
+    deleted = client.get("/ai/runs/run_content/changes/2/content").json()
+    assert deleted["after"] == ""
+    assert deleted["after_size"] == 0
+
+    added = client.get("/ai/runs/run_content/changes/3/content").json()
+    assert added["before"] == ""
+    assert added["before_size"] == 0
+
+    before_file = client.get(
+        "/ai/runs/run_content/changes/0/file", params={"side": "before"}
+    )
+    assert before_file.status_code == 200
+    assert "text/typescript" in before_file.headers["content-type"]
+    assert before_file.text.replace("\r\n", "\n") == "export const price = 1;\n"
+    assert (
+        client.get(
+            "/ai/runs/run_content/changes/3/file", params={"side": "before"}
+        ).status_code
+        == 404
+    )
+    assert client.get("/ai/runs/run_missing/changes/0/content").status_code == 404
+    assert client.get("/ai/runs/run_content/changes/99/content").status_code == 404
 
 
 def test_doctor_repair_restores_structure(tmp_path: Path, monkeypatch) -> None:

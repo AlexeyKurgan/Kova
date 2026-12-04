@@ -1524,6 +1524,9 @@ export type ReviewComment = {
   y: number;
   timestamp: number | null;
   frame: number | null;
+  path: string;
+  side: string;
+  line: number | null;
   body: string;
   author: string;
   resolved: boolean;

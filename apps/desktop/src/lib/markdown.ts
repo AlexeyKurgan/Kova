@@ -36,7 +36,7 @@ export function renderMarkdown(value: string): string {
       .split("|")
       .map((cell) => cell.trim());
 
-  const lines = value.split(NL);
+  const lines = value.replace(/\r\n?/g, NL).split(NL);
   const out: string[] = [];
   let paragraph: string[] = [];
   let code: string[] = [];

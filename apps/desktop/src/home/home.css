@@ -2,6 +2,7 @@
 @import "./styles/layout.css";
 @import "./styles/stage.css";
 @import "./styles/canvas.css";
+@import "./styles/run-diff.css";
 @import "./styles/tasks.css";
 @import "./styles/memory.css";
 @import "./styles/agents.css";

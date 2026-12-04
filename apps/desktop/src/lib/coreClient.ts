@@ -1175,6 +1175,9 @@ export async function addReviewComment(
     y?: number;
     timestamp?: number | null;
     frame?: number | null;
+    path?: string;
+    side?: string;
+    line?: number | null;
   },
 ): Promise<ReviewComment> {
   return request<ReviewComment>(`/review/${encodeURIComponent(reviewId)}/comments`, {
@@ -1784,6 +1787,37 @@ export async function cleanupAgentHistory(
     method: "POST",
     body: JSON.stringify({ keep }),
   });
+}
+
+export type RunChangeContent = {
+  path: string;
+  status: string;
+  binary: boolean;
+  before: string;
+  after: string;
+  before_size: number;
+  after_size: number;
+  truncated: boolean;
+  language: string;
+};
+
+export async function getRunChangeContent(
+  runId: string,
+  index: number,
+): Promise<RunChangeContent> {
+  return request<RunChangeContent>(
+    `/ai/runs/${encodeURIComponent(runId)}/changes/${index}/content`,
+  );
+}
+
+export function runChangeFileUrl(
+  runId: string,
+  index: number,
+  side: "before" | "after",
+): string {
+  return tokenizedUrl(
+    `${CORE_URL}/ai/runs/${encodeURIComponent(runId)}/changes/${index}/file?side=${side}`,
+  );
 }
 
 export async function getRunChangePatch(runId: string, index: number): Promise<string> {
